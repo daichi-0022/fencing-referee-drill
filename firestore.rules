@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// レフェリー・ドリル（GitHub Pages 版）の Firestore セキュリティルール
+// - players/{uid}               ：誰でも読める。書けるのは本人（匿名認証の uid）だけ
+// - players/{uid}/sessions/{sid}：誰でも読める。本人が作成のみ（更新・削除は不可）
+// - privateStats/{uid}          ：本人だけが読み書きできる
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // ランク戦の記録（best / weekly）の値の検証
+    function validRecValues(r) {
+      return r.score is int && r.score >= 0 && r.score <= 600
+        && r.correct is int && r.correct >= 0 && r.correct <= 20
+        && r.timeSec is number && r.timeSec >= 0 && r.timeSec <= 5999
+        && r.at is string && r.at.size() <= 40;
+    }
+    function validBest(r) {
+      return r == null || (r is map
+        && r.keys().hasOnly(['score', 'correct', 'timeSec', 'at'])
+        && r.keys().hasAll(['score', 'correct', 'timeSec', 'at'])
+        && validRecValues(r));
+    }
+    function validWeekly(r) {
+      return r == null || (r is map
+        && r.keys().hasOnly(['week', 'score', 'correct', 'timeSec', 'at'])
+        && r.keys().hasAll(['week', 'score', 'correct', 'timeSec', 'at'])
+        && r.week is string && r.week.size() <= 10
+        && validRecValues(r));
+    }
+
+    function validPlayer(d) {
+      return d.keys().hasOnly(['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly',
+                               'sessions', 'streakDays', 'lastPlayed', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly',
+                            'sessions', 'streakDays', 'lastPlayed', 'updatedAt'])
+        && d.nickname is string && d.nickname.size() <= 20
+        && d.totalAnswered is int && d.totalAnswered >= 0 && d.totalAnswered <= 1000000
+        && d.totalCorrect is int && d.totalCorrect >= 0 && d.totalCorrect <= d.totalAnswered
+        && d.catStats is map && d.catStats.size() <= 20
+        && validBest(d.best)
+        && validWeekly(d.weekly)
+        && d.sessions is int && d.sessions >= 0 && d.sessions <= 1000000
+        && d.streakDays is int && d.streakDays >= 0 && d.streakDays <= 10000
+        && d.lastPlayed is string && d.lastPlayed.size() <= 10
+        && d.updatedAt is string && d.updatedAt.size() <= 40;
+    }
+
+    function validSession(d) {
+      return d.keys().hasOnly(['at', 'mode', 'weapon', 'cats', 'level', 'total', 'correct', 'score', 'timeSec'])
+        && d.keys().hasAll(['at', 'mode', 'weapon', 'cats', 'level', 'total', 'correct', 'score', 'timeSec'])
+        && d.at is string && d.at.size() <= 40
+        && d.mode in ['practice', 'ranked']
+        && d.weapon is string && d.weapon.size() <= 10
+        && d.cats is list && d.cats.size() <= 20
+        && d.level is string && d.level.size() <= 5
+        && d.total is int && d.total >= 1 && d.total <= 500
+        && d.correct is int && d.correct >= 0 && d.correct <= d.total
+        && d.score is int && d.score >= 0 && d.score <= d.total * 30
+        && d.timeSec is number && d.timeSec >= 0 && d.timeSec <= 5999
+        && (d.mode == 'practice' || (d.total == 20 && d.score <= 600));
+    }
+
+    match /players/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid) && validPlayer(request.resource.data);
+      allow delete: if false;
+
+      match /sessions/{sid} {
+        allow read: if true;
+        allow create: if isOwner(uid) && validSession(request.resource.data);
+        allow update, delete: if false;
+      }
+    }
+
+    match /privateStats/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['perQuestion'])
+        && request.resource.data.perQuestion is map
+        && request.resource.data.perQuestion.size() <= 1000;
+      allow delete: if isOwner(uid);
+    }
+
+    // それ以外はすべて拒否
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

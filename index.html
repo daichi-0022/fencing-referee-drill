@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>レフェリー・ドリル</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: 審判を目指す人の反復学習ツール
+   IDEA 電気審判器（黒い筐体＋赤/緑/白ランプ）と、上から見たピスト
+   PICTURE 問題カード上部の大きなピスト図＋電気審判器の表示灯、ホームはスコアボード帯
+   COLOUR 白地／筐体の黒、電気審判器の赤・緑・白ランプ
+   TYPE Oswald（数字・表示器）＋ Noto Sans JP
+   LAYOUT PC：ホームは筐体帯の下に フィルタ｜進捗 の2列、ドリルは中央カード。スマホ：1列 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0c0c);
+--ink:light-dark(#141414,#efede8);
+--mute:light-dark(#5b5b5b,#a3a19b);
+--line:light-dark(#d9d7d2,#2f2f2f);
+--panel:light-dark(#f4f3f0,#171717);
+--case:light-dark(#151515,#1d1d1d);
+--case-ink:#f3f1ea;
+--case-edge:light-dark(#000,#333);
+--red:light-dark(#d4202a,#ff4b4b);
+--green:light-dark(#11883c,#33c766);
+--lamp-white:#f6f3e8;
+--piste:light-dark(#e6e4df,#262626);
+--piste-warn:light-dark(#cfccc5,#3a3a3a);
+--fencer:light-dark(#ffffff,#e9e6de);
+--focus:light-dark(#11883c,#33c766)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1180px;margin:0 auto}
+.num{font-family:Oswald,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3{line-height:1.15;letter-spacing:-.01em;margin:0}
+/* header */
+.top{background:var(--case);color:var(--case-ink);border-bottom:1px solid var(--case-edge)}
+.top .inner{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;background:none;border:0;padding:6px 0;color:var(--case-ink)}
+.brand svg{flex:none}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:#c9c6bd;border-radius:6px;padding:0 12px;min-height:40px;font-size:15px}
+nav button:hover{color:#fff;border-color:#3a3a3a}
+nav button[aria-current=page]{color:#fff;border-color:#555;background:#232323}
+main{padding-block:24px 64px}
+/* scoreboard band */
+.board{background:var(--case);color:var(--case-ink);padding-block:28px 32px}
+.board .inner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 40px;align-items:center}
+.board h1{font-size:clamp(30px,4.4vw,46px);font-weight:700}
+.board p{margin:8px 0 0;color:#bdbab1;max-width:34em}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.meter{background:#0a0a0a;border:1px solid #2c2c2c;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.meter .lamp{height:8px;border-radius:4px;background:#2a2a2a}
+.meter .lamp.r{background:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 60%,transparent)}
+.meter .lamp.g{background:var(--green);box-shadow:0 0 10px color-mix(in srgb,var(--green) 60%,transparent)}
+.meter .lamp.w{background:var(--lamp-white);box-shadow:0 0 10px rgba(255,255,240,.4)}
+.meter b{font-size:clamp(30px,4vw,44px);line-height:1;font-weight:600;color:#fff}
+.meter span{font-size:13px;color:#aaa69c}
+/* home grid */
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 48px;padding-top:28px}
+.sec h2{font-size:22px;margin-bottom:14px}
+.field{border:0;margin:0 0 18px;padding:0}
+.field legend,.flabel{font-weight:700;font-size:14px;margin-bottom:8px;padding:0;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--bg)}
+.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.seg label:hover span{border-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--green);margin:0}
+.start{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px}
+.btn{min-height:48px;padding:0 22px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);font-weight:700;font-size:16px}
+.btn.main{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}
+.btn.main:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:var(--mute);font-size:14px}
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.bar .nm{font-size:15px;font-weight:500}
+.bar .pc{font-size:18px;font-weight:600;white-space:nowrap}
+.bar .pc small{font-family:"Noto Sans JP",sans-serif;font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.track{grid-column:1/-1;height:10px;background:var(--panel);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--green)}
+.fill.lo{background:var(--red)}
+.reset{margin-top:18px;font-size:14px}
+.linkbtn{background:none;border:0;padding:8px 0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:44px}
+.confirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.confirm .btn{min-height:40px;padding:0 14px;font-size:14px}
+/* drill */
+.drill{max-width:880px;margin:0 auto}
+.dhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dhead .count{font-size:22px;font-weight:600}
+.prog{flex:1 1 80px;height:6px;background:var(--panel);border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--ink)}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.fig{position:relative;background:var(--case);height:clamp(230px,30vw,300px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cbody{padding:20px clamp(16px,3vw,28px) 24px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
+.scen{font-size:clamp(17px,2vw,19px);font-weight:500;margin:0 0 18px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.choice:hover:not(:disabled){border-color:var(--ink)}
+.choice .k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--panel);font-family:Oswald,sans-serif;font-weight:600}
+.choice:disabled{cursor:default}
+.choice.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg))}
+.choice.ok .k{background:var(--green);color:light-dark(#fff,#04140a)}
+.choice.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.choice.ng .k{background:var(--red);color:#fff}
+.fb{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.verdict{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+.verdict .dot{width:14px;height:14px;border-radius:50%}
+.verdict.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+.verdict.ng .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
+.fb p{margin:8px 0}
+.rule{font-size:14px;color:var(--mute)}
+.fbrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.keys{font-size:13px;color:var(--mute)}
+/* result */
+.result{max-width:880px;margin:0 auto}
+.machine{background:var(--case);color:var(--case-ink);border-radius:14px;padding:22px clamp(16px,3vw,28px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 20px;align-items:center;border:1px solid var(--case-edge)}
+.side{display:flex;flex-direction:column;align-items:center;gap:8px}
+.side .lampb{width:clamp(56px,10vw,96px);height:16px;border-radius:5px}
+.side b{font-size:clamp(48px,9vw,84px);line-height:1;font-weight:700;color:#fff}
+.side span{font-size:13px;color:#aaa69c}
+.mid{text-align:center}
+.mid .pct{font-size:clamp(28px,5vw,40px);font-weight:600;line-height:1}
+.mid .clock{display:inline-block;margin-top:8px;padding:2px 10px;border:1px solid #3a3a3a;border-radius:6px;font-size:13px;color:#cfccc3}
+.racts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 28px}
+.wrong{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.wrong li{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;padding:14px 16px}
+.wrong .q{font-weight:500;margin:0 0 6px}
+.wrong .a{margin:0;font-size:15px}
+.wrong .a b{color:var(--green)}
+.wrong .e{margin:6px 0 0;font-size:14px;color:var(--mute)}
+/* glossary */
+.gh{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.gh h1,.ch h1{font-size:clamp(28px,4vw,40px)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--ink);border-radius:8px;padding:0 12px;min-height:48px;flex:0 1 380px;background:var(--bg)}
+.search input{border:0;outline:0;background:none;font-size:16px;flex:1;min-height:44px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 32px}
+.gl div{border-top:1px solid var(--line);padding:12px 0 14px}
+.gl dt{font-weight:700;font-size:17px}
+.gl dt i{font-style:italic;font-weight:400;color:var(--mute);margin-left:8px;font-size:15px}
+.gl dd{margin:4px 0 0;font-size:15px}
+.gl mark{background:color-mix(in srgb,var(--green) 25%,transparent);color:inherit;border-radius:2px}
+.empty{color:var(--mute);padding:20px 0}
+/* cards */
+.ch{margin-bottom:18px}
+.ch p{color:var(--mute);margin:6px 0 0}
+.pen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pc2{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.pc2 .cardpic{display:flex;align-items:center;gap:14px}
+.pc2 h2{font-size:20px}
+.pc2 .eff{font-weight:500;margin:0;padding:10px 12px;background:var(--panel);border-radius:8px;font-size:15px}
+.pc2 ul{margin:0;padding-left:1.2em;font-size:15px}
+.pc2 li+li{margin-top:6px}
+.grp{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--mute);white-space:nowrap}
+/* ranked entry */
+.ranked{background:var(--case);color:var(--case-ink);border-radius:12px;padding:18px 20px;margin-bottom:28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:center;border:1px solid var(--case-edge)}
+.ranked h2{font-size:22px;margin:0 0 4px;color:#fff}
+.ranked p{margin:0;font-size:14px;color:#c4c1b8}
+.ranked .st{grid-column:1/-1;font-size:13px;color:#a3a097;border-top:1px solid #2e2e2e;padding-top:8px}
+.ranked .btn{border-color:var(--green)}
+.pts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.pts span{font-size:13px;border:1px solid #3a3a3a;border-radius:6px;padding:1px 8px;color:#e6e3da}
+.pts b{font-family:Oswald,sans-serif;font-weight:600;margin-left:4px}
+.dmode{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--ink);color:var(--bg)}
+.dtime{font-size:20px;font-weight:600;min-width:3.2em}
+.choice.picked{border-color:var(--ink);border-width:2px;background:var(--panel)}
+.choice.picked .k{background:var(--ink);color:var(--bg)}
+.rstatus{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.wrong li.okq{border-left-color:var(--green)}
+.wrong .mk{font-size:13px;font-weight:700;margin-right:8px}
+.wrong .mk.o{color:var(--green)}.wrong .mk.x{color:var(--red)}
+/* page headers */
+.ph{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ph h1{font-size:clamp(28px,4vw,40px)}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mute)}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.badge.on i{background:var(--green);box-shadow:0 0 6px var(--green)}
+.note{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:8px;padding:12px 14px;margin:0 0 16px;font-size:15px;background:var(--panel)}
+/* ranking */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:0 14px;min-height:46px;font-size:15px;font-weight:500;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.mybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--case);color:var(--case-ink);border-radius:10px;padding:10px 16px;display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:14px}
+.mybar .rk{font-size:30px;font-weight:700;line-height:1;color:#fff}
+.mybar .rk small{font-size:14px;font-family:"Noto Sans JP",sans-serif;color:#aaa69c;margin-left:4px}
+.mybar span{font-size:14px;color:#cfccc3}
+.rlist{display:flex;flex-direction:column}
+.rhead,.rrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.6em 4em 4.6em;gap:8px;align-items:center;padding:0 10px}
+.rhead{font-size:13px;color:var(--mute);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.rhead span:nth-child(n+3),.rrow .v{text-align:right}
+.rrow{min-height:52px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px;width:100%}
+.rrow:hover{background:var(--panel)}
+.rrow .n{font-size:22px;font-weight:600}
+.rrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.rrow .v{white-space:nowrap}
+.rrow.me{background:color-mix(in srgb,var(--green) 12%,var(--bg));box-shadow:inset 4px 0 0 var(--green)}
+.rrow .you{font-size:12px;font-weight:700;color:var(--green);margin-left:6px}
+.top3{color:var(--green)}
+/* overlay */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.ovp{background:var(--bg);color:var(--ink);border-radius:14px;width:min(560px,100%);max-height:calc(100svh - 32px);overflow:auto;border:1px solid var(--line)}
+.ovh{background:var(--case);color:var(--case-ink);padding:16px 18px;display:flex;align-items:center;gap:12px}
+.ovh h2{font-size:22px;color:#fff;flex:1;overflow-wrap:anywhere}
+.ovh button{background:none;border:1px solid #444;color:#fff;border-radius:8px;min-height:40px;padding:0 12px}
+.ovb{padding:16px 18px 20px}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.mini div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.mini b{display:block;font-size:24px;font-weight:600;line-height:1.1}
+.mini span{font-size:13px;color:var(--mute)}
+/* mypage */
+.who{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.who img{width:48px;height:48px;border-radius:50%;border:1px solid var(--line)}
+.nick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nick input{font-size:16px;min-height:44px;border:1px solid var(--ink);border-radius:8px;padding:0 12px;background:var(--bg);width:16em;max-width:100%}
+.nick .btn{min-height:44px}
+.statrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;background:var(--case);border-radius:12px;padding:12px;margin-bottom:28px}
+.mp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px 40px}
+.chart{position:relative;height:230px;border:1px solid var(--line);border-radius:10px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+.chart .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px}
+.scroll{overflow-x:auto}
+table.hist{width:100%;border-collapse:collapse;font-size:14px}
+.hist th{font-weight:500;color:var(--mute);text-align:left;font-size:13px;border-bottom:1px solid var(--line);padding:6px 8px}
+.hist td{border-bottom:1px solid var(--line);padding:8px}
+.hist td.r,.hist th.r{text-align:right;white-space:nowrap}
+.mtag{font-size:12px;font-weight:700;border-radius:5px;padding:1px 6px;border:1px solid var(--line)}
+.mtag.rk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.weak{list-style:none;padding:0;margin:0 0 14px}
+.weak li{border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
+.weak li span{display:block;font-size:13px;color:var(--mute)}
+.weak li p{margin:2px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{font-size:20px;margin:0 0 12px}
+.err{max-width:640px;margin:48px auto;border:1px solid var(--red);border-radius:12px;padding:20px}
+.err h1{font-size:24px;color:var(--red);margin-bottom:8px}
+@media(max-width:860px){.board .inner,.home,.mp{grid-template-columns:minmax(0,1fr)}.pen{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px}.stack td:nth-child(odd){padding-right:12px}.hist td.r{text-align:right}}
+@media(max-width:560px){.choices{grid-template-columns:minmax(0,1fr)}nav{margin-left:0;width:100%;gap:2px}nav button{flex:1 1 auto;padding:0 4px;font-size:14px}.ranked{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.rhead,.rrow{grid-template-columns:2.4em minmax(0,1fr) 3.6em 3.4em;padding:0 6px;gap:6px}.rhead .t,.rrow .t{display:none}.mini b{font-size:20px}.meter{padding:10px}.machine{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.machine .mid{grid-column:1/-1;grid-row:2}.keys{display:none}}
+@media(max-width:380px){nav button{font-size:13px;padding:0 3px}}
+@media(prefers-reduced-motion:no-preference){.lampon{animation:flash .5s ease-out}}
+@keyframes flash{from{opacity:.2}to{opacity:1}}
+</style>
+
+<header class="top wrap">
+  <div class="inner">
+    <button class="brand" id="go-home" type="button" aria-label="ホームへ">
+      <svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><rect x="0" y="0" width="34" height="20" rx="4" fill="#000" stroke="#444"/><rect x="4" y="6" width="9" height="8" rx="2" fill="#e0262e"/><rect x="21" y="6" width="9" height="8" rx="2" fill="#2fbf5a"/></svg>
+      レフェリー・ドリル
+    </button>
+    <nav aria-label="画面">
+      <button type="button" data-nav="home" aria-current="page">ドリル</button>
+      <button type="button" data-nav="ranking">ランキング</button>
+      <button type="button" data-nav="mypage">マイページ</button>
+      <button type="button" data-nav="glossary">用語集</button>
+      <button type="button" data-nav="cards">カード表</button>
+    </nav>
+  </div>
+</header>
+
+<section id="v-error" class="wrap" hidden>
+  <div class="err"><h1>問題データを読み込めませんでした</h1><p>data.js が見つからないか、window.REF_DATA が定義されていません。index.html と同じフォルダに data.js を置いて再読み込みしてください。</p></div>
+</section>
+
+<section id="v-home" hidden>
+  <div class="board wrap">
+    <div class="inner">
+      <div>
+        <h1>主審の判定を、<br>1問ずつ身につける</h1>
+        <p>フルーレ・エペ・サーブルの優先権、有効面、違反とカード、主審の号令。FIE競技規則に沿った場面で判定を選び、解説で確かめます。</p>
+      </div>
+      <div class="meters" id="meters"></div>
+    </div>
+  </div>
+  <div class="wrap"><div class="inner home">
+    <form class="sec" id="filters">
+      <h2>出題の設定</h2>
+      <fieldset class="field"><legend>武器</legend><div class="seg" id="f-weapon"></div></fieldset>
+      <fieldset class="field"><legend>カテゴリ</legend><div class="seg" id="f-cat"></div></fieldset>
+      <fieldset class="field"><legend>レベル</legend><div class="seg" id="f-level"></div></fieldset>
+      <fieldset class="field"><legend>問題数</legend><div class="seg" id="f-count"></div></fieldset>
+      <label class="chk"><input type="checkbox" id="f-weak"> 苦手のみ（前回まちがえた問題）</label>
+      <div class="start">
+        <button class="btn main" id="start" type="submit">スタート</button>
+        <span class="hint" id="match"></span>
+      </div>
+    </form>
+    <section class="sec" aria-labelledby="ph">
+      <div class="ranked">
+        <div>
+          <h2>ランク戦</h2>
+          <p>全武器・全カテゴリからランダムに20問。解説は終了後にまとめて表示します。同点は所要時間の短い方が上位です。</p>
+          <div class="pts"><span>初級<b>10</b></span><span>中級<b>20</b></span><span>上級<b>30</b></span></div>
+        </div>
+        <button class="btn main" type="button" id="start-ranked">ランク戦を始める</button>
+        <div class="st" id="ranked-st">接続を確認しています</div>
+      </div>
+      <h2 id="ph">カテゴリ別の正答率</h2>
+      <div class="bars" id="bars"></div>
+      <div class="reset" id="reset-area"></div>
+    </section>
+  </div></div>
+</section>
+
+<section id="v-drill" class="wrap" hidden>
+  <main class="drill">
+    <div class="dhead">
+      <span class="dmode" id="d-mode" hidden>ランク戦</span>
+      <span class="count num" id="d-count"></span>
+      <span class="dtime num" id="d-time" hidden></span>
+      <div class="prog"><i id="d-prog"></i></div>
+      <button class="linkbtn" type="button" id="quit">中断してホームへ</button>
+    </div>
+    <article class="card">
+      <div class="fig" id="fig" role="img"></div>
+      <div class="cbody">
+        <div class="tags" id="d-tags"></div>
+        <p class="scen" id="d-scen"></p>
+        <div class="choices" id="d-choices"></div>
+        <div class="fb" id="d-fb" hidden aria-live="polite">
+          <div class="verdict" id="d-verdict"><span class="dot"></span><span></span></div>
+          <p id="d-exp"></p>
+          <p class="rule" id="d-rule"></p>
+          <div class="fbrow"><span class="keys">Enter で次へ</span><button class="btn main" id="next" type="button">次へ</button></div>
+        </div>
+        <p class="keys" id="d-keys" style="margin:14px 0 0">キーボード：1〜4 で回答</p>
+      </div>
+    </article>
+  </main>
+</section>
+
+<section id="v-result" class="wrap" hidden>
+  <main class="result">
+    <div class="machine">
+      <div class="side"><span class="lampb" style="background:var(--green);box-shadow:0 0 12px var(--green)"></span><b class="num" id="r-ok"></b><span>正解</span></div>
+      <div class="mid"><div class="pct num" id="r-pct"></div><div class="clock num" id="r-total"></div></div>
+      <div class="side"><span class="lampb" style="background:var(--red);box-shadow:0 0 12px var(--red)"></span><b class="num" id="r-ng"></b><span>不正解</span></div>
+    </div>
+    <p class="rstatus" id="r-status" hidden></p>
+    <div class="racts">
+      <button class="btn main" type="button" id="retry">間違えた問題を解き直す</button>
+      <button class="btn" type="button" id="again">同じ設定でもう一度</button>
+      <button class="btn" type="button" id="r-rank" hidden>ランキングを見る</button>
+      <button class="btn" type="button" id="r-home">ホームへ</button>
+    </div>
+    <h2 style="font-size:22px;margin-bottom:12px" id="r-h">間違えた問題</h2>
+    <ul class="wrong" id="r-list"></ul>
+  </main>
+</section>
+
+<section id="v-ranking" class="wrap" hidden>
+  <main class="inner">
+    <div class="ph"><h1>ランキング</h1><span class="badge" id="rk-badge"><i></i><span></span></span></div>
+    <p class="note" id="rk-note" hidden></p>
+    <div class="tabs" role="tablist" aria-label="ランキングの種類">
+      <button type="button" role="tab" data-tab="weekly" aria-selected="true">今週のベスト</button>
+      <button type="button" role="tab" data-tab="best" aria-selected="false">歴代ベスト</button>
+      <button type="button" role="tab" data-tab="total" aria-selected="false">累計正解数</button>
+    </div>
+    <div class="mybar" id="rk-me" hidden></div>
+    <div class="rlist" id="rk-list" role="list"></div>
+  </main>
+</section>
+
+<section id="v-mypage" class="wrap" hidden>
+  <main class="inner">
+    <div class="ph"><h1>マイページ</h1><span class="badge" id="mp-badge"><i></i><span></span></span></div>
+    <div class="who">
+      <img id="mp-avatar" alt="" hidden>
+      <form class="nick" id="nick-form">
+        <label for="nick" class="flabel" style="margin:0">ニックネーム</label>
+        <input id="nick" maxlength="20" autocomplete="nickname">
+        <button class="btn" type="submit" id="nick-save">保存</button>
+        <span class="hint" id="nick-msg" aria-live="polite"></span>
+      </form>
+    </div>
+    <p class="hint" id="mp-tip" hidden style="margin:-8px 0 16px"></p>
+    <div class="statrow" id="mp-stats"></div>
+    <div class="mp">
+      <section>
+        <h2 class="sub">ランク戦のスコア推移<span class="hint" style="font-weight:400;margin-left:8px">直近20回</span></h2>
+        <div class="chart" id="mp-chart"></div>
+        <h2 class="sub" style="margin-top:28px">セッション履歴</h2>
+        <div class="scroll"><table class="hist stack" id="mp-hist"></table></div>
+      </section>
+      <section>
+        <h2 class="sub">カテゴリ別の正答率</h2>
+        <div class="bars" id="mp-bars"></div>
+        <h2 class="sub" style="margin-top:28px" id="mp-weak-h">苦手問題</h2>
+        <ul class="weak" id="mp-weak"></ul>
+        <button class="btn main" type="button" id="mp-review">復習する</button>
+      </section>
+    </div>
+  </main>
+</section>
+
+<div class="ov" id="nk" hidden>
+  <div class="ovp" role="dialog" aria-modal="true" aria-labelledby="nk-h">
+    <div class="ovh"><h2 id="nk-h">ニックネームを決めてください</h2></div>
+    <form class="ovb" id="nk-form">
+      <p style="margin:0 0 12px">ランキングに表示される名前です（20文字まで）。未設定のあいだは「名無しの主審」と表示されます。</p>
+      <div class="nick"><input id="nk-in" maxlength="20" autocomplete="nickname" aria-label="ニックネーム"><button class="btn main" type="submit">決定</button><button class="btn" type="button" id="nk-later">あとで</button></div>
+      <p class="hint" id="nk-msg" aria-live="polite" style="margin:8px 0 0"></p>
+    </form>
+  </div>
+</div>
+
+<div class="ov" id="ov" hidden>
+  <div class="ovp" role="dialog" aria-modal="true" aria-labelledby="ov-name">
+    <div class="ovh"><h2 id="ov-name"></h2><button type="button" id="ov-close">閉じる</button></div>
+    <div class="ovb" id="ov-body"></div>
+  </div>
+</div>
+
+<section id="v-glossary" class="wrap" hidden>
+  <main class="inner">
+    <div class="gh">
+      <h1>用語集</h1>
+      <label class="search"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 12l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="g-q" type="search" placeholder="日本語・仏語で検索" aria-label="用語を検索"></label>
+    </div>
+    <p class="hint" id="g-n"></p>
+    <dl class="gl" id="g-list"></dl>
+  </main>
+</section>
+
+<section id="v-cards" class="wrap" hidden>
+  <main class="inner">
+    <div class="ch"><h1>カード表</h1><p>違反のグループと、カードごとの処罰（FIE競技規則 t.158〜t.170）。</p></div>
+    <div class="pen" id="pen"></div>
+  </main>
+</section>
+
+<script src="data.js"></script>
+<script>
+{
+const D = window.REF_DATA;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = x => { const n = +x; return Number.isFinite(n) ? n : 0; };
+const VIEWS = ['error','home','drill','result','ranking','mypage','glossary','cards'];
+const state = { view: 'home', run: null };
+function show(v){
+  VIEWS.forEach(n => { $('v-'+n).hidden = n !== v; });
+  const nav = v === 'drill' || v === 'result' ? 'home' : v;
+  document.querySelectorAll('[data-nav]').forEach(b => { if (b.dataset.nav === nav) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  state.view = v;
+  window.scrollTo(0, 0);
+}
+
+if (!D || !Array.isArray(D.questions)) {
+  VIEWS.forEach(n => { $('v-'+n).hidden = n !== 'error'; });
+  document.querySelector('nav').hidden = true;
+} else {
+const cats = D.categories || [], qs = D.questions || [], gloss = D.glossary || [], pens = D.penalties || [];
+const qById = Object.fromEntries(qs.map(q => [q.id, q]));
+const catName = id => (cats.find(c => c.id === id) || {}).name || id;
+const WEAPON = { all: '全種目', foil: 'フルーレ', epee: 'エペ', sabre: 'サーブル' };
+const LEVEL = { 1: '初級', 2: '中級', 3: '上級' };
+const PTS = { 1: 10, 2: 20, 3: 30 };
+const RANKED_N = 20;
+
+/* ---------- dates ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+const dayStr = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const isoWeek = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return `${y}-W${pad2(Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7))}`; };
+const fmtTime = s => { s = num(s); const m = Math.floor(s / 60); return `${m}:${(s - m * 60).toFixed(1).padStart(4, '0')}`; };
+const fmtAt = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+
+/* ---------- local storage (fallback + conveniences) ---------- */
+const KEY = 'refdrill.v1';
+let store = { stats: {}, filters: null, player: null, history: [], migrated: {} };
+try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === 'object') store = Object.assign(store, p); } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+/* old shape {c,w,last} -> {n,c,last} */
+const normPQ = o => { const r = {}; for (const [k, v] of Object.entries(o || {})) { if (!v || typeof v !== 'object') continue; const n = 'n' in v ? num(v.n) : num(v.c) + num(v.w); r[k] = { n, c: Math.min(num(v.c), n), last: v.last === true ? true : v.last === false ? false : null }; } return r; };
+
+/* in-memory state; source is localStorage or db */
+let PQ = normPQ(store.stats);          // perQuestion
+let P = store.player || {};            // my player card
+let HIST = Array.isArray(store.history) ? store.history : []; // my sessions, newest first
+const isWeak = id => PQ[id] && PQ[id].last === false;
+
+/* ---------- storage adapters ----------
+   画面側は S.A（共通API）だけを使う。選択順：claude.ai の db → Firebase（window.FIREBASE_CONFIG）→ localStorage（S.A = null）
+   共通API: kind, label, uid, canWrite(true/false/null), needsNickname, myName, avatar,
+            paths.{session(sid),player(),stats()}, set(path, body), loadMine() -> {pq, player, hist},
+            watch(next(rows, confirmed, replaceAll), onError) -> unsubscribe, names(ids) -> {id: name},
+            refused(e), fatal(e) */
+const S = { mode: 'connecting', kind: '', reason: '', ro: false, A: null, uid: null, players: [], pmap: {}, rkLoaded: false, rkErr: '', myName: '', avatar: '' };
+const withTimeout = (p, ms = 10000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const use = n => { try { const c = window.claude; return c && typeof c.use === 'function' ? Promise.resolve(c.use(n)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+
+async function claudeAdapter(){
+  const db = await use('db'); if (!db) return null;
+  const user = await use('user');
+  const A = { kind: 'claude', label: 'claude.ai に保存中', needsNickname: false, uid: null, canWrite: null, myName: '', avatar: '' };
+  if (user) {
+    try { const me = await user.me(); A.myName = me.name || ''; A.avatar = me.avatarUrl || ''; } catch (e) {}
+    A.uid = await user.id().catch(() => null);
+    try { A.canWrite = await user.can('data.write'); } catch (e) {}
+  }
+  A.paths = { session: sid => `players/${A.uid}/sessions/${sid}`, player: () => `players/${A.uid}`, stats: () => `data/users/${A.uid}/stats` };
+  A.set = (path, body) => db.doc(path).set(body);
+  A.loadMine = async () => {
+    const [s, p, h] = await Promise.all([db.doc(A.paths.stats()).get(), db.doc(A.paths.player()).get(), db.collection(`players/${A.uid}/sessions`).orderBy('at', 'desc').limit(100).get()]);
+    return { pq: s.exists ? (s.data() || {}).perQuestion : null, player: p.exists ? p.data() : null, hist: h.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() })) };
+  };
+  A.watch = (next, onErr) => db.collection('players').onSnapshot(snap => next(snap.docs.filter(d => d.exists).map(d => ({ id: d.id, data: d.data() })), !snap.metadata.fromCache, true), onErr);
+  A.names = async ids => { if (!user || !ids.length) return {}; try { const ps = await user.profiles(ids); return Object.fromEntries(ids.map(id => [id, (ps[id] && ps[id].name) || ''])); } catch (e) { return {}; } };
+  A.refused = e => !!e && (e.code === 'invalid_argument' || e.code === 'transform_error');
+  A.fatal = e => !!e && ['invalid_argument', 'transform_error', 'quota_exceeded', 'revoked', 'resource_exhausted'].includes(e.code);
+  return A;
+}
+
+const FB_VER = '10.12.2', FB = n => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}.js`;
+function loadFirebaseConfig(){
+  if (window.FIREBASE_CONFIG) return Promise.resolve(window.FIREBASE_CONFIG);
+  return new Promise(res => {
+    try {
+      const s = document.createElement('script'); s.src = 'firebase-config.js';
+      s.onload = s.onerror = () => res(window.FIREBASE_CONFIG || null);
+      document.head.appendChild(s);
+      setTimeout(() => res(window.FIREBASE_CONFIG || null), 5000);
+    } catch (e) { res(null); }
+  });
+}
+async function firebaseAdapter(cfg){
+  const [app, au, fs] = await withTimeout(Promise.all([import(FB('app')), import(FB('auth')), import(FB('firestore'))]));
+  const fapp = app.initializeApp(cfg), auth = au.getAuth(fapp), db = fs.getFirestore(fapp);
+  if (typeof auth.authStateReady === 'function') await withTimeout(auth.authStateReady());
+  if (!auth.currentUser) await withTimeout(au.signInAnonymously(auth));
+  const uid = auth.currentUser && auth.currentUser.uid;
+  if (!uid) throw { code: 'no-uid' };
+  const A = { kind: 'firebase', label: 'オンラインに保存中', needsNickname: true, uid, canWrite: true, myName: '', avatar: '' };
+  A.paths = { session: sid => `players/${uid}/sessions/${sid}`, player: () => `players/${uid}`, stats: () => `privateStats/${uid}` };
+  A.set = (path, body) => withTimeout(fs.setDoc(fs.doc(db, path), body), 15000);
+  A.loadMine = async () => {
+    const [s, p, h] = await Promise.all([
+      fs.getDoc(fs.doc(db, A.paths.stats())), fs.getDoc(fs.doc(db, A.paths.player())),
+      fs.getDocs(fs.query(fs.collection(db, `players/${uid}/sessions`), fs.orderBy('at', 'desc'), fs.limit(100)))
+    ]);
+    return { pq: s.exists() ? (s.data() || {}).perQuestion : null, player: p.exists() ? p.data() : null, hist: h.docs.map(d => ({ id: d.id, ...d.data() })) };
+  };
+  /* ランキングの3項目それぞれに orderBy + limit(100)。各クエリを1回だけ購読して結果を合わせる */
+  A.watch = (next, onErr) => {
+    const col = fs.collection(db, 'players');
+    const uns = ['weekly.score', 'best.score', 'totalCorrect'].map(f => fs.onSnapshot(fs.query(col, fs.orderBy(f, 'desc'), fs.limit(100)),
+      snap => next(snap.docs.map(d => ({ id: d.id, data: d.data() })), !snap.metadata.fromCache, false), onErr));
+    return () => uns.forEach(u => u());
+  };
+  A.names = async () => ({});
+  A.refused = e => !!e && (e.code === 'permission-denied' || e.code === 'unauthenticated');
+  A.fatal = e => !!e && ['permission-denied', 'unauthenticated', 'invalid-argument', 'resource-exhausted', 'failed-precondition', 'timeout'].includes(e.code);
+  return A;
+}
+
+/* one write at a time per document; a newer body replaces a queued one */
+const WQ = {};
+async function setOnce(path, data){
+  try { await S.A.set(path, data); }
+  catch (e) {
+    if (S.A.fatal(e)) throw e;
+    await sleep(300 + Math.random() * 700);
+    await S.A.set(path, data);
+  }
+}
+function writeDoc(path, data){
+  const q = WQ[path] || (WQ[path] = { busy: null, next: null, waiters: [] });
+  q.next = JSON.parse(JSON.stringify(data));
+  const done = new Promise((res, rej) => q.waiters.push({ res, rej }));
+  if (!q.busy) q.busy = (async () => {
+    while (q.next) {
+      const body = q.next, ws = q.waiters; q.next = null; q.waiters = [];
+      try { await setOnce(path, body); ws.forEach(w => w.res()); } catch (e) { ws.forEach(w => w.rej(e)); }
+    }
+    q.busy = null;
+  })();
+  return done;
+}
+const refused = e => !!(S.A && S.A.refused(e));
+const ANON = '名無しの主審';
+
+/* ---------- player card helpers ---------- */
+const better = (a, b) => !b || num(a.score) > num(b.score) || (num(a.score) === num(b.score) && num(a.timeSec) < num(b.timeSec));
+function cleanPlayer(d){
+  d = d && typeof d === 'object' ? d : {};
+  /* 他人が書ける値なので、ありうる範囲に丸める（負数・巨大値・文字列で表示が崩れないように） */
+  const lim = (x, max) => Math.min(max, Math.max(0, num(x)));
+  const rec = r => r && typeof r === 'object' && !Array.isArray(r) ? { score: lim(r.score, RANKED_N * 30), correct: lim(r.correct, RANKED_N), timeSec: lim(r.timeSec, 5999.9), at: String(r.at || '').slice(0, 40) } : null;
+  const cs = {}; if (d.catStats && typeof d.catStats === 'object') for (const [k, v] of Object.entries(d.catStats)) if (v && typeof v === 'object' && cats.some(c => c.id === k)) { const n = lim(v.n, 999999); cs[k] = { n, c: lim(v.c, n) }; }
+  const wk = rec(d.weekly); if (wk) wk.week = String((d.weekly && d.weekly.week) || '').slice(0, 10);
+  const ta = lim(d.totalAnswered, 999999);
+  return { nickname: typeof d.nickname === 'string' ? d.nickname.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 20) : '', totalAnswered: ta, totalCorrect: lim(d.totalCorrect, ta), catStats: cs, best: rec(d.best), weekly: wk, sessions: lim(d.sessions, 999999), streakDays: lim(d.streakDays, 9999), lastPlayed: String(d.lastPlayed || '').slice(0, 10), updatedAt: String(d.updatedAt || '').slice(0, 40) };
+}
+function nextPlayer(prev, sess, answers, now){
+  const p = cleanPlayer(prev);
+  p.totalAnswered += sess.total; p.totalCorrect += sess.correct; p.sessions += 1;
+  answers.forEach(a => { const c = a.q.category; const s = p.catStats[c] || (p.catStats[c] = { n: 0, c: 0 }); s.n++; if (a.ok) s.c++; });
+  const today = dayStr(now), y = new Date(now); y.setDate(y.getDate() - 1);
+  p.streakDays = p.lastPlayed === today ? Math.max(1, p.streakDays) : p.lastPlayed === dayStr(y) ? p.streakDays + 1 : 1;
+  p.lastPlayed = today;
+  if (sess.mode === 'ranked') {
+    const rec = { score: sess.score, correct: sess.correct, timeSec: sess.timeSec, at: sess.at }, wk = isoWeek(now);
+    if (better(rec, p.best)) p.best = rec;
+    if (!p.weekly || p.weekly.week !== wk || better(rec, p.weekly)) p.weekly = { week: wk, ...rec };
+  }
+  p.updatedAt = now.toISOString();
+  return p;
+}
+const curStreak = p => { if (!p.lastPlayed) return 0; const now = new Date(), y = new Date(); y.setDate(y.getDate() - 1); return p.lastPlayed === dayStr(now) || p.lastPlayed === dayStr(y) ? p.streakDays : 0; };
+function mergePlayer(r, l){
+  if (!r) return cleanPlayer(l);
+  const a = cleanPlayer(r), b = cleanPlayer(l);
+  a.totalAnswered += b.totalAnswered; a.totalCorrect += b.totalCorrect; a.sessions += b.sessions;
+  for (const [k, v] of Object.entries(b.catStats)) { const s = a.catStats[k] || (a.catStats[k] = { n: 0, c: 0 }); s.n += v.n; s.c += v.c; }
+  if (b.best && better(b.best, a.best)) a.best = b.best;
+  if (b.weekly && (!a.weekly || (b.weekly.week === a.weekly.week ? better(b.weekly, a.weekly) : b.weekly.week > a.weekly.week))) a.weekly = b.weekly;
+  if (b.lastPlayed > a.lastPlayed) { a.lastPlayed = b.lastPlayed; a.streakDays = b.streakDays; }
+  a.nickname = a.nickname || b.nickname;
+  a.updatedAt = new Date().toISOString();
+  return a;
+}
+const hasLocal = () => Object.keys(normPQ(store.stats)).length > 0 || (store.history || []).length > 0;
+
+/* ---------- boot: pick the adapter ---------- */
+let bootDone; const ready = new Promise(r => { bootDone = r; });
+const goLocal = (reason, ro) => { S.mode = 'local'; S.reason = reason; if (ro) S.ro = true; };
+async function boot(){
+  let A = await claudeAdapter().catch(() => null);
+  if (!A) {
+    const cfg = await loadFirebaseConfig();
+    if (cfg && typeof cfg === 'object' && cfg.projectId) {
+      try { A = await firebaseAdapter(cfg); } catch (e) { return goLocal('fbfail'); }
+    }
+  }
+  if (!A) return goLocal(window.claude ? 'nodb' : 'noconfig');
+  S.A = A; S.kind = A.kind; S.myName = A.myName; S.avatar = A.avatar;
+  startRanking();
+  S.uid = A.uid;
+  if (!S.uid) return goLocal('noid');
+  if (A.canWrite === false) return goLocal('refused', true);
+  const uid = S.uid;
+  let mine;
+  try { mine = await withTimeout(A.loadMine()); } catch (e) { return goLocal('timeout'); }
+  const remoteP = mine.player;
+  S.mode = 'online';
+  PQ = normPQ(mine.pq); P = cleanPlayer(remoteP); HIST = mine.hist;
+  /* one-time migration of this device's records */
+  if (!(store.migrated && store.migrated[uid]) && hasLocal()) {
+    const lPQ = normPQ(store.stats), lH = (store.history || []).slice(0, 20);
+    for (const [k, v] of Object.entries(lPQ)) { const r = PQ[k]; PQ[k] = r ? { n: r.n + v.n, c: r.c + v.c, last: r.last ?? v.last } : v; }
+    P = mergePlayer(remoteP, store.player || {});
+    if (!store.player && !remoteP) { /* rebuild totals from local per-question stats */
+      P.totalAnswered = Object.values(lPQ).reduce((s, v) => s + v.n, 0); P.totalCorrect = Object.values(lPQ).reduce((s, v) => s + v.c, 0);
+      for (const [k, v] of Object.entries(lPQ)) { const q = qById[k]; if (!q) continue; const s = P.catStats[q.category] || (P.catStats[q.category] = { n: 0, c: 0 }); s.n += v.n; s.c += v.c; }
+    }
+    try {
+      for (const h of lH) { const { id, ...body } = h; await writeDoc(A.paths.session(id), body); }
+      await writeDoc(A.paths.player(), P);
+      await writeDoc(A.paths.stats(), { perQuestion: PQ });
+      HIST = [...lH, ...HIST].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      store.migrated = { ...(store.migrated || {}), [uid]: true };
+      store.stats = {}; store.player = null; store.history = []; save();
+    } catch (e) {
+      if (refused(e)) { goLocal('refused', true); PQ = normPQ(store.stats); P = store.player || {}; HIST = store.history || []; }
+    }
+  } else if (!(store.migrated && store.migrated[uid])) { store.migrated = { ...(store.migrated || {}), [uid]: true }; save(); }
+}
+
+/* ranking: subscribe once (claude: players collection / firebase: 3 ordered queries) */
+let rkTimer = null, rkUnsub = null;
+function startRanking(){
+  if (rkUnsub) return;
+  rkTimer = setTimeout(() => { if (!S.rkLoaded) { S.rkErr = 'ランキングにまだ接続できません。表示が古い可能性があります。'; refreshView(); } }, 10000);
+  try {
+    rkUnsub = S.A.watch((rows, confirmed, replaceAll) => {
+      if (replaceAll) S.pmap = {};
+      rows.forEach(r => { S.pmap[r.id] = cleanPlayer(r.data); });
+      S.players = Object.entries(S.pmap).map(([id, d]) => ({ id, d }));
+      if (confirmed) { S.rkLoaded = true; S.rkErr = ''; clearTimeout(rkTimer); }
+      if (state.view === 'ranking') renderRanking();
+    }, e => { clearTimeout(rkTimer); S.rkLoaded = true; S.rkErr = e && e.code === 'revoked' ? 'ランキングは表示できません。' : 'ランキングを読み込めませんでした。開き直してください。'; if (state.view === 'ranking') renderRanking(); });
+  } catch (e) { S.rkErr = 'ランキングを読み込めませんでした。'; }
+}
+
+/* persist one finished session */
+function saveLocal(){ store.stats = PQ; store.player = P; store.history = HIST.slice(0, 100); save(); }
+async function persist(sess, answers){
+  await ready;
+  const now = new Date(sess.at), sid = 's' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 7);
+  answers.forEach(a => { const s = PQ[a.q.id] || { n: 0, c: 0, last: null }; s.n++; if (a.ok) s.c++; s.last = a.ok; PQ[a.q.id] = s; });
+  P = nextPlayer(P, sess, answers, now);
+  HIST.unshift({ id: sid, ...sess });
+  if (S.mode !== 'online') { saveLocal(); return S.ro ? 'ro' : 'local'; }
+  const A = S.A;
+  try {
+    await writeDoc(A.paths.session(sid), sess);
+    await writeDoc(A.paths.player(), P);
+  } catch (e) {
+    if (refused(e)) { goLocal('refused', true); saveLocal(); return 'ro'; }
+    saveLocal(); return 'fail';
+  }
+  try { await writeDoc(A.paths.stats(), { perQuestion: PQ }); } catch (e) { saveLocal(); }
+  return 'online';
+}
+
+/* ---------- storage badges / status text ---------- */
+function badge(el){
+  const on = S.mode === 'online';
+  el.classList.toggle('on', on);
+  el.lastElementChild.textContent = S.mode === 'connecting' ? '接続中' : on ? S.A.label : 'この端末にだけ保存中';
+}
+function rankedStatus(){
+  if (S.mode === 'connecting') return '接続を確認しています';
+  if (S.mode === 'online') return '結果はランキングに登録されます';
+  if (S.ro) return S.kind === 'claude' ? '閲覧のみのため、結果はランキングに登録されません（この端末に保存）' : 'ランキングへの書き込みが拒否されたため、この端末にだけ保存されます';
+  if (S.reason === 'nodb' || S.reason === 'noconfig') return 'この端末にだけ保存されます。共有されたページで開くとランキングに参加できます';
+  if (S.reason === 'noid') return 'サインインしていないため、この端末にだけ保存されます';
+  return '保存先に接続できないため、この端末にだけ保存されます';
+}
+
+/* ---------- filters ---------- */
+const seg = (el, name, opts, type, checked) => {
+  el.innerHTML = opts.map(([v, l]) => `<label><input type="${type}" name="${name}" value="${esc(v)}"${checked(v) ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('');
+};
+const F = Object.assign({ weapon: 'all', cats: cats.map(c => c.id), level: 'all', count: '10', weak: false }, store.filters || {});
+F.cats = (F.cats || []).filter(id => cats.some(c => c.id === id)); if (!F.cats.length) F.cats = cats.map(c => c.id);
+seg($('f-weapon'), 'weapon', Object.entries({ all: 'すべて', foil: 'フルーレ', epee: 'エペ', sabre: 'サーブル' }), 'radio', v => v === F.weapon);
+seg($('f-cat'), 'cat', cats.map(c => [c.id, c.name]), 'checkbox', v => F.cats.includes(v));
+seg($('f-level'), 'level', [['all','すべて'],['1','初級'],['2','中級'],['3','上級']], 'radio', v => v === String(F.level));
+seg($('f-count'), 'count', [['5','5問'],['10','10問'],['20','20問'],['all','全問']], 'radio', v => v === String(F.count));
+$('f-weak').checked = !!F.weak;
+function readFilters(){
+  const f = $('filters');
+  F.weapon = f.querySelector('[name=weapon]:checked')?.value || 'all';
+  F.cats = [...f.querySelectorAll('[name=cat]:checked')].map(i => i.value);
+  F.level = f.querySelector('[name=level]:checked')?.value || 'all';
+  F.count = f.querySelector('[name=count]:checked')?.value || '10';
+  F.weak = $('f-weak').checked;
+  store.filters = { ...F }; save();
+}
+function pool(){
+  return qs.filter(q => (F.weapon === 'all' || q.weapon === F.weapon || q.weapon === 'all')
+    && F.cats.includes(q.category)
+    && (F.level === 'all' || String(q.level) === F.level)
+    && (!F.weak || isWeak(q.id)));
+}
+function updateMatch(){
+  readFilters();
+  const n = pool().length, take = F.count === 'all' ? n : Math.min(n, +F.count);
+  $('start').disabled = n === 0;
+  $('start').textContent = n ? `スタート（${take}問）` : 'スタート';
+  $('match').textContent = n ? `条件に合う問題 ${n}問` : (F.weak ? '苦手として記録された問題はまだありません' : '条件に合う問題がありません');
+}
+$('filters').addEventListener('change', updateMatch);
+
+/* ---------- home ---------- */
+function catBars(getter){
+  return cats.map(c => {
+    const { t, k } = getter(c.id);
+    const p = t ? Math.round(k / t * 100) : null;
+    return `<div class="bar"><span class="nm">${esc(c.name)}</span><span class="pc num">${p === null ? '–' : p + '%'}<small>${t ? `${k}/${t}回` : '未回答'}</small></span><div class="track"><div class="fill${p !== null && p < 60 ? ' lo' : ''}" style="width:${p || 0}%"></div></div></div>`;
+  }).join('') || '<p class="empty">カテゴリがありません</p>';
+}
+const pqByCat = id => { let t = 0, k = 0; qs.forEach(q => { if (q.category === id && PQ[q.id]) { t += PQ[q.id].n; k += PQ[q.id].c; } }); return { t, k }; };
+const meter = (c, v, l) => `<div class="meter"><i class="lamp ${c}"></i><b class="num">${v}</b><span>${esc(l)}</span></div>`;
+function renderHome(){
+  let tot = 0, ok = 0, answered = 0, weak = 0;
+  qs.forEach(q => { const s = PQ[q.id]; if (s) { tot += s.n; ok += s.c; answered++; } if (isWeak(q.id)) weak++; });
+  $('bars').innerHTML = catBars(pqByCat);
+  $('meters').innerHTML = meter('g', tot ? Math.round(ok / tot * 100) + '%' : '–', '通算の正答率')
+    + meter('w', `${answered}<small style="font-size:.45em;color:#aaa69c">/${qs.length}</small>`, '解いた問題') + meter('r', weak, '苦手の問題');
+  $('ranked-st').textContent = rankedStatus();
+  $('start-ranked').disabled = qs.length === 0;
+  renderReset(false);
+  updateMatch();
+}
+function renderReset(ask){
+  const a = $('reset-area');
+  if (S.mode === 'online' || !Object.keys(PQ).length) { a.innerHTML = ''; return; }
+  a.innerHTML = ask
+    ? `<div class="confirm"><span>この端末の記録をすべて消しますか？</span><button class="btn" type="button" data-r="yes">消す</button><button class="btn" type="button" data-r="no">やめる</button></div>`
+    : `<button class="linkbtn" type="button" data-r="ask">学習記録をリセット</button>`;
+}
+$('reset-area').addEventListener('click', e => {
+  const r = e.target.closest('[data-r]')?.dataset.r; if (!r) return;
+  if (r === 'yes') { PQ = {}; P = {}; HIST = []; saveLocal(); renderHome(); } else renderReset(r === 'ask');
+});
+
+/* ---------- drill ---------- */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let tick = null;
+function startRun(list, meta){
+  if (!list.length) return;
+  state.run = { list, i: 0, answers: [], meta, t0: performance.now(), tEnd: 0 };
+  const ranked = meta.mode === 'ranked';
+  $('d-mode').hidden = !ranked; $('d-time').hidden = !ranked;
+  $('quit').textContent = ranked ? '中断する（記録されません）' : '中断してホームへ';
+  clearInterval(tick);
+  if (ranked) { const up = () => { if (state.run) $('d-time').textContent = fmtTime(Math.floor((performance.now() - state.run.t0) / 100) / 10).replace(/\.\d$/, ''); }; up(); tick = setInterval(up, 500); }
+  show('drill'); renderQ();
+}
+const practiceMeta = () => ({ mode: 'practice', weapon: F.weapon, cats: F.cats.length === cats.length ? ['all'] : [...F.cats], level: F.level });
+$('filters').addEventListener('submit', e => {
+  e.preventDefault(); readFilters();
+  const p = shuffle(pool()); startRun(F.count === 'all' ? p : p.slice(0, +F.count), practiceMeta());
+});
+const startRanked = () => startRun(shuffle([...qs]).slice(0, RANKED_N), { mode: 'ranked', weapon: 'all', cats: ['all'], level: 'all' });
+$('start-ranked').addEventListener('click', startRanked);
+function renderQ(){
+  const r = state.run, q = r.list[r.i];
+  r.done = false;
+  $('d-count').textContent = `${pad2(r.i + 1)} / ${pad2(r.list.length)}`;
+  $('d-prog').style.width = (r.i / r.list.length * 100) + '%';
+  $('d-tags').innerHTML = [WEAPON[q.weapon] || q.weapon, catName(q.category), LEVEL[q.level] || '', q.type === 'call' ? '判定' : '択一', r.meta.mode === 'ranked' ? `${PTS[q.level] || 10}点` : ''].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  $('d-scen').textContent = q.scenario;
+  $('d-choices').innerHTML = q.choices.map((c, i) => `<button class="choice" type="button" data-i="${i}"><span class="k">${i + 1}</span><span>${esc(c)}</span></button>`).join('');
+  $('d-fb').hidden = true; $('d-keys').hidden = false;
+  drawFig();
+  document.activeElement?.blur?.();
+}
+function answer(i){
+  const r = state.run; if (!r || r.done) return;
+  const q = r.list[r.i]; if (i < 0 || i >= q.choices.length) return;
+  r.done = true;
+  const ok = i === q.answer, ranked = r.meta.mode === 'ranked';
+  r.answers.push({ q, pick: i, ok });
+  if (r.i + 1 === r.list.length) r.tEnd = performance.now();
+  const v = $('d-verdict');
+  if (ranked) {
+    $('d-choices').querySelectorAll('.choice').forEach((b, j) => { b.disabled = true; if (j === i) b.classList.add('picked'); });
+    v.className = 'verdict'; v.lastElementChild.textContent = `${i + 1} を選びました`;
+    $('d-exp').textContent = '正誤と解説は、20問を終えたあとにまとめて表示します。';
+    $('d-rule').hidden = true;
+  } else {
+    $('d-choices').querySelectorAll('.choice').forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add('ok'); else if (j === i) b.classList.add('ng'); });
+    v.className = 'verdict ' + (ok ? 'ok' : 'ng');
+    v.lastElementChild.textContent = ok ? '正解' : `不正解：正解は ${q.answer + 1}「${q.choices[q.answer]}」`;
+    $('d-exp').textContent = q.explanation || '';
+    $('d-rule').textContent = q.rule ? `規則 ${q.rule}` : '';
+    $('d-rule').hidden = !q.rule;
+  }
+  $('next').textContent = r.i + 1 < r.list.length ? '次へ' : '結果を見る';
+  $('d-fb').hidden = false; $('d-keys').hidden = true;
+  $('d-prog').style.width = ((r.i + 1) / r.list.length * 100) + '%';
+  $('next').focus({ preventScroll: true });
+  $('d-fb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function next(){
+  const r = state.run; if (!r || !r.done) return;
+  if (++r.i < r.list.length) { renderQ(); window.scrollTo(0, 0); } else finish();
+}
+$('d-choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (b) answer(+b.dataset.i); });
+$('next').addEventListener('click', next);
+function makeSession(r){
+  const correct = r.answers.filter(a => a.ok).length;
+  const score = r.answers.reduce((s, a) => s + (a.ok ? (PTS[a.q.level] || 10) : 0), 0);
+  const end = r.tEnd || performance.now();
+  return { at: new Date().toISOString(), mode: r.meta.mode, weapon: r.meta.weapon, cats: r.meta.cats, level: String(r.meta.level), total: r.answers.length, correct, score, timeSec: Math.min(5999, Math.round((end - r.t0) / 100) / 10) };
+}
+function quit(){
+  const r = state.run; clearInterval(tick);
+  if (r && r.meta.mode === 'practice' && r.answers.length) persist(makeSession(r), r.answers).then(() => { if (state.view === 'home') renderHome(); });
+  state.run = null; show('home'); renderHome();
+}
+$('quit').addEventListener('click', quit);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('ov').hidden) { closeCard(); return; }
+  if (state.view !== 'drill' || !state.run || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (/^[1-9]$/.test(e.key) && !state.run.done) { e.preventDefault(); answer(+e.key - 1); }
+  else if (e.key === 'Enter' && state.run.done) { e.preventDefault(); next(); }
+});
+
+/* ---------- piste figure ---------- */
+const ACT = { attack: 'アタック', parry: 'パラード', riposte: 'リポスト', counter: 'コントル・アタック', line: 'ポワント・アン・リーニュ', remise: 'ルミーズ', none: '動作なし' };
+const fig = $('fig');
+function drawFig(){
+  const r = state.run; if (!r || state.view !== 'drill') return;
+  const q = r.list[r.i], dg = q.diagram || null;
+  const W = fig.clientWidth, H = fig.clientHeight; if (!W || !H) return;
+  const narrow = W < 560, wide = W >= 760, pad = narrow ? 10 : 24;
+  const mh = narrow ? 52 : 62, my = 14;
+  const lw = Math.min(W * 0.13, 128), lh = narrow ? 20 : 24, ly = my + (mh - lh) / 2;
+  const lamp = (cx, col, on, label) => {
+    const x = cx - lw / 2;
+    return (on ? `<rect class="lampon" x="${x - 5}" y="${ly - 5}" width="${lw + 10}" height="${lh + 10}" rx="9" fill="${col}" opacity=".28"/>` : '')
+      + `<rect ${on ? 'class="lampon" ' : ''}x="${x}" y="${ly}" width="${lw}" height="${lh}" rx="5" fill="${on ? col : '#262626'}" stroke="${col}" stroke-opacity="${on ? 1 : .45}" stroke-width="1.5"/>`
+      + (!wide ? '' : `<text x="${cx}" y="${my + mh + 16}" text-anchor="middle" font-size="12" fill="#9a978f">${label}</text>`);
+  };
+  const hl = !!(dg && dg.hitLeft), hr = !!(dg && dg.hitRight);
+  let s = `<rect x="${pad}" y="${my}" width="${W - 2 * pad}" height="${mh}" rx="10" fill="#050505" stroke="#333"/>`
+    + lamp(W * 0.15, 'var(--red)', hl, '左 赤ランプ（有効）') + lamp(W * 0.33, 'var(--lamp-white)', false, '左 白ランプ（無効面）')
+    + lamp(W * 0.67, 'var(--lamp-white)', false, '右 白ランプ（無効面）') + lamp(W * 0.85, 'var(--green)', hr, '右 緑ランプ（有効）')
+    + `<text x="${W / 2}" y="${my + mh / 2 + (narrow ? 8 : 10)}" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="${narrow ? 22 : 28}" fill="#f3f1ea">Q${pad2(r.i + 1)}</text>`;
+  const top = my + mh + (narrow ? 44 : 56), bot = H - (narrow ? 14 : 30);
+  const ph = Math.max(46, bot - top), x0 = pad, x1 = W - pad, px = m => x0 + (m + 7) / 14 * (x1 - x0), cy = top + ph / 2;
+  s += `<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${ph}" fill="var(--piste)"/>`
+    + `<rect x="${x0}" y="${top}" width="${px(-5) - x0}" height="${ph}" fill="var(--piste-warn)"/><rect x="${px(5)}" y="${top}" width="${x1 - px(5)}" height="${ph}" fill="var(--piste-warn)"/>`;
+  [-7, -5, -2, 0, 2, 5, 7].forEach(m => { s += `<line x1="${px(m)}" x2="${px(m)}" y1="${top}" y2="${top + ph}" stroke="var(--ink)" stroke-width="${m === 0 ? 2.5 : 1.5}" opacity="${Math.abs(m) === 7 ? 1 : .75}"/>`; });
+  if (wide) [[-7, 'エンドライン'], [-5, '警告域の開始線'], [-2, 'オンガードライン'], [0, 'センターライン'], [2, 'オンガードライン'], [5, '警告域の開始線'], [7, 'エンドライン']].forEach(([m, t]) => {
+    s += `<text x="${px(m)}" y="${top + ph + 18}" text-anchor="${m === -7 || m === -5 ? 'start' : m === 7 || m === 5 ? 'end' : 'middle'}" dx="${m === -5 ? 4 : m === 5 ? -4 : 0}" font-size="12" fill="#9a978f">${t}</text>`;
+  });
+  const la = dg ? dg.left || 'none' : 'none', ra = dg ? dg.right || 'none' : 'none';
+  const gap = dg ? (narrow ? 1.7 : 1.4) : 2;
+  const unit0 = (x1 - x0) / 14, unit = Math.max(unit0, 34), rr = Math.max(10, Math.min(ph * 0.22, unit0 * 0.32));
+  const fencer = (m, dir, col, act) => {
+    const x = px(m), blade = unit * (act === 'line' ? 1.0 : 0.8);
+    let g = `<g>`;
+    g += `<line x1="${x + dir * rr * 0.6}" y1="${cy + rr * 0.35}" x2="${x + dir * (rr + blade)}" y2="${cy + rr * 0.35}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
+    g += `<ellipse cx="${x}" cy="${cy}" rx="${rr * 0.75}" ry="${rr * 1.35}" fill="var(--fencer)" stroke="var(--ink)" stroke-width="1.5"/>`;
+    g += `<circle cx="${x + dir * rr * 0.15}" cy="${cy}" r="${rr * 0.55}" fill="#1a1a1a" stroke="${col}" stroke-width="2.5"/>`;
+    if (act === 'parry') g += `<path d="M${x + dir * (rr + blade * 0.55)} ${cy - rr * 1.3} q${dir * rr * 0.9} ${rr * 1.3} 0 ${rr * 2.6}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+    g += `</g>`;
+    const ay = cy - rr * 1.35 - 8, ar = (from, to, dash) => {
+      const d = Math.sign(to - from);
+      return `<line x1="${from}" y1="${ay}" x2="${to - d * 6}" y2="${ay}" stroke="${col}" stroke-width="3"${dash ? ' stroke-dasharray="5 4"' : ''}/><path d="M${to} ${ay} l${-d * 10} -6 v12 z" fill="${col}"/>`;
+    };
+    if (act === 'attack') g += ar(x - dir * unit * 1.1, x + dir * rr, false);
+    if (act === 'counter') g += ar(x - dir * unit * 0.3, x + dir * rr, true);
+    if (act === 'remise') g += ar(x, x + dir * unit * 0.7, false) + ar(x + dir * unit * 0.15, x + dir * unit * 0.85, false);
+    if (act === 'riposte') g += `<path d="M${x - dir * rr * 0.2} ${cy + rr * 1.5} q${dir * unit * 0.5} ${rr * 0.8} ${dir * unit * 0.85} 0" fill="none" stroke="${col}" stroke-width="3"/><path d="M${x + dir * unit * 0.65} ${cy + rr * 1.5} l${-dir * 10} -3 l${dir * 3} 9 z" fill="${col}" transform="rotate(${-dir * 30} ${x + dir * unit * 0.65} ${cy + rr * 1.5})"/>`;
+    return g;
+  };
+  s += fencer(-gap, 1, 'var(--red)', la) + fencer(gap, -1, 'var(--green)', ra);
+  const labY = top - (narrow ? 14 : 18), fs = narrow ? 14 : 15;
+  const lab = (m, txt, col, anchor) => `<text x="${px(m)}" y="${labY}" text-anchor="${anchor}" font-size="${fs}" font-weight="700" fill="#f3f1ea"><tspan fill="${col}">${anchor === 'end' ? '左 ' : '右 '}</tspan>${esc(txt)}</text>`;
+  if (dg && narrow) { const L = ACT[la] || la, R = ACT[ra] || ra, f2 = Math.max(L.length, R.length) > 9 ? 12 : 14;
+    const nl = (x, txt, col, side, anchor) => `<text x="${x}" y="${labY}" text-anchor="${anchor}" font-size="${f2}" font-weight="700" fill="#f3f1ea"><tspan fill="${col}">${side} </tspan>${esc(txt)}</text>`;
+    s += nl(x0 + 4, L, 'var(--red)', '左', 'start') + nl(x1 - 4, R, 'var(--green)', '右', 'end'); }
+  else if (dg) s += lab(-0.25, ACT[la] || la, 'var(--red)', 'end') + lab(0.25, ACT[ra] || ra, 'var(--green)', 'start');
+  else s += `<text x="${W / 2}" y="${labY}" text-anchor="middle" font-size="${fs}" fill="#9a978f">場面説明を読んで判定</text>`;
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${s}</svg>`;
+  fig.setAttribute('aria-label', dg ? `ピスト図：左 ${ACT[la] || la}、右 ${ACT[ra] || ra}。表示灯 左${hl ? '点灯' : '消灯'}、右${hr ? '点灯' : '消灯'}` : 'ピスト図（動作の図示なし）');
+}
+const figRO = new ResizeObserver(() => drawFig()); figRO.observe(fig);
+
+/* ---------- result ---------- */
+let lastList = [], lastMeta = null;
+function finish(){
+  const r = state.run; clearInterval(tick);
+  const sess = makeSession(r), ranked = r.meta.mode === 'ranked', n = r.answers.length, ok = sess.correct;
+  lastList = r.list; lastMeta = r.meta;
+  $('r-ok').textContent = ok; $('r-ng').textContent = n - ok;
+  $('r-pct').textContent = ranked ? `${sess.score}点` : (n ? Math.round(ok / n * 100) : 0) + '%';
+  $('r-total').textContent = ranked ? `ランク戦 ${n}問 ・ ${fmtTime(sess.timeSec)}` : `${n}問中`;
+  const wrong = r.answers.filter(a => !a.ok);
+  const item = a => `<li class="${a.ok ? 'okq' : ''}"><p class="q">${ranked ? `<span class="mk ${a.ok ? 'o' : 'x'}">${a.ok ? '正解' : '不正解'}</span>` : ''}${esc(a.q.scenario)}</p><p class="a">あなた：${esc(a.q.choices[a.pick])}　正解：<b>${esc(a.q.choices[a.q.answer])}</b></p><p class="e">${esc(a.q.explanation)}${a.q.rule ? `（規則 ${esc(a.q.rule)}）` : ''}</p></li>`;
+  if (ranked) { $('r-h').textContent = '全問の解説'; $('r-list').innerHTML = r.answers.map(item).join(''); }
+  else {
+    $('r-h').textContent = wrong.length ? `間違えた問題（${wrong.length}）` : '全問正解';
+    $('r-list').innerHTML = wrong.length ? wrong.map(item).join('') : '<li class="okq">すべて正しく判定できました。レベルを上げるか、別の武器で試してみましょう。</li>';
+  }
+  $('retry').hidden = !wrong.length;
+  $('again').textContent = ranked ? 'もう一度ランク戦' : '同じ設定でもう一度';
+  $('r-rank').hidden = !ranked;
+  state.wrong = wrong.map(a => a.q);
+  const st = $('r-status'); st.hidden = false; st.textContent = '保存しています';
+  persist(sess, r.answers).then(res => {
+    st.textContent = res === 'online' ? (ranked ? 'ランキングに登録しました。' : '記録を保存しました。')
+      : res === 'ro' ? (S.kind === 'claude' ? '閲覧のみのため、ランキングには登録されません。記録はこの端末に保存しました。' : 'ランキングへの書き込みが拒否されたため、記録はこの端末に保存しました。')
+      : res === 'fail' ? '保存先に書き込めなかったため、この端末に保存しました。'
+      : (ranked ? 'この端末に保存しました。共有されたページで開くとランキングに参加できます。' : 'この端末に保存しました。');
+  });
+  state.run = null;
+  show('result');
+}
+$('retry').addEventListener('click', () => startRun(shuffle([...(state.wrong || [])]), { mode: 'practice', weapon: 'all', cats: ['all'], level: 'all' }));
+$('again').addEventListener('click', () => lastMeta && lastMeta.mode === 'ranked' ? startRanked() : startRun(shuffle([...lastList]), lastMeta || practiceMeta()));
+$('r-home').addEventListener('click', () => go('home'));
+$('r-rank').addEventListener('click', () => go('ranking'));
+
+/* ---------- ranking ---------- */
+let tab = 'weekly', rkToken = 0;
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  renderRanking();
+}));
+function rankRows(){
+  const wk = isoWeek(new Date());
+  let rows;
+  if (tab === 'total') rows = S.players.filter(p => p.d.totalAnswered > 0).sort((a, b) => b.d.totalCorrect - a.d.totalCorrect || a.d.totalAnswered - b.d.totalAnswered)
+    .map(p => ({ p, key: [p.d.totalCorrect, p.d.totalAnswered], v: [p.d.totalCorrect, p.d.totalAnswered, Math.round(p.d.totalCorrect / p.d.totalAnswered * 100) + '%'] }));
+  else {
+    const get = p => tab === 'weekly' ? (p.d.weekly && p.d.weekly.week === wk ? p.d.weekly : null) : p.d.best;
+    rows = S.players.filter(get).sort((a, b) => num(get(b).score) - num(get(a).score) || num(get(a).timeSec) - num(get(b).timeSec))
+      .map(p => { const r = get(p); return { p, key: [r.score, r.timeSec], v: [r.score, `${r.correct}/${RANKED_N}`, fmtTime(r.timeSec)] }; });
+  }
+  rows.forEach((r, i) => { r.rank = i && r.key[0] === rows[i - 1].key[0] && r.key[1] === rows[i - 1].key[1] ? rows[i - 1].rank : i + 1; });
+  return rows;
+}
+const HEAD = { weekly: ['スコア', '正解', 'タイム'], best: ['スコア', '正解', 'タイム'], total: ['累計正解', '回答数', '正答率'] };
+async function renderRanking(){
+  const tok = ++rkToken;
+  badge($('rk-badge'));
+  const note = $('rk-note'), list = $('rk-list'), meBar = $('rk-me');
+  let msg = '';
+  if (S.mode === 'connecting') msg = '接続しています。';
+  else if (!S.A) msg = S.reason === 'fbfail' ? 'オンラインの保存先に接続できませんでした。記録はこの端末にだけ保存されます。' : '共有されたページで開くと参加できます。この画面ではランキングを表示できません。';
+  else if (S.ro) msg = S.kind === 'claude' ? '参加するには共有権限（Contributor 以上）が必要です。ランキングは閲覧のみです。' : 'ランキングへの書き込みが拒否されました。ランキングは閲覧のみです。';
+  else if (!S.uid) msg = 'サインインすると参加できます。ランキングは閲覧のみです。';
+  else if (S.reason === 'timeout') msg = '保存先に接続できないため、今回の結果はこの端末にだけ保存されます。';
+  if (S.rkErr) msg = (msg ? msg + ' ' : '') + S.rkErr;
+  note.hidden = !msg; note.textContent = msg;
+  if (!S.A) { list.innerHTML = ''; meBar.hidden = true; document.querySelector('.tabs').hidden = true; return; }
+  document.querySelector('.tabs').hidden = false;
+  const rows = rankRows();
+  const ids = rows.map(r => r.p.id);
+  let ps = {};
+  if (ids.length) ps = await S.A.names(ids);
+  if (tok !== rkToken) return;
+  const nameOf = (id, d) => d.nickname || ps[id] || ANON;
+  const h = HEAD[tab];
+  list.innerHTML = `<div class="rhead" role="presentation"><span>順位</span><span>名前</span><span>${h[0]}</span><span>${h[1]}</span><span class="t">${h[2]}</span></div>`
+    + (rows.length ? rows.map(r => `<button type="button" role="listitem" class="rrow${r.p.id === S.uid ? ' me' : ''}" data-id="${esc(r.p.id)}"><span class="n num${r.rank <= 3 ? ' top3' : ''}">${r.rank}</span><span class="nm">${esc(nameOf(r.p.id, r.p.d))}${r.p.id === S.uid ? '<span class="you">あなた</span>' : ''}</span><span class="v num">${esc(r.v[0])}</span><span class="v num">${esc(r.v[1])}</span><span class="v num t">${esc(r.v[2])}</span></button>`).join('')
+      : `<p class="empty">${S.rkLoaded ? (tab === 'weekly' ? '今週のランク戦の記録はまだありません。' : 'まだ記録がありません。') : '読み込んでいます'}</p>`);
+  const mine = rows.find(r => r.p.id === S.uid);
+  if (S.uid && !S.ro) {
+    meBar.hidden = false;
+    meBar.innerHTML = mine
+      ? `<span>あなたの順位</span><b class="rk num">${mine.rank}<small>位 / ${rows.length}人</small></b><span>${esc(h[0])} <b class="num">${esc(mine.v[0])}</b></span><span>${esc(h[2])} <b class="num">${esc(mine.v[2])}</b></span>`
+      : `<span>${tab === 'total' ? 'まだ回答の記録がありません。' : 'ランク戦を完走するとここに順位が出ます。'}</span><button class="btn main" type="button" data-go-ranked style="min-height:40px">ランク戦を始める</button>`;
+  } else meBar.hidden = true;
+}
+$('rk-list').addEventListener('click', e => { const b = e.target.closest('.rrow'); if (b) openCard(b.dataset.id); });
+$('rk-me').addEventListener('click', e => { if (e.target.closest('[data-go-ranked]')) startRanked(); });
+
+/* read-only player card */
+let lastFocus = null;
+async function openCard(id){
+  const p = S.players.find(x => x.id === id); if (!p) return;
+  let name = p.d.nickname;
+  if (!name && S.A) name = (await S.A.names([id]))[id];
+  const d = p.d;
+  $('ov-name').textContent = (name || ANON) + (id === S.uid ? '（あなた）' : '');
+  const acc = d.totalAnswered ? Math.round(d.totalCorrect / d.totalAnswered * 100) + '%' : '–';
+  const wk = d.weekly && d.weekly.week === isoWeek(new Date()) ? d.weekly : null;
+  const cell = (v, l) => `<div><b class="num">${esc(v)}</b><span>${esc(l)}</span></div>`;
+  $('ov-body').innerHTML = `<div class="mini">${cell(d.best ? d.best.score : '–', '歴代ベスト')}${cell(wk ? wk.score : '–', '今週のベスト')}${cell(d.best ? fmtTime(d.best.timeSec) : '–', 'ベストのタイム')}${cell(d.totalAnswered, '累計回答')}${cell(acc, '正答率')}${cell(curStreak(d) + '日', '連続学習')}</div>`
+    + `<h3 class="sub" style="font-size:16px">カテゴリ別の正答率</h3><div class="bars">${catBars(c => ({ t: (d.catStats[c] || {}).n || 0, k: (d.catStats[c] || {}).c || 0 }))}</div>`
+    + `<p class="hint" style="margin:14px 0 0">セッション ${esc(d.sessions)}回 ・ 最終プレイ ${esc(d.lastPlayed || '–')}（読み取り専用）</p>`;
+  lastFocus = document.activeElement;
+  $('ov').hidden = false; $('ov-close').focus();
+}
+function closeCard(){ $('ov').hidden = true; lastFocus?.focus?.(); }
+$('ov-close').addEventListener('click', closeCard);
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) closeCard(); });
+
+/* ---------- my page ---------- */
+function renderMypage(){
+  badge($('mp-badge'));
+  const p = cleanPlayer(P), av = $('mp-avatar');
+  av.hidden = !S.avatar; if (S.avatar) av.src = S.avatar;
+  const inp = $('nick');
+  if (document.activeElement !== inp) inp.value = p.nickname;
+  inp.placeholder = S.myName || ANON;
+  const tip = $('mp-tip'); tip.hidden = S.kind === 'claude';
+  tip.textContent = S.kind === 'firebase' ? 'ブラウザのデータ（サイトデータ）を消すと、記録は別人として扱われ、元の記録は引き継げません。' : 'この端末にだけ保存しています。ブラウザのデータを消すと記録も消えます。';
+  $('nick-save').disabled = S.mode === 'connecting';
+  const acc = p.totalAnswered ? Math.round(p.totalCorrect / p.totalAnswered * 100) + '%' : '–';
+  const wk = p.weekly && p.weekly.week === isoWeek(new Date()) ? p.weekly : null;
+  $('mp-stats').innerHTML = meter('w', p.totalAnswered, '累計の回答数') + meter('g', acc, '正答率') + meter('w', curStreak(p) + '<small style="font-size:.45em;color:#aaa69c">日</small>', '連続学習日数')
+    + meter('g', p.best ? p.best.score : '–', 'ランク戦ベスト') + meter('g', wk ? wk.score : '–', '今週のベスト') + meter('w', p.sessions, 'セッション数');
+  $('mp-bars').innerHTML = catBars(c => ({ t: (p.catStats[c] || {}).n || 0, k: (p.catStats[c] || {}).c || 0 }));
+  const hs = HIST.slice(0, 20);
+  $('mp-hist').innerHTML = hs.length ? `<thead><tr><th>日時</th><th>モード</th><th>範囲</th><th class="r">正解</th><th class="r">スコア</th><th class="r">時間</th></tr></thead><tbody>`
+    + hs.map(h => `<tr><td data-l="日時">${esc(fmtAt(h.at))}</td><td data-l="モード"><span class="mtag${h.mode === 'ranked' ? ' rk' : ''}">${h.mode === 'ranked' ? 'ランク戦' : '練習'}</span></td><td data-l="範囲">${esc(h.mode === 'ranked' ? '全範囲' : (WEAPON[h.weapon] || '全種目') + (LEVEL[h.level] ? '・' + LEVEL[h.level] : ''))}</td><td class="r" data-l="正解">${num(h.correct)}/${num(h.total)}</td><td class="r num" data-l="スコア">${num(h.score)}</td><td class="r num" data-l="時間">${fmtTime(h.timeSec)}</td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="empty">まだセッションの記録がありません。</td></tr></tbody>';
+  const weak = qs.filter(q => isWeak(q.id));
+  $('mp-weak-h').textContent = `苦手問題（${weak.length}）`;
+  $('mp-weak').innerHTML = weak.length ? weak.slice(0, 6).map(q => `<li><span>${esc(catName(q.category))}・${esc(WEAPON[q.weapon] || '')}・${esc(LEVEL[q.level] || '')}</span><p>${esc(q.scenario)}</p></li>`).join('') + (weak.length > 6 ? `<li><span>ほか ${weak.length - 6}問</span></li>` : '')
+    : '<li><p>前回まちがえた問題はありません。</p></li>';
+  $('mp-review').hidden = !weak.length;
+  $('mp-review').textContent = `苦手を復習する（${weak.length}問）`;
+  drawChart();
+}
+$('mp-review').addEventListener('click', () => startRun(shuffle(qs.filter(q => isWeak(q.id))), { mode: 'practice', weapon: 'all', cats: ['all'], level: 'all' }));
+const cleanNick = v => String(v || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 20);
+async function saveNickname(v, msg){
+  await ready;
+  P = cleanPlayer(P); P.nickname = cleanNick(v);
+  if (S.mode === 'online') {
+    msg.textContent = '保存しています';
+    try { P.updatedAt = new Date().toISOString(); await writeDoc(S.A.paths.player(), P); msg.textContent = '保存しました'; return true; }
+    catch (err) { const r = refused(err); if (r) goLocal('refused', true); saveLocal(); msg.textContent = r ? '書き込みが拒否されたため、この端末にだけ保存しました' : '保存できませんでした。この端末に保存しました'; badge($('mp-badge')); return false; }
+  }
+  saveLocal(); msg.textContent = 'この端末に保存しました'; return true;
+}
+$('nick-form').addEventListener('submit', e => { e.preventDefault(); saveNickname($('nick').value, $('nick-msg')); });
+/* Firebase 版：ニックネーム未設定なら初回に入力を促す（1回の表示につき1度だけ） */
+let askedNick = false;
+function maybeAskNickname(){
+  if (askedNick || S.mode !== 'online' || !S.A.needsNickname || cleanPlayer(P).nickname || state.view === 'drill') return;
+  askedNick = true; $('nk-in').value = ''; $('nk-msg').textContent = ''; $('nk').hidden = false; $('nk-in').focus();
+}
+$('nk-form').addEventListener('submit', async e => {
+  e.preventDefault(); if (!cleanNick($('nk-in').value)) { $('nk-msg').textContent = '1文字以上入力してください'; return; }
+  if (await saveNickname($('nk-in').value, $('nk-msg'))) { $('nk').hidden = true; refreshView(); }
+});
+$('nk-later').addEventListener('click', () => { $('nk').hidden = true; });
+const chartEl = $('mp-chart');
+function drawChart(){
+  if (state.view !== 'mypage') return;
+  const pts = HIST.filter(h => h.mode === 'ranked').slice(0, 20).reverse();
+  const W = chartEl.clientWidth, H = chartEl.clientHeight; if (!W) return;
+  if (pts.length < 2) { chartEl.innerHTML = `<p class="empty">${pts.length ? `1回目のスコアは ${num(pts[0].score)}点。2回以上で推移が表示されます。` : 'ランク戦を2回以上行うと、スコアの推移が表示されます。'}</p>`; return; }
+  const L = 44, R = 20, T = 18, B = 28, max = Math.max(100, Math.ceil(Math.max(...pts.map(p => num(p.score))) / 50) * 50);
+  const x = i => L + i * (W - L - R) / (pts.length - 1), y = v => T + (1 - v / max) * (H - T - B);
+  let s = '';
+  [0, max / 2, max].forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`; });
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(num(p.score)).toFixed(1)}`).join(' ');
+  s += `<path d="${d} L${x(pts.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z" fill="var(--green)" opacity=".12"/><path d="${d}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach((p, i) => { s += `<circle cx="${x(i)}" cy="${y(num(p.score))}" r="${i === pts.length - 1 ? 5 : 3}" fill="${i === pts.length - 1 ? 'var(--green)' : 'var(--bg)'}" stroke="var(--green)" stroke-width="2"/>`; });
+  const lx = x(pts.length - 1), lv = num(pts[pts.length - 1].score);
+  s += `<text x="${lx - 8}" y="${y(lv) - 10}" text-anchor="end" font-size="14" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">最新 ${lv}点</text>`;
+  s += `<text x="${L}" y="${H - 8}" font-size="12" fill="var(--mute)">${esc(fmtAt(pts[0].at))}</text><text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(fmtAt(pts[pts.length - 1].at))}</text>`;
+  chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="ランク戦スコアの推移" role="img">${s}</svg>`;
+}
+const chartRO = new ResizeObserver(() => drawChart()); chartRO.observe(chartEl);
+
+/* ---------- glossary ---------- */
+const norm = s => String(s || '').toLowerCase().normalize('NFKC');
+const hi = (t, q) => { const s = esc(t); if (!q) return s; const i = norm(t).indexOf(q); return i < 0 || norm(t).length !== String(t).length ? s : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); };
+function renderGloss(){
+  const q = norm($('g-q').value.trim());
+  const list = gloss.filter(g => !q || norm(g.term + ' ' + g.fr + ' ' + g.desc).includes(q));
+  $('g-n').textContent = q ? `${list.length}件 / 全${gloss.length}語` : `全${gloss.length}語`;
+  $('g-list').innerHTML = list.length ? list.map(g => `<div><dt>${hi(g.term, q)}${g.fr ? `<i lang="fr">${hi(g.fr, q)}</i>` : ''}</dt><dd>${hi(g.desc, q)}</dd></div>`).join('') : '<p class="empty">該当する用語がありません</p>';
+}
+$('g-q').addEventListener('input', renderGloss);
+
+/* ---------- cards ---------- */
+const CARD = { yellow: ['イエローカード', '#f2c200', '警告'], red: ['レッドカード', '#d4202a', 'ペナルティートゥシュ'], black: ['ブラックカード', '#111', '排除'] };
+function renderCards(){
+  const item = x => { const m = String(x).match(/^(.*?)\s*（(第[1-4１-４]グループ[^）]*)）$/); return m ? `<li>${esc(m[1])} <span class="grp">${esc(m[2])}</span></li>` : `<li>${esc(x)}</li>`; };
+  $('pen').innerHTML = pens.map(p => { const [nm, col, sub] = CARD[p.card] || [p.card, '#888', ''];
+    return `<article class="pc2"><div class="cardpic"><svg width="36" height="48" viewBox="0 0 36 48" aria-hidden="true"><rect x="1" y="1" width="34" height="46" rx="4" fill="${col}" stroke="${p.card === 'black' ? 'var(--mute)' : 'var(--line)'}" stroke-width="1.5"/></svg><div><h2>${esc(nm)}</h2>${sub ? `<span class="hint">${esc(sub)}</span>` : ''}</div></div><p class="eff">${esc(p.effect)}</p><ul>${(p.examples || []).map(item).join('')}</ul></article>`; }).join('') || '<p class="empty">カード情報がありません</p>';
+}
+
+/* ---------- nav ---------- */
+const RENDER = { home: renderHome, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards };
+function go(v){
+  if (state.view === 'drill' && state.run) { clearInterval(tick); state.run = null; }
+  show(v); RENDER[v] && RENDER[v]();
+}
+function refreshView(){ const f = RENDER[state.view]; if (f) f(); }
+document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => go(b.dataset.nav)));
+$('go-home').addEventListener('click', () => go('home'));
+
+show('home'); renderHome(); renderGloss(); renderCards();
+boot().catch(() => { if (S.mode === 'connecting') goLocal(S.reason || 'nodb'); }).finally(() => { if (S.mode === 'connecting') goLocal('nodb'); bootDone(); refreshView(); maybeAskNickname(); });
+}
+}
+</script>

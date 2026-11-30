@@ -1,0 +1,85 @@
+# フェンシング審判学習アプリ「Referee Drill」仕様書（ディレクター作成）
+
+## 目的
+フェンシング（フルーレ／エペ／サーブル）の審判を目指す人が、FIE規則に基づく
+判定・ジェスチャー・反則と罰則を、クイズ形式で繰り返し学べる単一ページWebアプリ。
+言語：日本語（用語は日本語＋仏語/英語併記。例：「アタック（attaque）」）。
+
+## ファイル構成（リポジトリ直下）
+- index.html … UI一式（HTML/CSS/JS インライン）。<script src="data.js"></script> を本体スクリプトより前で読み込む
+- data.js     … 学習コンテンツ。window.REF_DATA = {...} を定義するだけ
+- SPEC.md     … 本書
+
+## data.js スキーマ（両担当はこれを厳守）
+window.REF_DATA = {
+  categories: [ { id: "row", name: "優先権（ラインとアタック）", weapon: "foil|sabre|epee|all", desc: "..." } ],
+  questions: [
+    {
+      id: "q001",                 // 一意
+      category: "row",           // categories[].id
+      weapon: "foil",            // foil | epee | sabre | all
+      level: 1,                  // 1=初級 2=中級 3=上級
+      type: "choice",            // choice（択一）| call（判定：誰にポイントか）
+      scenario: "状況説明文（審判が見る場面を具体的に）",
+      choices: ["左に1点", "右に1点", "両者無効（ノンヴァラブル）", "やり直し（ポイントなし）"],
+      answer: 0,                 // 正解choicesのindex
+      explanation: "なぜその判定か。規則の考え方を2〜4文で",
+      rule: "t.xx 等の規則番号（分かる場合のみ。不確かなら空文字）",
+      diagram: null | { left: "attack|parry|riposte|counter|line|remise|none", right: "同左", hitLeft: true, hitRight: true }
+    }
+  ],
+  glossary: [ { term: "アタック", fr: "attaque", desc: "..." } ],
+  penalties: [ { card: "yellow|red|black", examples: ["..."], effect: "..." } ]
+}
+
+## コンテンツ要件
+- 問題 60問以上：優先権(フルーレ/サーブル)、エペの同時突き、有効面、反則と罰則(カード)、
+  試合運営(時間・ライン外・ハルト)、審判の号令とジェスチャー、の各カテゴリに最低8問
+- 用語集 30語以上、カード表（黄/赤/黒）を FIE 規則準拠で
+- 正確性最優先。自信のない規則番号は空文字にする
+
+## UI要件
+- 画面：ホーム（カテゴリ・武器・レベル選択、進捗）／ドリル（1問ずつ、即時フィードバック＋解説）／
+  結果（正答率、間違えた問題の復習）／用語集（検索）／カード表
+- 「ピスト（試合場）」を上から見た SVG 図を問題カードに描き、diagram があれば左右の選手の動作と
+  ヒットランプ（左=赤、右=緑：実機の表示色）を表示する
+- 苦手問題の記録・進捗は localStorage（try/catch で囲み、無くても動作）
+- 幅 400px でも横スクロールなし。ライト/ダークテーマ両対応。外部画像なし
+
+## マイページ／ランキング（claude.ai の db・user 機能）
+公開時の宣言：
+`capabilities: { db: { rules: [ {path:"players",read:"view",write:"owner"}, {path:"players/{self}",read:"view",write:"interact"} ] }, user: { scopes:["profile"] } }`
+
+### db のパス
+- `players/<uid>`（全員が読める／本人だけ書ける公開プレイヤーカード）
+  `{nickname, totalAnswered, totalCorrect, catStats:{<cat>:{n,c}}, best:{score,correct,timeSec,at}, weekly:{week:"YYYY-Www",score,correct,timeSec,at}, sessions, streakDays, lastPlayed:"YYYY-MM-DD", updatedAt}`
+- `players/<uid>/sessions/<sid>`：`{at, mode:"practice"|"ranked", weapon, cats, level, total, correct, score, timeSec}`
+- `data/users/<uid>/stats`（本人のみ）：`{perQuestion:{<qid>:{n,c,last}}}`。苦手 = last が false
+
+### ランク戦
+- 全武器・全カテゴリからランダムに20問。得点は 初級10／中級20／上級30。同点は timeSec の短い方が上位
+- 回答中は正誤・解説を出さず、終了後に全問の解説を表示。中断したランク戦は記録しない
+- ランキングに載るのはランク戦だけ（練習も累計・カテゴリ統計・履歴には反映）
+
+### 書き込み・読み込みの決まり
+- ゲームのデータを書くのはセッション終了時だけ（セッション → プレイヤーカード → stats の順）。例外は、ニックネームの「保存」を押したときと、初回の移行
+- 同じドキュメントへの書き込みは同時に1つまで（ドキュメント単位の書き込みキュー）。unavailable のときは1回だけ再試行
+- 起動時の読み込み（stats・カード・直近100件のセッション）は10秒でタイムアウトし、その場合はこの端末に保存する
+- ランキングは `players` コレクションを起動時に1回だけ onSnapshot で購読し、タブの切替や並べ替えは画面側で行う
+- 他人のデータは数値を検証し、文字列はエスケープまたは textContent で表示する
+
+### フォールバック
+- db が null（file://、未ログインなど）のときは localStorage（`refdrill.v1`）に保存する。マイページには「この端末にだけ保存中」、ランキングには「共有されたページで開くと参加できます」と表示
+- db を初めて使えたときは、localStorage の記録を一度だけ db に移行する（uid ごとのフラグで管理）
+- `can("data.write")` が false のとき、または書き込みが invalid_argument で拒否されたときは、ランキングを閲覧のみにして「参加するには共有権限（Contributor 以上）が必要です」と表示する。記録はこの端末に保存する
+
+## 保存先 adapter（GitHub Pages ＋ Firebase 版）
+- 起動時に保存先を次の順で選ぶ：claude.use("db") → window.FIREBASE_CONFIG（無ければ firebase-config.js を読み込む）→ localStorage
+- 画面側は adapter の共通APIだけを使う：paths.session/player/stats、set、loadMine、watch、names、refused、fatal
+- Firebase 版の構成
+  - SDK は gstatic の ESM 10.12.2 を動的 import する
+  - 認証は signInAnonymously
+  - パスは players/{uid}、players/{uid}/sessions/{sid}、privateStats/{uid}
+  - ランキングは weekly.score・best.score・totalCorrect の3項目それぞれに orderBy と limit(100) をかけ、各クエリを1回だけ購読する
+  - 表示名はニックネームのみ。未設定は「名無しの主審」とし、初回に入力を促す
+- セキュリティルールは firestore.rules、初期設定の手順は README.md
