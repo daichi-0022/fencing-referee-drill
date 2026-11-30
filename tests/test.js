@@ -9,6 +9,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
 async function open(b, cfg, w, scheme) {
   const ctx = await b.newContext({ viewport: { width: w, height: w > 600 ? 900 : 844 }, deviceScaleFactor: 1, colorScheme: scheme });
   await ctx.addInitScript(fake, cfg);
+  await ctx.addInitScript(() => { if (!('FIREBASE_CONFIG' in window)) Object.defineProperty(window, 'FIREBASE_CONFIG', { value: undefined, writable: false, configurable: true }); }); // 本物の firebase-config.js を無効化（テストを外部に出さない）
   const p = await ctx.newPage();
   p.errs = [];
   p.on('console', m => { if (m.type() === 'error' && !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });

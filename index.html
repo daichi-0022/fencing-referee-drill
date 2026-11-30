@@ -112,6 +112,19 @@ main{padding-block:24px 64px}
 .tag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
 .scen{font-size:clamp(17px,2vw,19px);font-weight:500;margin:0 0 18px}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choices.one{grid-template-columns:minmax(0,1fr)}
+.choices.many .choice{min-height:48px;padding:8px 12px;font-size:15px}
+.choice[aria-pressed=true]{border-color:var(--ink);border-width:2px;background:var(--panel)}
+.choice[aria-pressed=true] .k{background:var(--ink);color:var(--bg)}
+.choice .ctag{margin-left:auto;flex:none;font-size:12px;font-weight:700;white-space:nowrap;padding-left:8px}
+.choice.ok .ctag{color:var(--green)}.choice.ng .ctag{color:var(--red)}
+.choice.miss{border-color:var(--green);border-style:dashed}
+.choice.mine{border-width:2px}
+.multi-hint{font-size:14px;font-weight:700;margin:-8px 0 12px}
+.submit-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.tag.src{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.fig.compact{height:104px}
+
 .choice{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .choice:hover:not(:disabled){border-color:var(--ink)}
 .choice .k{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--panel);font-family:Oswald,sans-serif;font-weight:600}
@@ -294,6 +307,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <fieldset class="field"><legend>カテゴリ</legend><div class="seg" id="f-cat"></div></fieldset>
       <fieldset class="field"><legend>レベル</legend><div class="seg" id="f-level"></div></fieldset>
       <fieldset class="field"><legend>問題数</legend><div class="seg" id="f-count"></div></fieldset>
+      <label class="chk" id="f-mock-field" hidden><input type="checkbox" id="f-mock"> 模擬試験のみ</label>
       <label class="chk"><input type="checkbox" id="f-weak"> 苦手のみ（前回まちがえた問題）</label>
       <div class="start">
         <button class="btn main" id="start" type="submit">スタート</button>
@@ -331,7 +345,9 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <div class="cbody">
         <div class="tags" id="d-tags"></div>
         <p class="scen" id="d-scen"></p>
+        <p class="multi-hint" id="d-multi" hidden>当てはまるものを全て選んでから「回答する」を押してください</p>
         <div class="choices" id="d-choices"></div>
+        <div class="submit-row" id="d-submit-row" hidden><button class="btn main" type="button" id="d-submit" disabled>回答する</button><span class="hint" id="d-sel"></span></div>
         <div class="fb" id="d-fb" hidden aria-live="polite">
           <div class="verdict" id="d-verdict"><span class="dot"></span><span></span></div>
           <p id="d-exp"></p>
@@ -739,7 +755,12 @@ function rankedStatus(){
 const seg = (el, name, opts, type, checked) => {
   el.innerHTML = opts.map(([v, l]) => `<label><input type="${type}" name="${name}" value="${esc(v)}"${checked(v) ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('');
 };
-const F = Object.assign({ weapon: 'all', cats: cats.map(c => c.id), level: 'all', count: '10', weak: false }, store.filters || {});
+const F = Object.assign({ weapon: 'all', cats: cats.map(c => c.id), level: 'all', count: '10', weak: false, mock: false }, store.filters || {});
+/* 模擬試験（source のある問題）。データに1問も無ければチェックを出さない */
+const isMock = q => typeof q.source === 'string' && q.source !== '';
+const hasMock = qs.some(isMock);
+$('f-mock-field').hidden = !hasMock;
+$('f-mock').checked = !!F.mock && hasMock;
 F.cats = (F.cats || []).filter(id => cats.some(c => c.id === id)); if (!F.cats.length) F.cats = cats.map(c => c.id);
 seg($('f-weapon'), 'weapon', Object.entries({ all: 'すべて', foil: 'フルーレ', epee: 'エペ', sabre: 'サーブル' }), 'radio', v => v === F.weapon);
 seg($('f-cat'), 'cat', cats.map(c => [c.id, c.name]), 'checkbox', v => F.cats.includes(v));
@@ -753,13 +774,15 @@ function readFilters(){
   F.level = f.querySelector('[name=level]:checked')?.value || 'all';
   F.count = f.querySelector('[name=count]:checked')?.value || '10';
   F.weak = $('f-weak').checked;
+  F.mock = $('f-mock').checked && hasMock;
   store.filters = { ...F }; save();
 }
 function pool(){
   return qs.filter(q => (F.weapon === 'all' || q.weapon === F.weapon || q.weapon === 'all')
     && F.cats.includes(q.category)
     && (F.level === 'all' || String(q.level) === F.level)
-    && (!F.weak || isWeak(q.id)));
+    && (!F.weak || isWeak(q.id))
+    && (!F.mock || isMock(q)));
 }
 function updateMatch(){
   readFilters();
@@ -828,30 +851,64 @@ function renderQ(){
   r.done = false;
   $('d-count').textContent = `${pad2(r.i + 1)} / ${pad2(r.list.length)}`;
   $('d-prog').style.width = (r.i / r.list.length * 100) + '%';
-  $('d-tags').innerHTML = [WEAPON[q.weapon] || q.weapon, catName(q.category), LEVEL[q.level] || '', q.type === 'call' ? '判定' : '択一', r.meta.mode === 'ranked' ? `${PTS[q.level] || 10}点` : ''].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+  const multi = isMulti(q), n = q.choices.length;
+  r.sel = new Set();
+  $('d-tags').innerHTML = (isMock(q) ? '<span class="tag src">模擬試験</span>' : '') + [WEAPON[q.weapon] || q.weapon, catName(q.category), LEVEL[q.level] || '', multi ? '複数選択' : q.type === 'call' ? '判定' : '択一', r.meta.mode === 'ranked' ? `${PTS[q.level] || 10}点` : ''].filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
   $('d-scen').textContent = q.scenario;
-  $('d-choices').innerHTML = q.choices.map((c, i) => `<button class="choice" type="button" data-i="${i}"><span class="k">${i + 1}</span><span>${esc(c)}</span></button>`).join('');
+  const ch = $('d-choices');
+  ch.className = 'choices' + (n % 2 ? ' one' : '') + (n >= 5 ? ' many' : '');
+  ch.innerHTML = q.choices.map((c, i) => `<button class="choice" type="button" data-i="${i}"${multi ? ' aria-pressed="false"' : ''}><span class="k">${i + 1}</span><span>${esc(c)}</span></button>`).join('');
+  $('d-multi').hidden = !multi; $('d-submit-row').hidden = !multi; $('d-submit').disabled = true; $('d-sel').textContent = '';
+  $('d-keys').textContent = multi ? `キーボード：1〜${n} で選択／解除、Enter で回答` : `キーボード：1〜${n} で回答`;
   $('d-fb').hidden = true; $('d-keys').hidden = false;
+  fig.classList.toggle('compact', !q.diagram);
   drawFig();
   document.activeElement?.blur?.();
 }
+/* 「全て選べ」（type:"multi"、answer は index の配列）。完全一致のみ正解 */
+const isMulti = q => q.type === 'multi' || Array.isArray(q.answer);
+const answerSet = q => (Array.isArray(q.answer) ? q.answer : [q.answer]).map(Number).filter(Number.isInteger);
+const picksOf = a => (Array.isArray(a.pick) ? a.pick : [a.pick]);
+const pickText = (q, picks) => picks.length ? picks.map(i => `${i + 1}「${q.choices[i] ?? ''}」`).join('、') : '（未選択）';
+function toggle(i){
+  const r = state.run; if (!r || r.done) return;
+  const q = r.list[r.i]; if (!isMulti(q) || i < 0 || i >= q.choices.length) return;
+  r.sel.has(i) ? r.sel.delete(i) : r.sel.add(i);
+  $('d-choices').querySelectorAll('.choice').forEach((b, j) => b.setAttribute('aria-pressed', String(r.sel.has(j))));
+  $('d-submit').disabled = !r.sel.size;
+  $('d-sel').textContent = r.sel.size ? `${r.sel.size}個を選択中` : '';
+}
+function submitMulti(){ const r = state.run; if (r && !r.done && r.sel && r.sel.size) answer([...r.sel].sort((a, b) => a - b)); }
 function answer(i){
   const r = state.run; if (!r || r.done) return;
-  const q = r.list[r.i]; if (i < 0 || i >= q.choices.length) return;
+  const q = r.list[r.i], multi = isMulti(q);
+  const picks = Array.isArray(i) ? i : [i];
+  if (!picks.length || picks.some(x => x < 0 || x >= q.choices.length)) return;
   r.done = true;
-  const ok = i === q.answer, ranked = r.meta.mode === 'ranked';
-  r.answers.push({ q, pick: i, ok });
+  const correct = answerSet(q), ranked = r.meta.mode === 'ranked';
+  const ok = picks.length === correct.length && picks.every(x => correct.includes(x));
+  r.answers.push({ q, pick: multi ? picks : picks[0], ok });
   if (r.i + 1 === r.list.length) r.tEnd = performance.now();
+  $('d-submit-row').hidden = true; $('d-multi').hidden = true;
   const v = $('d-verdict');
   if (ranked) {
-    $('d-choices').querySelectorAll('.choice').forEach((b, j) => { b.disabled = true; if (j === i) b.classList.add('picked'); });
-    v.className = 'verdict'; v.lastElementChild.textContent = `${i + 1} を選びました`;
+    $('d-choices').querySelectorAll('.choice').forEach((b, j) => { b.disabled = true; b.removeAttribute('aria-pressed'); if (picks.includes(j)) b.classList.add('picked'); });
+    v.className = 'verdict'; v.lastElementChild.textContent = `${picks.map(x => x + 1).join('・')} を選びました`;
     $('d-exp').textContent = '正誤と解説は、20問を終えたあとにまとめて表示します。';
     $('d-rule').hidden = true;
   } else {
-    $('d-choices').querySelectorAll('.choice').forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add('ok'); else if (j === i) b.classList.add('ng'); });
+    $('d-choices').querySelectorAll('.choice').forEach((b, j) => {
+      b.disabled = true; b.removeAttribute('aria-pressed');
+      const isC = correct.includes(j), mine = picks.includes(j);
+      if (isC) b.classList.add('ok'); else if (mine) b.classList.add('ng');
+      if (multi) {
+        if (mine) b.classList.add('mine'); if (isC && !mine) b.classList.add('miss');
+        const t = isC && mine ? '正解・選択' : isC ? '正解（選び漏れ）' : mine ? '誤り（選択）' : '';
+        if (t) b.insertAdjacentHTML('beforeend', `<span class="ctag">${t}</span>`);
+      }
+    });
     v.className = 'verdict ' + (ok ? 'ok' : 'ng');
-    v.lastElementChild.textContent = ok ? '正解' : `不正解：正解は ${q.answer + 1}「${q.choices[q.answer]}」`;
+    v.lastElementChild.textContent = ok ? '正解' : multi ? `不正解：正解は ${correct.map(x => x + 1).join('・')}` : `不正解：正解は ${correct[0] + 1}「${q.choices[correct[0]]}」`;
     $('d-exp').textContent = q.explanation || '';
     $('d-rule').textContent = q.rule ? `規則 ${q.rule}` : '';
     $('d-rule').hidden = !q.rule;
@@ -866,7 +923,8 @@ function next(){
   const r = state.run; if (!r || !r.done) return;
   if (++r.i < r.list.length) { renderQ(); window.scrollTo(0, 0); } else finish();
 }
-$('d-choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (b) answer(+b.dataset.i); });
+$('d-choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b || !state.run) return; const q = state.run.list[state.run.i]; isMulti(q) ? toggle(+b.dataset.i) : answer(+b.dataset.i); });
+$('d-submit').addEventListener('click', submitMulti);
 $('next').addEventListener('click', next);
 function makeSession(r){
   const correct = r.answers.filter(a => a.ok).length;
@@ -883,8 +941,10 @@ $('quit').addEventListener('click', quit);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('ov').hidden) { closeCard(); return; }
   if (state.view !== 'drill' || !state.run || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (/^[1-9]$/.test(e.key) && !state.run.done) { e.preventDefault(); answer(+e.key - 1); }
+  const q = state.run.list[state.run.i];
+  if (/^[1-8]$/.test(e.key) && !state.run.done) { e.preventDefault(); isMulti(q) ? toggle(+e.key - 1) : answer(+e.key - 1); }
   else if (e.key === 'Enter' && state.run.done) { e.preventDefault(); next(); }
+  else if (e.key === 'Enter' && isMulti(q)) { e.preventDefault(); submitMulti(); }
 });
 
 /* ---------- piste figure ---------- */
@@ -895,6 +955,19 @@ function drawFig(){
   const q = r.list[r.i], dg = q.diagram || null;
   const W = fig.clientWidth, H = fig.clientHeight; if (!W || !H) return;
   const narrow = W < 560, wide = W >= 760, pad = narrow ? 10 : 24;
+  if (!dg) { /* 図示のない問題（規則・用具・運営など）：表示器と細いピストだけの簡易表示 */
+    const mh = 44, my = 10, lw = Math.min(W * 0.12, 96), lh = 16, ly = my + (mh - lh) / 2;
+    const lamp = (cx, col) => `<rect x="${cx - lw / 2}" y="${ly}" width="${lw}" height="${lh}" rx="4" fill="#262626" stroke="${col}" stroke-opacity=".45" stroke-width="1.5"/>`;
+    const top = my + mh + 10, ph = Math.max(14, H - top - 10), x0 = pad, x1 = W - pad, px = m => x0 + (m + 7) / 14 * (x1 - x0);
+    let c = `<rect x="${pad}" y="${my}" width="${W - 2 * pad}" height="${mh}" rx="8" fill="#050505" stroke="#333"/>`
+      + lamp(W * 0.15, 'var(--red)') + lamp(W * 0.33, 'var(--lamp-white)') + lamp(W * 0.67, 'var(--lamp-white)') + lamp(W * 0.85, 'var(--green)')
+      + `<text x="${W / 2}" y="${my + mh / 2 + 8}" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="600" font-size="22" fill="#f3f1ea">Q${pad2(r.i + 1)}</text>`
+      + `<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${ph}" fill="var(--piste)"/><rect x="${x0}" y="${top}" width="${px(-5) - x0}" height="${ph}" fill="var(--piste-warn)"/><rect x="${px(5)}" y="${top}" width="${x1 - px(5)}" height="${ph}" fill="var(--piste-warn)"/>`;
+    [-7, -5, -2, 0, 2, 5, 7].forEach(m => { c += `<line x1="${px(m)}" x2="${px(m)}" y1="${top}" y2="${top + ph}" stroke="var(--ink)" stroke-width="${m === 0 ? 2 : 1.2}" opacity=".7"/>`; });
+    fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${c}</svg>`;
+    fig.setAttribute('aria-label', 'ピスト図（この問題は図示なし）');
+    return;
+  }
   const mh = narrow ? 52 : 62, my = 14;
   const lw = Math.min(W * 0.13, 128), lh = narrow ? 20 : 24, ly = my + (mh - lh) / 2;
   const lamp = (cx, col, on, label) => {
@@ -960,7 +1033,7 @@ function finish(){
   $('r-pct').textContent = ranked ? `${sess.score}点` : (n ? Math.round(ok / n * 100) : 0) + '%';
   $('r-total').textContent = ranked ? `ランク戦 ${n}問 ・ ${fmtTime(sess.timeSec)}` : `${n}問中`;
   const wrong = r.answers.filter(a => !a.ok);
-  const item = a => `<li class="${a.ok ? 'okq' : ''}"><p class="q">${ranked ? `<span class="mk ${a.ok ? 'o' : 'x'}">${a.ok ? '正解' : '不正解'}</span>` : ''}${esc(a.q.scenario)}</p><p class="a">あなた：${esc(a.q.choices[a.pick])}　正解：<b>${esc(a.q.choices[a.q.answer])}</b></p><p class="e">${esc(a.q.explanation)}${a.q.rule ? `（規則 ${esc(a.q.rule)}）` : ''}</p></li>`;
+  const item = a => `<li class="${a.ok ? 'okq' : ''}"><p class="q">${ranked ? `<span class="mk ${a.ok ? 'o' : 'x'}">${a.ok ? '正解' : '不正解'}</span>` : ''}${esc(a.q.scenario)}</p><p class="a">あなた：${esc(pickText(a.q, picksOf(a)))}　正解：<b>${esc(pickText(a.q, answerSet(a.q)))}</b></p><p class="e">${esc(a.q.explanation)}${a.q.rule ? `（規則 ${esc(a.q.rule)}）` : ''}</p></li>`;
   if (ranked) { $('r-h').textContent = '全問の解説'; $('r-list').innerHTML = r.answers.map(item).join(''); }
   else {
     $('r-h').textContent = wrong.length ? `間違えた問題（${wrong.length}）` : '全問正解';

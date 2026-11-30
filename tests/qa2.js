@@ -29,6 +29,7 @@ async function overflow(page, tag) {
 async function open(b, cfg, w, scheme, theme) {
   const ctx = await b.newContext({ viewport: { width: w, height: w > 600 ? 900 : 844 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(fake, cfg);
+  await ctx.addInitScript(() => { if (!('FIREBASE_CONFIG' in window)) Object.defineProperty(window, 'FIREBASE_CONFIG', { value: undefined, writable: false, configurable: true }); }); // 本物の firebase-config.js を無効化（テストを外部に出さない）
   const p = await ctx.newPage();
   p.errs = [];
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') p.errs.push(m.type() + ' ' + m.text()); });
