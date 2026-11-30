@@ -143,7 +143,7 @@ async function playPractice(p, n) {
   for (const [w, sc] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
     p = await open(b, { mode: 'ok', uid: 'u_bob', names, state: st2 }, w, sc);
     await p.screenshot({ path: `${OUT}/home-${w}-${sc}.png`, fullPage: true }); await hscroll(p, 'home');
-    await p.click('#start'); await p.keyboard.press('1'); await p.waitForTimeout(150);
+    await p.click('#start'); const firstMulti = await p.isVisible('#d-multi'); await p.keyboard.press('1'); if (firstMulti) await p.keyboard.press('Enter'); await p.waitForTimeout(150);
     ok(!(await p.isHidden('#d-exp')) && (await p.textContent('#d-exp')).length > 10, `practice shows explanation ${w}`);
     await p.screenshot({ path: `${OUT}/drill-${w}-${sc}.png`, fullPage: true }); await hscroll(p, 'drill');
     await p.click('[data-nav=glossary]'); await p.fill('#g-q', 'パラ'); await p.waitForTimeout(100);

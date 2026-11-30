@@ -13,19 +13,21 @@
 ## data.js スキーマ（両担当はこれを厳守）
 window.REF_DATA = {
   categories: [ { id: "row", name: "優先権（ラインとアタック）", weapon: "foil|sabre|epee|all", desc: "..." } ],
+  // 現在の id：row-foil, row-sabre, epee, target, penalties, bout, commands, equipment（用具と検査）, video（ビデオ判定）
   questions: [
     {
       id: "q001",                 // 一意
       category: "row",           // categories[].id
       weapon: "foil",            // foil | epee | sabre | all
       level: 1,                  // 1=初級 2=中級 3=上級
-      type: "choice",            // choice（択一）| call（判定：誰にポイントか）
+      type: "choice",            // choice（択一）| call（判定：誰にポイントか）| multi（全て選べ）
       scenario: "状況説明文（審判が見る場面を具体的に）",
       choices: ["左に1点", "右に1点", "両者無効（ノンヴァラブル）", "やり直し（ポイントなし）"],
-      answer: 0,                 // 正解choicesのindex
+      answer: 0,                 // 正解choicesのindex（multi は index の配列。例 [0,3,4]）。choices は2〜8個
       explanation: "なぜその判定か。規則の考え方を2〜4文で",
       rule: "t.xx 等の規則番号（分かる場合のみ。不確かなら空文字）",
-      diagram: null | { left: "attack|parry|riposte|counter|line|remise|none", right: "同左", hitLeft: true, hitRight: true }
+      diagram: null | { left: "attack|parry|riposte|counter|line|remise|none", right: "同左", hitLeft: true, hitRight: true },
+      source: "模擬試験"          // 任意。模擬試験の問題だけに付く（値はこの1種類のみ）。既存問題には無い
     }
   ],
   glossary: [ { term: "アタック", fr: "attaque", desc: "..." } ],

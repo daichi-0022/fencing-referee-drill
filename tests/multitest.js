@@ -16,12 +16,14 @@ function inject(opt) {
     const has = id => D.categories.some(c => c.id === id);
     if (!has('equipment')) D.categories.push({ id: 'equipment', name: '用具と検査', weapon: 'all', desc: 'テスト用' });
     if (!has('video')) D.categories.push({ id: 'video', name: 'ビデオ判定', weapon: 'all', desc: 'テスト用' });
+    /* 注入した問題は専用カテゴリに入れ、実データと混ざらないよう1問ずつ絞り込めるようにする */
+    [['zt-m5', 'テスト複数5'], ['zt-m8', 'テスト複数8'], ['zt-c8', 'テスト8択'], ['zt-c3', 'テスト3択'], ['zt-c2', 'テスト2択']].forEach(([id, name]) => D.categories.push({ id, name, weapon: 'all', desc: 'テスト用' }));
     const Q = [
-      { id: 'tm1', category: 'equipment', weapon: 'all', level: 2, type: 'multi', source: '模擬試験', scenario: '【テスト】試合前の用具検査で主審が確認すべきものを全て選べ。', choices: ['ボディーワイヤー', '剣の検査マーク', '観客席の配置', 'メタルジャケットの通電', 'マスクのビブ'], answer: [0, 1, 3, 4], explanation: 'テスト用の解説です。', rule: 't.テスト', diagram: null },
-      { id: 'tm2', category: 'row-sabre', weapon: 'sabre', level: 3, type: 'multi', source: '模擬試験', scenario: '【テスト】次のうちサーブルで違反となるものを全て選べ（8択）。', choices: ['選択肢A（長めの文章で折り返しを確かめるための説明つき）', '選択肢B', '選択肢C', '選択肢D', '選択肢E', '選択肢F', '選択肢G（これも長めの文章で折り返しを確かめます）', '選択肢H'], answer: [1, 6], explanation: 'テスト用の解説です。', rule: '', diagram: null },
-      { id: 'tc8', category: 'video', weapon: 'all', level: 3, type: 'choice', source: '模擬試験', scenario: '【テスト】ビデオ判定の申請回数として正しいものはどれか（8択）。', choices: ['0回', '1回', '2回', '3回', '4回', '5回', '6回', '無制限'], answer: 7, explanation: 'テスト用の解説です。', rule: 't.テスト', diagram: null },
-      { id: 'tc3', category: 'row-foil', weapon: 'foil', level: 1, type: 'call', source: '模擬試験', scenario: '【テスト】左のアタックに右がコントル・アタック。両者点灯。', choices: ['左に1点', '右に1点', '得点なし（パドトゥシュ）'], answer: 0, explanation: 'テスト用の解説です。', rule: 't.テスト', diagram: { left: 'attack', right: 'counter', hitLeft: true, hitRight: true } },
-      { id: 'tj1', category: 'commands', weapon: 'sabre', level: 1, type: 'choice', source: '模擬試験', scenario: '【テスト】2択の問題。', choices: ['はい', 'いいえ'], answer: 1, explanation: 'テスト用の解説です。', rule: '', diagram: null }
+      { id: 'tm1', category: 'zt-m5', weapon: 'all', level: 2, type: 'multi', source: '模擬試験', scenario: '【テスト】試合前の用具検査で主審が確認すべきものを全て選べ。', choices: ['ボディーワイヤー', '剣の検査マーク', '観客席の配置', 'メタルジャケットの通電', 'マスクのビブ'], answer: [0, 1, 3, 4], explanation: 'テスト用の解説です。', rule: 't.テスト', diagram: null },
+      { id: 'tm2', category: 'zt-m8', weapon: 'sabre', level: 3, type: 'multi', source: '模擬試験', scenario: '【テスト】次のうちサーブルで違反となるものを全て選べ（8択）。', choices: ['選択肢A（長めの文章で折り返しを確かめるための説明つき）', '選択肢B', '選択肢C', '選択肢D', '選択肢E', '選択肢F', '選択肢G（これも長めの文章で折り返しを確かめます）', '選択肢H'], answer: [1, 6], explanation: 'テスト用の解説です。', rule: '', diagram: null },
+      { id: 'tc8', category: 'zt-c8', weapon: 'all', level: 3, type: 'choice', source: '模擬試験', scenario: '【テスト】ビデオ判定の申請回数として正しいものはどれか（8択）。', choices: ['0回', '1回', '2回', '3回', '4回', '5回', '6回', '無制限'], answer: 7, explanation: 'テスト用の解説です。', rule: 't.テスト', diagram: null },
+      { id: 'tc3', category: 'zt-c3', weapon: 'foil', level: 1, type: 'call', source: '模擬試験', scenario: '【テスト】左のアタックに右がコントル・アタック。両者点灯。', choices: ['左に1点', '右に1点', '得点なし（パドトゥシュ）'], answer: 0, explanation: 'テスト用の解説です。', rule: 't.テスト', diagram: { left: 'attack', right: 'counter', hitLeft: true, hitRight: true } },
+      { id: 'tj1', category: 'zt-c2', weapon: 'sabre', level: 1, type: 'choice', source: '模擬試験', scenario: '【テスト】2択の問題。', choices: ['はい', 'いいえ'], answer: 1, explanation: 'テスト用の解説です。', rule: '', diagram: null }
     ];
     if (opt.manyMulti) for (let i = 0; i < 60; i++) Q.push({ ...Q[i % 2], id: 'gen' + i });
     D.questions.push(...Q);
@@ -51,7 +53,8 @@ const scen = p => p.textContent('#d-scen');
     /* フィルタ：「模擬試験のみ」のチェックだけ（出典セレクトは無い） */
     ok(!(await p.isHidden('#f-mock-field')) && (await p.$('select')) === null, `${tag} mock checkbox only`);
     await p.check('#f-mock', { force: true }); await p.check('input[name=count][value=all]', { force: true }); await p.waitForTimeout(50);
-    ok(/（5問）/.test(await p.textContent('#start')), `${tag} 模擬試験のみ → 5問: ` + await p.textContent('#start'));
+    const mockN = await p.evaluate(() => window.REF_DATA.questions.filter(q => q.source).length);
+    ok((await p.textContent('#start')).includes(`（${mockN}問）`), `${tag} 模擬試験のみ → ${mockN}問: ` + await p.textContent('#start'));
     if (w === 390 && sc === 'light') await p.screenshot({ path: `${OUT}/mq-${tag}-home.png`, fullPage: true });
     /* カテゴリで1問に絞って開始する */
     const startCat = async cat => {
@@ -60,7 +63,7 @@ const scen = p => p.textContent('#d-scen');
       await p.evaluate(c => { document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === c; }); document.getElementById('f-mock').checked = true; document.getElementById('filters').dispatchEvent(new Event('change')); }, cat);
       await p.click('#start'); await p.waitForTimeout(150);
     };
-    await startCat('equipment');
+    await startCat('zt-m5');
 
     /* multi 5択（tm1） */
     ok(/用具検査/.test(await scen(p)), `${tag} reached multi question`);
@@ -81,13 +84,13 @@ const scen = p => p.textContent('#d-scen');
     await p.keyboard.press('Enter'); await p.waitForTimeout(50);
 
     /* multi 8択（tm2）：完全一致で正解 */
-    await startCat('row-sabre');
+    await startCat('zt-m8');
     ok(await p.$$eval('#d-choices .choice', x => x.length) === 8, `${tag} multi 8 choices rendered`);
     await p.keyboard.press('2'); await p.keyboard.press('7'); await p.keyboard.press('Enter'); await p.waitForTimeout(60);
     ok(/^正解/.test((await p.textContent('#d-verdict')).trim()), `${tag} multi 8: exact match correct`);
     await p.screenshot({ path: `${OUT}/mq-${tag}-multi8.png`, fullPage: true }); await hs(p, 'multi8');
     /* 単一 8択（tc8）：キー 8 */
-    await startCat('video');
+    await startCat('zt-c8');
     ok(await p.$$eval('#d-choices .choice', x => x.length) === 8, `${tag} single 8 choices rendered`);
     await p.keyboard.press('8'); await p.waitForTimeout(60);
     ok(/^正解/.test((await p.textContent('#d-verdict')).trim()), `${tag} key 8 answers choice 8`);
@@ -99,7 +102,7 @@ const scen = p => p.textContent('#d-scen');
   /* 3択・2択の配置（奇数は1列） */
   {
     const p = await open(b, 1280, 'light');
-    await p.evaluate(() => { document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === 'row-foil'; }); document.getElementById('f-mock').checked = true; document.getElementById('filters').dispatchEvent(new Event('change')); }); await p.click('#start'); await p.waitForTimeout(150);
+    await p.evaluate(() => { document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === 'zt-c3'; }); document.getElementById('f-mock').checked = true; document.getElementById('filters').dispatchEvent(new Event('change')); }); await p.click('#start'); await p.waitForTimeout(150);
     ok(await p.$eval('#d-choices', e => e.classList.contains('one')), '3 choices: single column');
     ok(await p.$eval('#fig', e => !e.classList.contains('compact') && e.getBoundingClientRect().height > 200), 'diagram question keeps the large figure');
     await p.screenshot({ path: `${OUT}/mq-1280-3choice.png` });

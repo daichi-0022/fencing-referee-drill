@@ -8,6 +8,8 @@ const problems = [];
 const P = m => { problems.push(m); console.log('PROBLEM:', m); };
 const log = (...a) => console.log(...a);
 const ONLY = process.env.ONLY || 'ABC';
+/* 問題数は data.js から読む（決め打ちしない） */
+const NQ = (() => { const c = { window: {} }; require('vm').runInNewContext(require('fs').readFileSync(require('path').resolve(__dirname, '../data.js'), 'utf8'), c); return c.window.REF_DATA.questions.length; })();
 
 async function overflow(page, tag) {
   const r = await page.evaluate(() => {
@@ -46,7 +48,12 @@ const settle = p => p.waitForFunction(() => !/保存しています/.test(docume
 async function playRanked(p, pick) {
   await p.click('[data-nav=home]'); await p.click('#start-ranked');
   let n = 0;
-  while (await p.isVisible('#v-drill')) { await p.keyboard.press(String(pick(n))); await p.keyboard.press('Enter'); if (++n > 25) break; }
+  while (await p.isVisible('#v-drill')) {
+    const nch = await p.$$eval('#d-choices .choice', x => x.length), multi = await p.isVisible('#d-multi');
+    await p.keyboard.press(String(Math.min(pick(n), nch))); // 3択の問題で 4 を押さない
+    if (multi) await p.keyboard.press('Enter');
+    await p.keyboard.press('Enter'); if (++n > 25) break;
+  }
   await settle(p);
   return n;
 }
@@ -69,27 +76,28 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
     await p.screenshot({ path: OUT + tag + '-home.png', fullPage: true });
     for (const n of ['weapon', 'level']) await p.check(`input[name=${n}][value=all]`, { force: true });
     await p.check('input[name=count][value=all]', { force: true });
-    const st = await p.textContent('#start'); if (!st.includes('74')) P(tag + ' start ' + st);
+    const st = await p.textContent('#start'); if (!st.includes(`（${NQ}問）`)) P(tag + ' start ' + st);
     await p.click('#start');
     let n = 0; const seen = new Set();
     while (await p.isVisible('#v-drill')) {
       n++;
-      const info = await p.evaluate(() => { const s = document.querySelector('#fig svg'); return { svg: !!s, txt: s ? [...s.querySelectorAll('text')].map(t => t.textContent).join('|') : '', scen: document.getElementById('d-scen').textContent, nch: document.querySelectorAll('#d-choices .choice').length, lab: document.getElementById('fig').getAttribute('aria-label') }; });
+      const info = await p.evaluate(() => { const s = document.querySelector('#fig svg'); return { svg: !!s, txt: s ? [...s.querySelectorAll('text')].map(t => t.textContent).join('|') : '', scen: document.getElementById('d-scen').textContent, nch: document.querySelectorAll('#d-choices .choice').length, lab: document.getElementById('fig').getAttribute('aria-label'), multi: !document.getElementById('d-multi').hidden }; });
       seen.add(info.scen);
       if (!info.svg) P(`${tag} q${n} no svg`);
       if (/[A-Za-z]{2,}/.test(info.txt.replace(/Q\d+/g, '')) || /[A-Za-z]{3,}/.test(info.lab || '')) P(`${tag} q${n} english in fig ${info.txt}`);
       if (n === 1 || n === 40) await overflow(p, tag + ' drill' + n);
       const pick = Math.floor(Math.random() * info.nch);
       if (n % 2) await p.keyboard.press(String(pick + 1)); else await p.click(`#d-choices .choice[data-i="${pick}"]`);
+      if (info.multi) await p.keyboard.press('Enter'); // 複数選択は確定してから次へ
       if (n === 3) { await overflow(p, tag + ' fb'); await p.screenshot({ path: OUT + tag + '-drill.png', fullPage: true }); }
       await p.keyboard.press('1');
       if (n % 3) await p.keyboard.press('Enter'); else await p.click('#next');
-      if (n > 90) break;
+      if (n > NQ + 20) break;
     }
-    if (n !== 74 || seen.size !== 74) P(`${tag} answered ${n} unique ${seen.size}`);
+    if (n !== NQ || seen.size !== NQ) P(`${tag} answered ${n} unique ${seen.size} / ${NQ}`);
     await settle(p);
     const ok = +(await p.textContent('#r-ok')), ng = +(await p.textContent('#r-ng'));
-    if (ok + ng !== 74) P(`${tag} result ${ok}+${ng}`);
+    if (ok + ng !== NQ) P(`${tag} result ${ok}+${ng} / ${NQ}`);
     await overflow(p, tag + ' result');
     // ランク戦
     const rn = await playRanked(p, i => (i % 4) + 1);
@@ -127,7 +135,7 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
     const state = {
       'players/u_a': { nickname: 'A速い', totalAnswered: 100, totalCorrect: 80, best: { score: 400, correct: 18, timeSec: 90, at }, weekly: { week: wk, score: 300, correct: 14, timeSec: 80, at }, sessions: 5, streakDays: 3, lastPlayed: dstr(y) },
       'players/u_b': { nickname: 'B遅い', totalAnswered: 90, totalCorrect: 80, best: { score: 400, correct: 18, timeSec: 120, at }, weekly: { week: wk, score: 300, correct: 14, timeSec: 95.5, at }, sessions: 4, streakDays: 7, lastPlayed: dstr(d2) },
-      'players/u_c': { nickname: 'C先週', totalAnswered: 50, totalCorrect: 90, best: { score: 500, correct: 20, timeSec: 200, at }, weekly: { week: lastWk, score: 500, correct: 20, timeSec: 200, at }, sessions: 2, streakDays: 1, lastPlayed: dstr(now) },
+      'players/u_c': { nickname: 'C先週', totalAnswered: 120, totalCorrect: 90, best: { score: 500, correct: 20, timeSec: 200, at }, weekly: { week: lastWk, score: 500, correct: 20, timeSec: 200, at }, sessions: 2, streakDays: 1, lastPlayed: dstr(now) },
       'players/u_me': { nickname: '', totalAnswered: 10, totalCorrect: 5, sessions: 1, streakDays: 3, lastPlayed: dstr(y) }
     };
     const names = { u_a: 'Alice', u_b: 'Bob', u_c: 'Carol', u_me: 'Me Viewer' };
