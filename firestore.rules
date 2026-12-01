@@ -4,6 +4,8 @@ rules_version = '2';
 // - players/{uid}               ：誰でも読める。書けるのは本人（匿名認証の uid）だけ
 // - players/{uid}/sessions/{sid}：誰でも読める。本人が作成のみ（更新・削除は不可）
 // - privateStats/{uid}          ：本人だけが読み書きできる
+// - admins/{uid}                ：本人だけが読める。書き込みは禁止（Firebase コンソールで作る）
+// - videoQuestions/{id}         ：公開（published）は誰でも読める。下書きの読み取りと、作成・更新・削除は管理者だけ
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -83,6 +85,85 @@ service cloud.firestore {
         && request.resource.data.perQuestion is map
         && request.resource.data.perQuestion.size() <= 1000;
       allow delete: if isOwner(uid);
+    }
+
+    // ---------- 映像問題（作問ツール admin.html） ----------
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isTime(x) { return x is number && x >= 0 && x <= 3600; }
+    function validMark(m) {
+      return m is map && m.keys().hasOnly(['t', 'label']) && m.keys().hasAll(['t', 'label'])
+        && isTime(m.t) && m.label is string && m.label.size() >= 1 && m.label.size() <= 40;
+    }
+    // ルールの言語には繰り返しが無いので、最大20件を1件ずつ確かめる
+    function validMarkAt(ms, i) { return ms.size() <= i || validMark(ms[i]); }
+    function validMarks(ms) {
+      return ms is list && ms.size() <= 20
+        && validMarkAt(ms, 0) && validMarkAt(ms, 1) && validMarkAt(ms, 2) && validMarkAt(ms, 3) && validMarkAt(ms, 4)
+        && validMarkAt(ms, 5) && validMarkAt(ms, 6) && validMarkAt(ms, 7) && validMarkAt(ms, 8) && validMarkAt(ms, 9)
+        && validMarkAt(ms, 10) && validMarkAt(ms, 11) && validMarkAt(ms, 12) && validMarkAt(ms, 13) && validMarkAt(ms, 14)
+        && validMarkAt(ms, 15) && validMarkAt(ms, 16) && validMarkAt(ms, 17) && validMarkAt(ms, 18) && validMarkAt(ms, 19);
+    }
+    function phrasesFor(w) {
+      return w == 'epee' ? ['first-l', 'first-r', 'double', 'none']
+        : (w == 'foil'
+          ? ['atk-l', 'atk-r', 'pr-l', 'pr-r', 'ca-l', 'ca-r', 'rem-l', 'rem-r', 'pal-l', 'pal-r', 'simul', 'nv']
+          : ['atk-l', 'atk-r', 'pr-l', 'pr-r', 'ca-l', 'ca-r', 'rem-l', 'rem-r', 'pal-l', 'pal-r', 'simul']);
+    }
+    function validLamps(l, w) {
+      return l is map && l.keys().hasOnly(['left', 'right']) && l.keys().hasAll(['left', 'right'])
+        && (w == 'foil'
+          ? (l.left in [null, 'red', 'white'] && l.right in [null, 'green', 'white'])
+          : (l.left in [null, 'red'] && l.right in [null, 'green']));
+    }
+    // 下書きでは未入力（null）を許し、公開（published）では全部そろっていることを求める
+    function validAnswer(a, w) {
+      return a is map && a.keys().hasOnly(['point', 'phrase', 'card']) && a.keys().hasAll(['point', 'phrase', 'card'])
+        && (a.point == null || a.point in (w == 'epee' ? ['left', 'right', 'none', 'both'] : ['left', 'right', 'none']))
+        && (a.phrase == null || a.phrase in phrasesFor(w))
+        && (a.card == null || a.card in ['none', 'yellow-left', 'yellow-right', 'red-left', 'red-right', 'black-left', 'black-right']);
+    }
+    function validVideoQuestion(d) {
+      return d.keys().hasOnly(['youtubeId', 'in', 'out', 'fps', 'weapon', 'lamps', 'answer', 'marks', 'title', 'explanation',
+                               'rule', 'consent', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['youtubeId', 'in', 'out', 'fps', 'weapon', 'lamps', 'answer', 'marks', 'title', 'explanation',
+                            'rule', 'consent', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && d.youtubeId is string && (d.youtubeId == '' || d.youtubeId.matches('^[A-Za-z0-9_-]{11}$'))
+        && (d['in'] == null || isTime(d['in']))
+        && (d.out == null || isTime(d.out))
+        && (d['in'] == null || d.out == null || d['in'] < d.out)
+        && d.fps in [30, 60]
+        && d.weapon in ['foil', 'epee', 'sabre']
+        && validLamps(d.lamps, d.weapon)
+        && validAnswer(d.answer, d.weapon)
+        && validMarks(d.marks)
+        && d.title is string && d.title.size() <= 60
+        && d.explanation is string && d.explanation.size() <= 1000
+        && d.rule is string && d.rule.size() <= 60
+        && d.consent is bool
+        && d.status in ['draft', 'published']
+        && d.createdBy is string && d.createdAt is string && d.createdAt.size() <= 40
+        && d.updatedAt is string && d.updatedAt.size() <= 40
+        && (d.status == 'draft' || (
+          d.youtubeId != '' && d['in'] != null && d.out != null
+          && d.answer.point != null && d.answer.phrase != null && d.answer.card != null
+          && d.explanation.size() > 0 && d.consent == true));
+    }
+
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /videoQuestions/{id} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && validVideoQuestion(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin() && validVideoQuestion(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin();
     }
 
     // それ以外はすべて拒否
