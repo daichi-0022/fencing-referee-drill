@@ -1,3 +1,5 @@
 tests/t/
 tests/qa2/
 node_modules/
+videos/
+video-data.js

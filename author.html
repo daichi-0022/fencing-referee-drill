@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>映像問題の作問ツール</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work：審判が自分の試合動画から映像問題を作る編集ツール
+   IDEA ビデオ判定モニター＋電気審判器の黒い筐体。編集卓のように、左にモニター、右に入力欄
+   PICTURE 動画とシークバー（切り出し範囲の帯と印）
+   COLOUR 白地／筐体の黒、表示灯の赤・緑・白、印の黄（index.html・video-proto と同じトークン）
+   TYPE Oswald（時刻・コマ）＋ Noto Sans JP
+   LAYOUT PC：左にモニター（スクロール追従）、右に 1〜11 の入力欄。スマホ：縦に1列 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0c0c);
+--ink:light-dark(#141414,#efede8);
+--mute:light-dark(#5b5b5b,#a3a19b);
+--line:light-dark(#d9d7d2,#2f2f2f);
+--panel:light-dark(#f4f3f0,#171717);
+--case:light-dark(#151515,#1d1d1d);
+--case-ink:#f3f1ea;
+--case-edge:light-dark(#000,#333);
+--red:light-dark(#d4202a,#ff4b4b);
+--green:light-dark(#11883c,#33c766);
+--lamp-white:#f6f3e8;
+--mark:#f6b400;
+--focus:light-dark(#11883c,#33c766)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1240px;margin:0 auto}
+.num{font-family:Oswald,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3{line-height:1.15;letter-spacing:-.01em;margin:0}
+.top{background:var(--case);color:var(--case-ink);border-bottom:1px solid var(--case-edge)}
+.top .inner{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding-block:12px}
+.top h1{font-size:clamp(22px,3vw,30px);color:#fff}
+.top p{margin:0;font-size:14px;color:#bdbab1}
+main{padding-block:20px 64px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 32px;align-items:start}
+.left{position:sticky;top:12px}
+/* monitor */
+.monitor{background:var(--case);color:var(--case-ink);border-radius:14px;padding:10px;border:1px solid var(--case-edge)}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;display:grid;place-items:center}
+.screen video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.screen .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#9a978f;padding:16px;font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.ctrl button,.ctrl select{background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:44px;min-width:44px;padding:0 10px;font-size:14px}
+.ctrl button[aria-pressed=true]{background:#f3f1ea;color:#111;border-color:#f3f1ea;font-weight:700}
+.ctrl button:disabled{opacity:.4;cursor:not-allowed}
+.ctrl .grp{display:flex;gap:4px}
+.ctrl label{font-size:13px;color:#aaa69c;display:flex;align-items:center;gap:6px}
+.tdisp{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:8px;color:#fff}
+.tdisp b{font-size:24px;font-weight:600}
+.tdisp span{font-size:13px;color:#aaa69c}
+.seek{position:relative;margin-top:8px;padding-top:20px}
+.seek input{width:100%;margin:0;accent-color:var(--green);height:28px;position:relative;z-index:1}
+.band{position:absolute;top:26px;height:16px;background:color-mix(in srgb,var(--green) 35%,transparent);border-left:3px solid var(--green);border-right:3px solid var(--red);pointer-events:none;border-radius:3px}
+.pin{position:absolute;top:0;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;border:0;background:var(--mark);color:#111;font:700 11px/18px Oswald,sans-serif;padding:0;z-index:2}
+.pin.out{background:#777}
+.rangebar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rangebar button{background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:44px;padding:0 12px;font-size:14px}
+.rangebar .in{border-color:var(--green)}.rangebar .out{border-color:var(--red)}
+.rangebar .r{font-size:13px;color:#cfccc3;align-self:center}
+.keys{font-size:12px;color:#8f8c84;margin:8px 0 0}
+.warn{border:1px solid var(--red);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;margin:10px 0 0;background:color-mix(in srgb,var(--red) 8%,var(--bg));color:var(--ink);font-size:14px}
+.warn b{display:block;margin-bottom:2px}
+.warn ul{margin:4px 0 0;padding-left:1.2em}
+.info{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:10px 12px;margin:10px 0 0;background:var(--panel);font-size:14px}
+/* form sections */
+.sec{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.sec h2{font-size:18px;display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.sec h2 .n{font-size:22px}
+.sec h2 .req{font-size:12px;font-weight:700;color:var(--red);margin-left:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);display:block;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.opt{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;text-align:left;line-height:1.35}
+.seg button[aria-pressed=true],.opt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.opts{display:grid;gap:6px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt.full{grid-column:1/-1}
+.colh{font-size:13px;color:var(--mute);font-weight:700}
+.card{display:inline-block;width:11px;height:15px;border-radius:2px;margin-right:8px;vertical-align:-2px;border:1px solid var(--line)}
+.lampsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.file{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border-radius:8px;background:var(--green);color:light-dark(#fff,#04140a);font-weight:700;cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.fname{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+input[type=text],textarea,select.in{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);width:100%}
+textarea{min-height:110px;resize:vertical}
+.field{margin-bottom:12px}
+.marklist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.marklist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.marklist li.out{border-color:var(--red)}
+.marklist .t{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 8px;font-size:15px;white-space:nowrap}
+.marklist input{min-height:40px;padding:4px 8px}
+.marklist .acts{display:flex;gap:4px}
+.marklist .acts button{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:13px;white-space:nowrap}
+.marklist .ow{grid-column:1/-1;font-size:12px;color:var(--red);font-weight:700}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--green);flex:none}
+.btn{min-height:48px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);font-weight:700;font-size:15px}
+.btn.main{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}
+.btn.sm{min-height:40px;font-size:14px;padding:0 12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:var(--mute);font-size:13px}
+.plist{list-style:none;margin:10px 0 0;padding:0}
+.plist li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;border-top:1px solid var(--line);padding:8px 0}
+.plist .ttl{flex:1 1 12em;font-weight:500;overflow-wrap:anywhere}
+.plist .ttl small{display:block;color:var(--mute);font-size:12px;font-family:Oswald,sans-serif}
+pre.json{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+/* preview (video-proto と同じ流れ) */
+.pv{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto}
+.pvh{position:sticky;top:0;z-index:2;background:var(--case);color:var(--case-ink);display:flex;align-items:center;gap:10px;padding-block:10px}
+.pvh h2{font-size:20px;color:#fff;flex:1}
+.pvh button{background:none;border:1px solid #555;color:#fff;border-radius:8px;min-height:40px;padding:0 12px}
+.pv .inner{padding-block:16px 48px}
+.board{margin-top:10px;background:#050505;border:1px solid #333;border-radius:10px;padding:12px clamp(10px,3vw,24px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px clamp(8px,2vw,28px);align-items:center}
+.lamp{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lamp i{display:block;width:100%;max-width:128px;height:22px;border-radius:5px;background:#262626;border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.lamp.on i{background:var(--c);border-color:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 28%,transparent)}
+.lamp span{font-size:12px;color:#9a978f;text-align:center;line-height:1.3}
+.lamp.on span{color:#f3f1ea;font-weight:700}
+.board .wait{grid-column:1/-1;text-align:center;color:#9a978f;font-size:14px;margin:0}
+.playover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);border:0;color:#fff;font-size:17px;font-weight:700}
+.playover span{background:rgba(0,0,0,.7);border:1px solid #555;border-radius:999px;padding:12px 22px}
+.steps{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1fr);gap:14px 20px;margin-top:18px}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px}
+.step.locked{opacity:.45}
+.step h3{font-size:17px;display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.step h3 .w{margin-left:auto;font-size:13px;font-weight:400;color:var(--mute)}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg));color:var(--ink)}
+.opt.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg));color:var(--ink)}
+.result{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rhead{background:var(--case);color:var(--case-ink);display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:12px 16px}
+.rhead b{font-size:40px;line-height:1;color:#fff}
+.rhead b small{font-size:15px;color:#aaa69c;margin-left:4px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:6em minmax(0,1fr) auto;gap:4px 12px;padding:10px 16px;border-top:1px solid var(--line);align-items:baseline}
+.rows .v small{display:block;color:var(--mute);font-size:13px}
+.rows .p{white-space:nowrap;font-weight:600}
+.rows .p.o{color:var(--green)}.rows .p.x{color:var(--red)}
+.exp{padding:12px 16px;border-top:1px solid var(--line);margin:0}
+.exp .rule{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+.pmarks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pmarks button{display:flex;align-items:center;gap:8px;background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px;text-align:left}
+.pmarks b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mark);color:#111;font:700 12px Oswald,sans-serif;flex:none}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}.left{position:static}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.marklist li{grid-template-columns:auto minmax(0,1fr)}.marklist .acts{grid-column:1/-1;justify-content:flex-end}.rows li{grid-template-columns:minmax(0,1fr) auto}.rows .v{grid-column:1/-1;grid-row:2}.lampsel{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="top wrap">
+  <div class="inner">
+    <h1>映像問題の作問ツール</h1>
+    <p>動画はこの端末の中だけで扱います。どこにもアップロードしません。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="inner grid">
+    <!-- 左：モニター -->
+    <div class="left">
+      <section class="monitor" aria-label="プレーヤー">
+        <div class="screen">
+          <video id="v" playsinline preload="auto"></video>
+          <p class="empty" id="v-empty">「1 動画を選ぶ」から試合の動画を選んでください</p>
+        </div>
+        <div class="ctrl">
+          <button type="button" id="b-play" disabled>再生</button>
+          <div class="grp" role="group" aria-label="再生速度">
+            <button type="button" data-rate="1" aria-pressed="true">1倍</button>
+            <button type="button" data-rate="0.5" aria-pressed="false">0.5倍</button>
+            <button type="button" data-rate="0.25" aria-pressed="false">0.25倍</button>
+          </div>
+          <div class="grp" role="group" aria-label="コマ送り">
+            <button type="button" id="b-prev" disabled>1コマ戻す</button>
+            <button type="button" id="b-next" disabled>1コマ進む</button>
+          </div>
+          <label>fps <select id="fps" aria-label="フレームレート"><option value="60">60</option><option value="30">30</option></select></label>
+        </div>
+        <div class="tdisp"><b class="num" id="t-sec">0.000</b><span>秒</span><span class="num" id="t-frame">コマ 0</span><span class="num" id="t-vfc"></span></div>
+        <div class="seek" id="seek">
+          <div class="band" id="band" hidden></div>
+          <input type="range" id="seekbar" min="0" max="1" step="0.001" value="0" aria-label="再生位置" disabled>
+        </div>
+        <div class="rangebar">
+          <button type="button" class="in" id="b-in" disabled>ここをアレ（開始）</button>
+          <button type="button" class="out" id="b-out" disabled>ここをアルト（終了）</button>
+          <button type="button" id="b-range" disabled>範囲だけ再生</button>
+          <span class="r num" id="range-t">範囲：未設定</span>
+        </div>
+        <p class="keys">キーボード：「,」「.」でコマ送り、Space で再生と停止</p>
+      </section>
+    </div>
+
+    <!-- 右：入力欄 -->
+    <div class="right">
+      <section class="sec">
+        <h2><span class="n num">1</span>動画を選ぶ</h2>
+        <div class="row">
+          <label class="file">動画ファイルを選ぶ<input type="file" id="file" accept="video/*"></label>
+          <span class="fname" id="fname">まだ選んでいません</span>
+        </div>
+        <div class="warn" id="codec-warn" hidden>
+          <b>この動画はこのブラウザで再生できません</b>
+          iPhone の動画（HEVC 形式の .MOV）は、Chrome や Windows では再生できないことがあります。
+          <ul><li>Safari で、このページを開いてください。</li><li>または、iPhone の「設定 → カメラ → フォーマット → 互換性優先」にしてから撮影してください。</li></ul>
+        </div>
+        <div class="warn" id="name-warn" hidden></div>
+        <div class="info" id="draft-info" hidden></div>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">2</span>種目と表示灯</h2>
+        <span class="lbl">種目</span>
+        <div class="seg" id="weapon"></div>
+        <div class="lampsel" style="margin-top:12px">
+          <div><span class="lbl">左の表示灯</span><div class="seg" id="lamp-left"></div></div>
+          <div><span class="lbl">右の表示灯</span><div class="seg" id="lamp-right"></div></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">3</span>フレーズの印</h2>
+        <div class="row">
+          <select class="in" id="preset" aria-label="ラベルのプリセット" style="flex:1 1 12em"></select>
+          <input type="text" id="free" placeholder="自由入力（入れるとこちらを優先）" maxlength="40" style="flex:1 1 12em" aria-label="ラベルを自由入力">
+          <button class="btn sm main" type="button" id="b-mark" disabled>今の時刻に印を追加</button>
+        </div>
+        <p class="hint" id="mark-msg" aria-live="polite">印は切り出し範囲（アレ〜アルト）の中に置いてください。</p>
+        <ol class="marklist" id="marks"></ol>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">4</span>正解<span class="req">必須</span></h2>
+        <span class="lbl">得点</span>
+        <div class="seg" id="point"></div>
+        <span class="lbl" style="margin-top:12px">フレーズ（主審の宣告）</span>
+        <div class="opts two" id="phrase"></div>
+        <span class="lbl" style="margin-top:12px">違反</span>
+        <div class="opts two" id="cardsel"></div>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">5</span>文章</h2>
+        <div class="field"><label class="lbl" for="title">タイトル</label><input type="text" id="title" maxlength="60" placeholder="例：全日本選手権 フルーレ 準決勝"></div>
+        <div class="field"><label class="lbl" for="explanation">解説（必須）</label><textarea id="explanation" maxlength="1000" placeholder="なぜその判定になるかを、規則の考え方とあわせて書いてください"></textarea></div>
+        <div class="field"><label class="lbl" for="rule">規則番号（任意）</label><input type="text" id="rule" maxlength="40" placeholder="例：t.84"></div>
+        <div class="field"><label class="lbl" for="author">作成者名（任意）</label><input type="text" id="author" maxlength="40"></div>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">6</span>同意<span class="req">必須</span></h2>
+        <label class="chk"><input type="checkbox" id="consent"><span>映像に映る選手（未成年は保護者）や大会主催者から、教材として使う了解を得ています。</span></label>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">7</span>確認と書き出し</h2>
+        <div class="row">
+          <button class="btn" type="button" id="b-preview">学習者として試す</button>
+          <button class="btn main" type="button" id="b-copy">JSONをコピー</button>
+          <button class="btn" type="button" id="b-save">JSONを保存</button>
+        </div>
+        <div class="warn" id="errs" hidden role="alert"></div>
+        <div class="info" id="done" hidden aria-live="polite"></div>
+        <pre class="json" id="json-out" hidden></pre>
+      </section>
+
+      <section class="sec">
+        <h2><span class="n num">8</span>作った問題</h2>
+        <div class="row">
+          <button class="btn sm" type="button" id="b-add">この問題を一覧に入れる</button>
+          <button class="btn sm" type="button" id="b-new">新しい問題を作る</button>
+          <button class="btn sm main" type="button" id="b-all" disabled>まとめて保存</button>
+        </div>
+        <p class="hint" id="list-msg" aria-live="polite">作成中の内容は、この端末に下書きとして自動で保存されます（動画は保存されません）。</p>
+        <ul class="plist" id="plist"></ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- プレビュー（学習者の画面） -->
+<div class="pv" id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pv-h">
+  <div class="pvh wrap"><h2 id="pv-h">学習者として試す</h2><button type="button" id="pv-close">作問に戻る</button></div>
+  <div class="wrap"><div class="inner">
+    <p class="hint" id="pv-title" style="margin:0 0 10px"></p>
+    <section class="monitor">
+      <div class="screen">
+        <video id="pvv" playsinline preload="auto" muted></video>
+        <button class="playover" type="button" id="pv-play"><span>再生する（範囲だけ・1回）</span></button>
+      </div>
+      <div class="ctrl" id="pv-ctrl" hidden>
+        <button type="button" id="pv-b-range">範囲を0.25倍で再生</button>
+        <button type="button" id="pv-b-prev">1コマ戻す</button>
+        <button type="button" id="pv-b-next">1コマ進む</button>
+        <span class="num" id="pv-t" style="margin-left:auto"></span>
+      </div>
+      <ol class="pmarks" id="pv-marks" hidden></ol>
+      <div class="board" id="pv-board"></div>
+    </section>
+    <div class="steps">
+      <section class="step" id="pv-s1"><h3>1 得点<span class="w">50点</span></h3><div class="opts" id="pv-point"></div></section>
+      <section class="step" id="pv-s2"><h3>2 フレーズ<span class="w">30点</span></h3><div class="opts two" id="pv-phrase"></div></section>
+      <section class="step" id="pv-s3"><h3>3 違反<span class="w">20点</span></h3><div class="opts two" id="pv-card"></div></section>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn main" type="button" id="pv-grade" disabled>答え合わせ</button><span class="hint" id="pv-hint"></span></div>
+    <section class="result" id="pv-result" hidden>
+      <div class="rhead"><b class="num" id="pv-score"></b></div>
+      <ul class="rows" id="pv-rows"></ul>
+      <p class="exp" id="pv-exp"></p>
+    </section>
+  </div></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r3 = x => Math.round(x * 1000) / 1000;
+const fmt = t => (t == null ? '–' : t.toFixed(3));
+
+/* ---------- 候補（video-proto と同じ。TERMS.md の表記） ---------- */
+const WEAPONS = [['foil', 'フルーレ'], ['epee', 'エペ'], ['sabre', 'サーブル']];
+const LAMPS = { foil: { left: [['red', '赤'], ['white', '白'], [null, 'なし']], right: [['green', '緑'], ['white', '白'], [null, 'なし']] },
+  other: { left: [['red', '赤'], [null, 'なし']], right: [['green', '緑'], [null, 'なし']] } };
+const lampsFor = w => (w === 'foil' ? LAMPS.foil : LAMPS.other);
+const POINTS = [['left', '左に1点'], ['right', '右に1点'], ['both', '両者に1点（クー・ドゥブル）'], ['none', '得点なし（パドトゥシュ）']];
+const pointsFor = w => POINTS.filter(p => p[0] !== 'both' || w === 'epee');
+const PH_SIDED = [['atk', 'アタック'], ['pr', 'パラード・リポスト'], ['ca', 'コントル・アタック'], ['rem', 'ルミーズ'], ['pal', 'ポワント・アン・リーニュ']];
+function phrasesFor(w){
+  if (w === 'epee') return [['first-l', '先に到達、左'], ['first-r', '先に到達、右'], ['double', 'クー・ドゥブル'], ['none', '得点なし']];
+  const out = [];
+  PH_SIDED.forEach(([id, t]) => { out.push([id + '-l', `${t}、左`], [id + '-r', `${t}、右`]); });
+  out.push(['simul', 'シミュルタネ（同時攻撃）']);
+  if (w === 'foil') out.push(['nv', 'ノンヴァラブル（無効面で中断）']);
+  return out;
+}
+const CARDS = { yellow: ['イエロー', '#f2c200'], red: ['レッド', '#d4202a'], black: ['ブラック', '#111'] };
+const cardLabel = k => { if (!k) return '–'; if (k === 'none') return 'なし'; const [c, to] = k.split('-'); return `${CARDS[c][0]}（${to === 'left' ? '左' : '右'}）`; };
+const labelOf = (list, id) => (list.find(x => x[0] === id) || [, '–'])[1];
+const PRESET = ['準備動作', '攻撃開始', 'パラード', 'リポスト', 'コントル・アタック', 'ポワント・アン・リーニュ', 'ルミーズ', 'トゥシュ'];
+
+/* ---------- 状態と下書き ---------- */
+const KEY = 'refdrill.author.v1';
+const pad = n => String(n).padStart(2, '0');
+const newId = d => `v-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+const blank = () => { const d = new Date(); return { id: newId(d), createdAt: d.toISOString(), sourceFile: '', fps: 60, in: null, out: null, weapon: 'foil', lamps: { left: null, right: null }, point: null, phrase: null, card: null, marks: [], title: '', explanation: '', rule: '', author: '', consent: false }; };
+let store = { draft: null, list: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === 'object') store = { draft: p.draft || null, list: Array.isArray(p.list) ? p.list : [] }; } } catch (e) {}
+let D = Object.assign(blank(), store.draft || {});
+const restored = !!store.draft && !!(store.draft.sourceFile || store.draft.marks?.length || store.draft.explanation);
+let saveT = null;
+function persist(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ draft: D, list: store.list })); } catch (e) {} }, 250); }
+function persistNow(){ clearTimeout(saveT); try { localStorage.setItem(KEY, JSON.stringify({ draft: D, list: store.list })); } catch (e) {} }
+
+/* ---------- 動画 ---------- */
+const v = $('v');
+let url = null, loaded = false;
+const step = () => 1 / (D.fps || 60);
+const dur = () => (Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0);
+function enablePlayer(on){ ['b-play', 'b-prev', 'b-next', 'seekbar', 'b-in', 'b-out', 'b-mark'].forEach(id => { $(id).disabled = !on; }); $('b-range').disabled = !on || D.in == null || D.out == null || D.in >= D.out; }
+function codecFail(){ loaded = false; $('codec-warn').hidden = false; $('v-empty').hidden = false; $('v-empty').textContent = 'この動画は再生できません（下の案内を見てください）'; enablePlayer(false); }
+$('file').addEventListener('change', () => {
+  const f = $('file').files && $('file').files[0]; if (!f) return;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(f); loaded = false;
+  $('codec-warn').hidden = true; $('fname').textContent = f.name;
+  const prev = D.sourceFile;
+  if (prev && prev !== f.name && (D.marks.length || D.in != null)) { $('name-warn').hidden = false; $('name-warn').innerHTML = `<b>下書きの動画と名前が違います</b>下書きは「${esc(prev)}」で作られています。別の動画なら、アレ・アルトと印を付け直してください。`; }
+  else $('name-warn').hidden = true;
+  D.sourceFile = f.name; persist();
+  v.src = url; v.load();
+});
+v.addEventListener('error', () => { if (v.src) codecFail(); });
+v.addEventListener('loadedmetadata', () => {
+  if (!v.videoWidth) return codecFail(); // 音声だけ読めて映像が読めない（HEVC など）
+  loaded = true; $('v-empty').hidden = true; $('codec-warn').hidden = true;
+  $('seekbar').max = dur(); $('seekbar').step = String(step() / 2);
+  enablePlayer(true); renderRange(); renderMarks(); updTime();
+});
+function setRate(r){ v.playbackRate = r; document.querySelectorAll('[data-rate]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rate === r))); }
+document.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', () => setRate(+b.dataset.rate)));
+const seekTo = t => { if (!loaded) return; v.pause(); stopAt = null; v.currentTime = Math.min(Math.max(0, t), dur()); updTime(); };
+let stopAt = null, vfcTime = null;
+function togglePlay(){ if (!loaded) return; if (v.paused) { stopAt = null; if (v.ended) v.currentTime = 0; v.play().catch(() => {}); } else v.pause(); }
+$('b-play').addEventListener('click', togglePlay);
+$('b-prev').addEventListener('click', () => seekTo(v.currentTime - step()));
+$('b-next').addEventListener('click', () => seekTo(v.currentTime + step()));
+$('seekbar').addEventListener('input', e => seekTo(+e.target.value));
+function updTime(){
+  const t = v.currentTime || 0;
+  $('t-sec').textContent = t.toFixed(3); $('t-frame').textContent = `コマ ${Math.round(t * D.fps)}`;
+  $('t-vfc').textContent = vfcTime != null ? `フレーム時刻 ${vfcTime.toFixed(4)}秒` : '';
+  $('seekbar').value = t; $('b-play').textContent = v.paused ? '再生' : '一時停止';
+  if (stopAt != null && t >= stopAt) { v.pause(); stopAt = null; v.currentTime = D.out; }
+}
+['timeupdate', 'seeked', 'play', 'pause'].forEach(ev => v.addEventListener(ev, updTime));
+/* requestVideoFrameCallback：実際に表示されたフレームの時刻を表示し、範囲再生もフレーム単位で止める */
+if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
+  const onFrame = (now, md) => { vfcTime = md.mediaTime; if (stopAt != null && md.mediaTime >= stopAt) { v.pause(); stopAt = null; } updTime(); v.requestVideoFrameCallback(onFrame); };
+  v.requestVideoFrameCallback(onFrame);
+}
+$('fps').value = String(D.fps);
+$('fps').addEventListener('change', () => { D.fps = +$('fps').value; $('seekbar').step = String(step() / 2); updTime(); persist(); });
+document.addEventListener('keydown', e => {
+  if (!$('pv').hidden || e.target.closest('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === ',') { e.preventDefault(); $('b-prev').click(); }
+  else if (e.key === '.') { e.preventDefault(); $('b-next').click(); }
+  else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
+});
+
+/* ---------- 切り出し範囲 ---------- */
+function renderRange(){
+  const ok = D.in != null && D.out != null, bad = ok && D.in >= D.out;
+  $('range-t').textContent = `範囲：${fmt(D.in)} 〜 ${fmt(D.out)} 秒` + (ok && !bad ? `（${(D.out - D.in).toFixed(2)}秒）` : bad ? '（アレがアルトより後です）' : '');
+  const d = dur(), band = $('band');
+  band.hidden = !(ok && !bad && d);
+  if (!band.hidden) { band.style.left = (D.in / d * 100) + '%'; band.style.width = ((D.out - D.in) / d * 100) + '%'; }
+  $('b-range').disabled = !loaded || !ok || bad;
+}
+$('b-in').addEventListener('click', () => { D.in = r3(v.currentTime); renderRange(); renderMarks(); persist(); });
+$('b-out').addEventListener('click', () => { D.out = r3(v.currentTime); renderRange(); renderMarks(); persist(); });
+$('b-range').addEventListener('click', () => { v.currentTime = D.in; stopAt = D.out; v.play().catch(() => {}); });
+
+/* ---------- 種目・表示灯・正解 ---------- */
+function seg(el, items, cur, attr){ el.innerHTML = items.map(([val, t]) => `<button type="button" data-${attr}="${val === null ? '' : esc(val)}" aria-pressed="${String(val === cur)}">${esc(t)}</button>`).join(''); }
+function renderAnswerUI(){
+  const w = D.weapon, L = lampsFor(w);
+  seg($('weapon'), WEAPONS, w, 'weapon');
+  seg($('lamp-left'), L.left, D.lamps.left, 'lamp-left');
+  seg($('lamp-right'), L.right, D.lamps.right, 'lamp-right');
+  seg($('point'), pointsFor(w), D.point, 'point');
+  const ph = phrasesFor(w);
+  $('phrase').innerHTML = ph.map(([id, t]) => `<button class="opt${/-[lr]$/.test(id) ? '' : ' full'}" type="button" data-phrase="${id}" aria-pressed="${String(id === D.phrase)}">${esc(t)}</button>`).join('');
+  const sw = c => `<span class="card" style="background:${CARDS[c][1]}"></span>`;
+  $('cardsel').innerHTML = `<button class="opt full" type="button" data-card="none" aria-pressed="${String(D.card === 'none')}">なし</button><span class="colh">左に</span><span class="colh">右に</span>`
+    + Object.keys(CARDS).map(c => ['left', 'right'].map(s => `<button class="opt" type="button" data-card="${c}-${s}" aria-pressed="${String(D.card === c + '-' + s)}">${sw(c)}${CARDS[c][0]}</button>`).join('')).join('');
+}
+document.querySelector('.right').addEventListener('click', e => {
+  const b = e.target.closest('button[data-weapon],button[data-lamp-left],button[data-lamp-right],button[data-point],button[data-phrase],button[data-card]'); if (!b) return;
+  const ds = b.dataset;
+  if ('weapon' in ds) {
+    D.weapon = ds.weapon;
+    const L = lampsFor(D.weapon);
+    if (!L.left.some(x => x[0] === D.lamps.left)) D.lamps.left = null;
+    if (!L.right.some(x => x[0] === D.lamps.right)) D.lamps.right = null;
+    if (!pointsFor(D.weapon).some(x => x[0] === D.point)) D.point = null;
+    if (!phrasesFor(D.weapon).some(x => x[0] === D.phrase)) D.phrase = null;
+  }
+  else if ('lampLeft' in ds) D.lamps.left = ds.lampLeft || null;
+  else if ('lampRight' in ds) D.lamps.right = ds.lampRight || null;
+  else if ('point' in ds) D.point = ds.point;
+  else if ('phrase' in ds) D.phrase = ds.phrase;
+  else if ('card' in ds) D.card = ds.card;
+  renderAnswerUI(); persist();
+});
+
+/* ---------- 印 ---------- */
+$('preset').innerHTML = ['左', '右'].map(s => `<optgroup label="${s}">${PRESET.map(p => `<option>${s} ${p}</option>`).join('')}</optgroup>`).join('');
+const inRange = t => D.in == null || D.out == null || (t >= D.in - 1e-6 && t <= D.out + 1e-6);
+function renderMarks(){
+  D.marks.sort((a, b) => a.t - b.t);
+  $('marks').innerHTML = D.marks.map((m, i) => `<li class="${inRange(m.t) ? '' : 'out'}" data-i="${i}">
+    <button type="button" class="t num" data-act="jump" aria-label="${fmt(m.t)}秒へ移動">${i + 1}・${fmt(m.t)}</button>
+    <input type="text" value="${esc(m.label)}" maxlength="40" data-act="label" aria-label="印${i + 1}のラベル">
+    <span class="acts"><button type="button" data-act="here">今の時刻にする</button><button type="button" data-act="del">削除</button></span>
+    ${inRange(m.t) ? '' : '<span class="ow">切り出し範囲の外です。範囲の中へ動かしてください</span>'}</li>`).join('') || '<li class="hint" style="border:0">まだ印はありません。</li>';
+  const seek = $('seek'), d = dur();
+  seek.querySelectorAll('.pin').forEach(x => x.remove());
+  if (d) D.marks.forEach((m, i) => seek.insertAdjacentHTML('beforeend', `<button type="button" class="pin${inRange(m.t) ? '' : ' out'}" style="left:${(m.t / d * 100).toFixed(2)}%" data-t="${m.t}" aria-label="印${i + 1}（${fmt(m.t)}秒）へ移動">${i + 1}</button>`));
+}
+$('seek').addEventListener('click', e => { const p = e.target.closest('.pin'); if (p) seekTo(+p.dataset.t); });
+$('b-mark').addEventListener('click', () => {
+  const t = r3(v.currentTime), label = $('free').value.trim() || $('preset').value;
+  if (!inRange(t)) { $('mark-msg').textContent = `${fmt(t)}秒は切り出し範囲（${fmt(D.in)}〜${fmt(D.out)}秒）の外なので、印を追加しませんでした。`; return; }
+  D.marks.push({ t, label }); $('free').value = '';
+  $('mark-msg').textContent = `${fmt(t)}秒に「${label}」の印を追加しました。`;
+  renderMarks(); persist();
+});
+$('marks').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = +b.closest('li').dataset.i, m = D.marks[i];
+  if (b.dataset.act === 'jump') seekTo(m.t);
+  if (b.dataset.act === 'del') { D.marks.splice(i, 1); renderMarks(); persist(); }
+  if (b.dataset.act === 'here') { const t = r3(v.currentTime); if (!inRange(t)) { $('mark-msg').textContent = '今の時刻は切り出し範囲の外です。'; return; } m.t = t; renderMarks(); persist(); }
+});
+$('marks').addEventListener('input', e => { const inp = e.target.closest('input[data-act=label]'); if (!inp) return; D.marks[+inp.closest('li').dataset.i].label = inp.value; persist(); });
+
+/* ---------- 文章・同意 ---------- */
+['title', 'explanation', 'rule', 'author'].forEach(k => { $(k).value = D[k] || ''; $(k).addEventListener('input', () => { D[k] = $(k).value; persist(); }); });
+$('consent').checked = !!D.consent;
+$('consent').addEventListener('change', () => { D.consent = $('consent').checked; persist(); });
+
+/* ---------- 検証と書き出し ---------- */
+function validate(d = D){
+  const e = [];
+  if (!d.sourceFile) e.push('動画を選んでください');
+  if (d.in == null) e.push('アレ（開始）を設定してください');
+  if (d.out == null) e.push('アルト（終了）を設定してください');
+  if (d.in != null && d.out != null && !(d.in < d.out)) e.push('アレ（開始）はアルト（終了）より前にしてください');
+  if (!d.point) e.push('正解の得点を選んでください');
+  if (!d.phrase) e.push('正解のフレーズを選んでください');
+  if (!d.card) e.push('違反を選んでください（無ければ「なし」）');
+  if (!String(d.explanation || '').trim()) e.push('解説を書いてください');
+  if (d.marks.some(m => !(m.t >= d.in && m.t <= d.out))) e.push('切り出し範囲の外にある印を、範囲の中へ動かすか削除してください');
+  if (d.marks.some(m => !String(m.label || '').trim())) e.push('ラベルが空の印があります');
+  if (!d.consent) e.push('同意のチェックを入れてください（チェックがないと書き出せません）');
+  return e;
+}
+function toJSON(d = D){
+  const [color, to] = d.card && d.card !== 'none' ? d.card.split('-') : [];
+  return { version: 1, id: d.id, sourceFile: d.sourceFile, fps: d.fps, in: r3(d.in), out: r3(d.out), weapon: d.weapon,
+    lamps: { left: d.lamps.left, right: d.lamps.right },
+    answer: { point: d.point, phrase: d.phrase, card: color ? { to, color } : null },
+    marks: [...d.marks].sort((a, b) => a.t - b.t).map(m => ({ t: r3(m.t), label: String(m.label).trim() })),
+    title: d.title.trim(), explanation: d.explanation.trim(), rule: d.rule.trim(), author: d.author.trim(), consent: true, createdAt: d.createdAt };
+}
+function showErrs(list){ const el = $('errs'); el.hidden = !list.length; el.innerHTML = list.length ? `<b>書き出す前に直してください</b><ul>${list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
+function exported(json, how){
+  $('json-out').hidden = false; $('json-out').textContent = json;
+  $('done').hidden = false;
+  $('done').innerHTML = `<b>${esc(how)}</b><br>この .json と元の動画ファイル（${esc(D.sourceFile)}）を一緒に送ってください。動画の名前は変えないでください。`;
+}
+function download(name, text){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function readyJSON(){ const e = validate(); showErrs(e); $('done').hidden = true; if (e.length) { $('errs').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return null; } return JSON.stringify(toJSON(), null, 2); }
+$('b-copy').addEventListener('click', async () => {
+  const j = readyJSON(); if (!j) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText(j); ok = true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = j; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove();
+  }
+  exported(j, ok ? 'JSONをコピーしました。' : 'コピーできなかったので、下の JSON を選んでコピーするか「JSONを保存」を使ってください。');
+});
+$('b-save').addEventListener('click', () => { const j = readyJSON(); if (!j) return; download(`${D.id}.json`, j); exported(j, `${D.id}.json を保存しました。`); });
+
+/* ---------- 問題一覧 ---------- */
+function renderList(){
+  $('plist').innerHTML = store.list.map((q, i) => `<li data-i="${i}"><span class="ttl">${esc(q.title || '（タイトルなし）')}<small>${esc(q.id)}・${esc(q.sourceFile)}</small></span><button class="btn sm" type="button" data-act="edit">開く</button><button class="btn sm" type="button" data-act="del">削除</button></li>`).join('');
+  $('b-all').disabled = !store.list.length;
+  $('b-all').textContent = store.list.length ? `まとめて保存（${store.list.length}問）` : 'まとめて保存';
+}
+$('b-add').addEventListener('click', () => {
+  const e = validate(); showErrs(e); if (e.length) { $('list-msg').textContent = '入力が足りないため、一覧に入れられませんでした（上の案内を見てください）。'; return; }
+  const q = toJSON(), i = store.list.findIndex(x => x.id === q.id);
+  if (i >= 0) store.list[i] = q; else store.list.push(q);
+  persistNow(); renderList(); $('list-msg').textContent = `「${q.title || q.id}」を一覧に入れました。`;
+});
+$('b-new').addEventListener('click', () => {
+  const keep = { sourceFile: D.sourceFile, fps: D.fps, weapon: D.weapon };
+  D = Object.assign(blank(), keep); loadIntoForm(); persistNow();
+  $('list-msg').textContent = '新しい問題を始めました。同じ動画のまま、別の場面を切り出せます。';
+});
+$('plist').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = +b.closest('li').dataset.i, q = store.list[i];
+  if (b.dataset.act === 'del') { store.list.splice(i, 1); persistNow(); renderList(); return; }
+  D = Object.assign(blank(), { id: q.id, createdAt: q.createdAt, sourceFile: q.sourceFile, fps: q.fps, in: q.in, out: q.out, weapon: q.weapon, lamps: { ...q.lamps }, point: q.answer.point, phrase: q.answer.phrase,
+    card: q.answer.card ? `${q.answer.card.color}-${q.answer.card.to}` : 'none', marks: q.marks.map(m => ({ ...m })), title: q.title, explanation: q.explanation, rule: q.rule, author: q.author, consent: q.consent });
+  loadIntoForm(); persistNow();
+  const cur = $('file').files && $('file').files[0];
+  $('list-msg').textContent = `「${q.title || q.id}」を開きました。` + (cur && cur.name !== q.sourceFile ? `動画「${q.sourceFile}」を選び直してください。` : '');
+});
+$('b-all').addEventListener('click', () => { const stamp = newId(new Date()).slice(2); download(`video-questions-${stamp}.json`, JSON.stringify(store.list, null, 2)); $('list-msg').textContent = `${store.list.length}問を1つの JSON 配列として保存しました。元の動画ファイルと一緒に送ってください。`; });
+function loadIntoForm(){
+  $('fps').value = String(D.fps);
+  ['title', 'explanation', 'rule', 'author'].forEach(k => { $(k).value = D[k] || ''; });
+  $('consent').checked = !!D.consent;
+  renderAnswerUI(); renderRange(); renderMarks(); showErrs([]); $('done').hidden = true; $('json-out').hidden = true;
+}
+
+/* ---------- プレビュー（video-proto と同じ回答・答え合わせ） ---------- */
+const pv = $('pvv'), P = { viewed: false, played: false, graded: false, pick: {}, q: null, stopAt: null };
+function pvLock(){
+  const open = [P.viewed, P.viewed && !!P.pick.point, P.viewed && !!P.pick.point && !!P.pick.phrase];
+  ['pv-s1', 'pv-s2', 'pv-s3'].forEach((id, i) => { $(id).classList.toggle('locked', !open[i]); $(id).querySelectorAll('.opt').forEach(b => { b.disabled = !open[i] || P.graded; }); });
+  $('pv-grade').disabled = !(open[2] && P.pick.card) || P.graded;
+  $('pv-hint').textContent = P.graded ? '' : !P.viewed ? '映像を見終わると回答できます。' : !P.pick.point ? '得点を選ぶと、フレーズが選べます。' : !P.pick.phrase ? 'フレーズを選ぶと、違反が選べます。' : !P.pick.card ? '違反を選んでください。' : '';
+}
+function pvBoard(){
+  const L = P.q.lamps, show = P.viewed, foil = P.q.weapon === 'foil';
+  const lamp = (c, on, t) => `<div class="lamp${show && on ? ' on' : ''}" style="--c:${c}"><i></i><span>${t}</span></div>`;
+  $('pv-board').innerHTML = lamp('var(--red)', L.left === 'red', '左 赤（有効）') + (foil ? lamp('var(--lamp-white)', L.left === 'white', '左 白（無効面）') + lamp('var(--lamp-white)', L.right === 'white', '右 白（無効面）') : '')
+    + lamp('var(--green)', L.right === 'green', '右 緑（有効）') + (show ? '' : '<p class="wait">表示灯は映像のあとに表示します</p>');
+  $('pv-board').style.gridTemplateColumns = foil ? '' : 'repeat(2,minmax(0,1fr))';
+}
+function pvOptions(){
+  const w = P.q.weapon, o = (g, id, t, full) => `<button class="opt${full ? ' full' : ''}" type="button" data-g="${g}" data-v="${esc(id)}" aria-pressed="false">${t}</button>`;
+  $('pv-point').innerHTML = pointsFor(w).map(([id, t]) => o('point', id, esc(t))).join('');
+  $('pv-phrase').innerHTML = phrasesFor(w).map(([id, t]) => o('phrase', id, esc(t), !/-[lr]$/.test(id))).join('');
+  const sw = c => `<span class="card" style="background:${CARDS[c][1]}"></span>`;
+  $('pv-card').innerHTML = o('card', 'none', 'なし', true) + Object.keys(CARDS).map(c => ['left', 'right'].map(s => o('card', `${c}-${s}`, `${sw(c)}${CARDS[c][0]}（${s === 'left' ? '左' : '右'}）`)).join('')).join('');
+}
+$('b-preview').addEventListener('click', () => {
+  const need = validate().filter(x => !/同意/.test(x));
+  if (!loaded) need.unshift('動画を読み込んでください');
+  showErrs(need); if (need.length) return;
+  P.q = toJSON(); P.viewed = false; P.played = false; P.graded = false; P.pick = {}; P.stopAt = null;
+  v.pause(); pv.src = url; pv.playbackRate = 1;
+  pv.addEventListener('loadedmetadata', () => { pv.currentTime = P.q.in; }, { once: true });
+  $('pv-title').textContent = (P.q.title || '（タイトルなし）') + '　切り出し範囲 ' + fmt(P.q.in) + '〜' + fmt(P.q.out) + '秒';
+  $('pv-play').hidden = false; $('pv-ctrl').hidden = true; $('pv-marks').hidden = true; $('pv-result').hidden = true;
+  pvOptions(); pvBoard(); pvLock();
+  $('pv').hidden = false; document.body.style.overflow = 'hidden'; $('pv-close').focus();
+});
+function pvClose(){ pv.pause(); $('pv').hidden = true; document.body.style.overflow = ''; $('b-preview').focus(); }
+$('pv-close').addEventListener('click', pvClose);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pv').hidden) pvClose(); });
+function pvTick(){
+  $('pv-t').textContent = `${(pv.currentTime - P.q.in).toFixed(3)} 秒`;
+  if (P.stopAt != null && pv.currentTime >= P.stopAt) { pv.pause(); pv.currentTime = P.stopAt; P.stopAt = null; if (!P.viewed) { P.viewed = true; pvBoard(); pvLock(); } }
+}
+pv.addEventListener('timeupdate', pvTick); pv.addEventListener('seeked', pvTick);
+pv.addEventListener('ended', () => { P.stopAt = null; if (!P.viewed) { P.viewed = true; pvBoard(); pvLock(); } });
+if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) { const f = () => { pvTick(); pv.requestVideoFrameCallback(f); }; pv.requestVideoFrameCallback(f); }
+$('pv-play').addEventListener('click', () => { if (P.played) return; P.played = true; $('pv-play').hidden = true; pv.currentTime = P.q.in; P.stopAt = P.q.out; pv.play().catch(() => { P.viewed = true; pvBoard(); pvLock(); }); });
+$('pv-b-range').addEventListener('click', () => { pv.playbackRate = 0.25; pv.currentTime = P.q.in; P.stopAt = P.q.out; pv.play().catch(() => {}); });
+const pvSeek = t => { pv.pause(); P.stopAt = null; pv.currentTime = Math.min(Math.max(P.q.in, t), P.q.out); };
+$('pv-b-prev').addEventListener('click', () => pvSeek(pv.currentTime - 1 / P.q.fps));
+$('pv-b-next').addEventListener('click', () => pvSeek(pv.currentTime + 1 / P.q.fps));
+$('pv-marks').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { pv.playbackRate = 0.25; pvSeek(+b.dataset.t); } });
+document.querySelector('.steps').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+  P.pick[b.dataset.g] = b.dataset.v;
+  document.querySelectorAll(`#pv .opt[data-g="${b.dataset.g}"]`).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  pvLock();
+});
+$('pv-grade').addEventListener('click', () => {
+  P.graded = true;
+  const A = P.q.answer, ck = A.card ? `${A.card.color}-${A.card.to}` : 'none';
+  const ok = { point: P.pick.point === A.point, phrase: P.pick.phrase === A.phrase, card: P.pick.card === ck };
+  const pts = (ok.point ? 50 : 0) + (ok.phrase ? 30 : 0) + (ok.card ? 20 : 0);
+  document.querySelectorAll('#pv .opt').forEach(b => { const g = b.dataset.g, right = g === 'card' ? ck : A[g]; if (b.dataset.v === right) b.classList.add('ok'); else if (b.getAttribute('aria-pressed') === 'true') b.classList.add('ng'); });
+  const ph = phrasesFor(P.q.weapon), pt = pointsFor(P.q.weapon);
+  const row = (k, mine, right, good, w) => `<li><span>${k}</span><span class="v">あなた：${esc(mine)}${good ? '' : `<small>正解：${esc(right)}</small>`}</span><span class="p num ${good ? 'o' : 'x'}">${good ? '○ ' + w : '× 0'}</span></li>`;
+  $('pv-score').innerHTML = `${pts}<small>/ 100点</small>`;
+  $('pv-rows').innerHTML = row('得点', labelOf(pt, P.pick.point), labelOf(pt, A.point), ok.point, 50) + row('フレーズ', labelOf(ph, P.pick.phrase), labelOf(ph, A.phrase), ok.phrase, 30) + row('違反', cardLabel(P.pick.card), cardLabel(ck), ok.card, 20);
+  $('pv-exp').innerHTML = `${esc(P.q.explanation)}${P.q.rule ? `<span class="rule">規則 ${esc(P.q.rule)}</span>` : ''}`;
+  $('pv-marks').innerHTML = P.q.marks.map((m, i) => `<li><button type="button" data-t="${m.t}"><b>${i + 1}</b>${esc(m.label)}<span class="num" style="color:#aaa69c">${(m.t - P.q.in).toFixed(2)}秒</span></button></li>`).join('');
+  $('pv-marks').hidden = !P.q.marks.length; $('pv-ctrl').hidden = false; $('pv-result').hidden = false;
+  pvLock();
+});
+
+/* ---------- 起動 ---------- */
+renderAnswerUI(); renderRange(); renderMarks(); renderList();
+if (restored) { $('draft-info').hidden = false; $('draft-info').innerHTML = `<b>下書きを復元しました。</b>動画は保存されないので、${D.sourceFile ? `「${esc(D.sourceFile)}」を` : '同じ動画を'}選び直してください。`; }
+}
+</script>
