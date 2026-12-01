@@ -93,18 +93,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
     function isTime(x) { return x is number && x >= 0 && x <= 3600; }
-    function validMark(m) {
-      return m is map && m.keys().hasOnly(['t', 'label']) && m.keys().hasAll(['t', 'label'])
-        && isTime(m.t) && m.label is string && m.label.size() >= 1 && m.label.size() <= 40;
-    }
-    // ルールの言語には繰り返しが無いので、最大20件を1件ずつ確かめる
-    function validMarkAt(ms, i) { return ms.size() <= i || validMark(ms[i]); }
+    // 印（marks）は「秒<TAB>ラベル<改行>」を並べた1つの文字列で持つ（最大20行、ラベル1〜40文字、0〜3600秒）。
+    // ルールには繰り返しが無く、リストの要素ごとの検査は評価回数の上限（1000）にすぐ届くため、正規表現1回で確かめる。
     function validMarks(ms) {
-      return ms is list && ms.size() <= 20
-        && validMarkAt(ms, 0) && validMarkAt(ms, 1) && validMarkAt(ms, 2) && validMarkAt(ms, 3) && validMarkAt(ms, 4)
-        && validMarkAt(ms, 5) && validMarkAt(ms, 6) && validMarkAt(ms, 7) && validMarkAt(ms, 8) && validMarkAt(ms, 9)
-        && validMarkAt(ms, 10) && validMarkAt(ms, 11) && validMarkAt(ms, 12) && validMarkAt(ms, 13) && validMarkAt(ms, 14)
-        && validMarkAt(ms, 15) && validMarkAt(ms, 16) && validMarkAt(ms, 17) && validMarkAt(ms, 18) && validMarkAt(ms, 19);
+      return ms is string && ms.size() <= 1200
+        && ms.matches('^(?:(?:(?:[0-9]|[1-9][0-9]{1,2}|[1-2][0-9]{3}|3[0-5][0-9]{2})(?:\\.[0-9]{1,3})?|3600)\\t[^\\t\\n]{1,40}\\n){0,20}$');
     }
     function phrasesFor(w) {
       return w == 'epee' ? ['first-l', 'first-r', 'double', 'none']
@@ -113,14 +106,14 @@ service cloud.firestore {
           : ['atk-l', 'atk-r', 'pr-l', 'pr-r', 'ca-l', 'ca-r', 'rem-l', 'rem-r', 'pal-l', 'pal-r', 'simul']);
     }
     function validLamps(l, w) {
-      return l is map && l.keys().hasOnly(['left', 'right']) && l.keys().hasAll(['left', 'right'])
+      return l.keys().hasOnly(['left', 'right'])
         && (w == 'foil'
           ? (l.left in [null, 'red', 'white'] && l.right in [null, 'green', 'white'])
           : (l.left in [null, 'red'] && l.right in [null, 'green']));
     }
     // 下書きでは未入力（null）を許し、公開（published）では全部そろっていることを求める
     function validAnswer(a, w) {
-      return a is map && a.keys().hasOnly(['point', 'phrase', 'card']) && a.keys().hasAll(['point', 'phrase', 'card'])
+      return a.keys().hasOnly(['point', 'phrase', 'card'])
         && (a.point == null || a.point in (w == 'epee' ? ['left', 'right', 'none', 'both'] : ['left', 'right', 'none']))
         && (a.phrase == null || a.phrase in phrasesFor(w))
         && (a.card == null || a.card in ['none', 'yellow-left', 'yellow-right', 'red-left', 'red-right', 'black-left', 'black-right']);
@@ -128,8 +121,6 @@ service cloud.firestore {
     function validVideoQuestion(d) {
       return d.keys().hasOnly(['youtubeId', 'in', 'out', 'fps', 'weapon', 'lamps', 'answer', 'marks', 'title', 'explanation',
                                'rule', 'consent', 'status', 'createdBy', 'createdAt', 'updatedAt'])
-        && d.keys().hasAll(['youtubeId', 'in', 'out', 'fps', 'weapon', 'lamps', 'answer', 'marks', 'title', 'explanation',
-                            'rule', 'consent', 'status', 'createdBy', 'createdAt', 'updatedAt'])
         && d.youtubeId is string && (d.youtubeId == '' || d.youtubeId.matches('^[A-Za-z0-9_-]{11}$'))
         && (d['in'] == null || isTime(d['in']))
         && (d.out == null || isTime(d.out))

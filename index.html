@@ -283,6 +283,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 .vx-monitor{background:var(--case);border-radius:14px;padding:10px;border:1px solid var(--case-edge);color:var(--case-ink)}
 .vx-screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
 .vx-screen video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+#vq-yt,#vq-yt iframe,#vq-yt>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vx-play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);border:0;color:#fff;font-size:17px;font-weight:700}
 .vx-play span{background:rgba(0,0,0,.72);border:1px solid #555;border-radius:999px;padding:12px 22px}
 .vx-msg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.78);color:#f3f1ea;border-radius:8px;padding:8px 12px;font-size:14px;margin:0}
@@ -479,6 +480,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     <section class="vx-monitor" aria-label="映像">
       <div class="vx-screen">
         <video id="vq-v" playsinline preload="metadata" muted></video>
+        <div id="vq-yt" hidden></div>
         <button class="vx-play" type="button" id="vq-play"><span id="vq-play-t">再生する</span></button>
         <p class="vx-msg" id="vq-msg" hidden></p>
       </div>
@@ -726,6 +728,8 @@ async function firebaseAdapter(cfg){
     return () => uns.forEach(u => u());
   };
   A.names = async () => ({});
+  /* 映像問題（作問ツール admin.html で公開されたもの）。ルールで許されるのは status == 'published' の絞り込みだけ */
+  A.videoQuestions = async () => (await fs.getDocs(fs.query(fs.collection(db, 'videoQuestions'), fs.where('status', '==', 'published'), fs.limit(200)))).docs.map(d => ({ id: d.id, data: d.data() }));
   A.refused = e => !!e && (e.code === 'permission-denied' || e.code === 'unauthenticated');
   A.fatal = e => !!e && ['permission-denied', 'unauthenticated', 'invalid-argument', 'resource-exhausted', 'failed-precondition', 'timeout'].includes(e.code);
   return A;
@@ -1371,7 +1375,7 @@ function renderCards(){
     return `<article class="pc2"><div class="cardpic"><svg width="36" height="48" viewBox="0 0 36 48" aria-hidden="true"><rect x="1" y="1" width="34" height="46" rx="4" fill="${col}" stroke="${p.card === 'black' ? 'var(--mute)' : 'var(--line)'}" stroke-width="1.5"/></svg><div><h2>${esc(nm)}</h2>${sub ? `<span class="hint">${esc(sub)}</span>` : ''}</div></div><p class="eff">${esc(p.effect)}</p><ul>${(p.examples || []).map(item).join('')}</ul></article>`; }).join('') || '<p class="empty">カード情報がありません</p>';
 }
 
-/* ---------- 映像問題（video-data.js。video-proto と同じ流れ） ---------- */
+/* ---------- 映像問題（video-data.js の mp4 ＋ Firestore videoQuestions の YouTube。video-proto と同じ流れ） ---------- */
 const VQ_POINTS = [['left', '左に1点'], ['right', '右に1点'], ['both', '両者に1点（クー・ドゥブル）'], ['none', '得点なし（パドトゥシュ）']];
 const VQ_SIDED = [['atk', 'アタック'], ['pr', 'パラード・リポスト'], ['ca', 'コントル・アタック'], ['rem', 'ルミーズ'], ['pal', 'ポワント・アン・リーニュ']];
 const vqPoints = w => VQ_POINTS.filter(p => p[0] !== 'both' || w === 'epee');
@@ -1387,13 +1391,35 @@ const VQ_CARDS = { yellow: ['イエロー', '#f2c200'], red: ['レッド', '#d42
 const vqCardKey = c => (c && VQ_CARDS[c.color] ? `${c.color}-${c.to}` : 'none');
 const vqCardLabel = k => { if (!k) return '–'; if (k === 'none') return 'なし'; const [c, to] = k.split('-'); return `${VQ_CARDS[c][0]}（${to === 'left' ? '左' : '右'}）`; };
 const vqLabel = (list, id) => (list.find(x => x[0] === id) || [, '–'])[1];
-const videos = () => (Array.isArray(window.VIDEO_DATA) ? window.VIDEO_DATA.filter(x => x && x.id && x.src && x.answer) : []);
+/* Firestore の videoQuestions（公開分）を本体の形にそろえる */
+const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+function fromFirestore(id, d){
+  if (!d || d.status !== 'published' || !YT_ID.test(d.youtubeId || '') || !d.answer) return null;
+  const card = typeof d.answer.card === 'string' && d.answer.card !== 'none' ? (([color, to]) => ({ color, to }))(d.answer.card.split('-')) : null;
+  const marks = String(d.marks || '').split('\n').filter(Boolean).map(l => { const i = l.indexOf('\t'); return { t: +l.slice(0, i), label: l.slice(i + 1) }; }).filter(m => Number.isFinite(m.t));
+  return { id, youtubeId: d.youtubeId, poster: `https://i.ytimg.com/vi/${d.youtubeId}/hqdefault.jpg`, weapon: d.weapon, fps: d.fps || 30, in: num(d.in), out: num(d.out),
+    lamps: { left: d.lamps?.left ?? null, right: d.lamps?.right ?? null }, answer: { point: d.answer.point, phrase: d.answer.phrase, card }, marks,
+    title: String(d.title || ''), explanation: String(d.explanation || ''), rule: String(d.rule || ''), updatedAt: String(d.updatedAt || '') };
+}
+const VY = { list: [], state: 'idle' }; // YouTube の問題（Firebase のときだけ）
+async function loadYouTubeQuestions(){
+  if (VY.state !== 'idle') return; // 1回だけ読む（失敗しても繰り返さない）
+  if (!(S.A && typeof S.A.videoQuestions === 'function')) { VY.state = 'none'; return; }
+  VY.state = 'loading';
+  try { VY.list = (await withTimeout(S.A.videoQuestions())).map(x => fromFirestore(x.id, x.data)).filter(Boolean).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)); VY.state = 'done'; }
+  catch (e) { VY.state = 'error'; }
+  if (state.view === 'video') renderVideoList();
+}
+const mp4s = () => (Array.isArray(window.VIDEO_DATA) ? window.VIDEO_DATA.filter(x => x && x.id && x.src && x.answer) : []);
+const videos = () => [...VY.list, ...mp4s()];
 const vRec = id => PQ['v:' + id] || null;
 
 function renderVideoList(){
+  ready.then(() => { if (state.view === 'video') loadYouTubeQuestions(); });
   const list = videos();
-  $('vl-empty').hidden = list.length > 0;
-  $('vl-sub').textContent = list.length ? `${list.length}問。映像を見て、主審として判定します。` : '';
+  const loading = VY.state === 'loading' || (VY.state === 'idle' && S.mode === 'connecting');
+  $('vl-empty').hidden = list.length > 0 || loading;
+  $('vl-sub').textContent = list.length ? `${list.length}問。映像を見て、主審として判定します。` + (loading ? '（読み込み中）' : '') : loading ? '読み込んでいます…' : '';
   $('vl-list').innerHTML = list.map(q => {
     const r = vRec(q.id), best = r ? r.b : null;
     return `<li><button class="vx-item" type="button" data-vq="${esc(q.id)}"><span class="vx-thumb">${q.poster ? `<img src="${esc(q.poster)}" alt="" loading="lazy">` : ''}<span class="play">見る</span></span>
@@ -1403,49 +1429,107 @@ function renderVideoList(){
 }
 $('vl-list').addEventListener('click', e => { const b = e.target.closest('[data-vq]'); if (b) openVideo(b.dataset.vq); });
 
+/* ---------- プレーヤーの共通部品（mp4 / YouTube） ----------
+   play() pause() seek(t) time() dur() rate(r) playing() range(a, b, rate) destroy()
+   コールバック：onTime(t) onStop()（範囲の終わり・動画の終わり） onError(msg) */
 const vv = $('vq-v');
-const VQ = { q: null, mode: 'exam', viewed: false, played: false, graded: false, playable: true, stopAt: null, pick: {} };
+function mp4Player(q, h){
+  let stopAt = null;
+  const tick = () => { const t = vv.currentTime || 0; if (stopAt != null && t >= stopAt - 0.004) { vv.pause(); vv.currentTime = stopAt; stopAt = null; h.onStop(); } h.onTime(t); };
+  const evs = { timeupdate: tick, seeked: tick, play: tick, pause: tick, ended: () => { stopAt = null; h.onStop(); tick(); }, loadedmetadata: () => { vv.currentTime = num(q.in); tick(); }, error: () => { if (vv.getAttribute('src')) h.onError('このブラウザでは映像を再生できません。静止画と表示灯で回答できます。'); } };
+  Object.entries(evs).forEach(([k, f]) => vv.addEventListener(k, f));
+  let alive = true;
+  if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) { const f = () => { if (!alive) return; tick(); vv.requestVideoFrameCallback(f); }; vv.requestVideoFrameCallback(f); }
+  vv.hidden = false; vv.poster = q.poster || ''; vv.src = q.src; vv.load();
+  return Promise.resolve({
+    play: () => { stopAt = null; if (vv.ended) vv.currentTime = num(q.in); vv.play().catch(() => {}); }, pause: () => vv.pause(),
+    seek: t => { vv.pause(); stopAt = null; vv.currentTime = Math.min(Math.max(0, t), vv.duration || t); tick(); },
+    time: () => vv.currentTime || 0, dur: () => (Number.isFinite(vv.duration) && vv.duration > 0 ? vv.duration : num(q.out) + 0.3),
+    rate: r => { vv.playbackRate = r; }, playing: () => !vv.paused,
+    range: (a, b, r) => { vv.playbackRate = r; vv.currentTime = a; stopAt = b; const p = vv.play(); if (p && p.catch) p.catch(() => h.onError('このブラウザでは映像を再生できません。静止画と表示灯で回答できます。')); },
+    destroy: () => { alive = false; vv.pause(); Object.entries(evs).forEach(([k, f]) => vv.removeEventListener(k, f)); vv.removeAttribute('src'); vv.load(); vv.hidden = true; }
+  });
+}
+/* YouTube IFrame API は、映像問題（YouTube）を開いたときだけ読み込む */
+let ytP = null;
+function loadYT(){
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (ytP) return ytP;
+  ytP = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (typeof prev === 'function') prev(); res(window.YT); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytP = null; rej(new Error('iframe_api')); };
+    document.head.appendChild(s);
+    setTimeout(() => { ytP = null; rej(new Error('timeout')); }, 15000);
+  });
+  return ytP;
+}
+function ytPlayer(q, h){
+  const host = $('vq-yt'); host.hidden = false; host.innerHTML = '<div></div>';
+  let timer = null, stopAt = null, p = null, dead = false;
+  const time = () => +(p && p.getCurrentTime ? p.getCurrentTime() : 0) || 0;
+  const tick = () => { if (!p) return; const t = time(); if (stopAt != null && t >= stopAt - 0.02) { const s = stopAt; stopAt = null; p.pauseVideo(); p.seekTo(s, true); h.onStop(); } h.onTime(t); };
+  return loadYT().then(YT => new Promise(res => {
+    const api = {
+      play: () => { stopAt = null; p.playVideo(); }, pause: () => p && p.pauseVideo(),
+      seek: t => { stopAt = null; p.pauseVideo(); p.seekTo(Math.max(0, t), true); setTimeout(tick, 80); },
+      time, dur: () => +(p && p.getDuration ? p.getDuration() : 0) || num(q.out) + 1,
+      rate: r => p.setPlaybackRate(r), playing: () => !!(p && p.getPlayerState && p.getPlayerState() === 1),
+      range: (a, b, r) => { p.setPlaybackRate(r); p.seekTo(a, true); stopAt = b; p.playVideo(); },
+      destroy: () => { dead = true; clearInterval(timer); try { p && p.destroy(); } catch (e) {} host.innerHTML = ''; host.hidden = true; }
+    };
+    p = new YT.Player(host.firstChild, { videoId: q.youtubeId, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, disablekb: 1, fs: 0, start: Math.floor(num(q.in)) },
+      events: {
+        onReady: () => { if (dead) return; p.seekTo(num(q.in), true); p.pauseVideo(); timer = setInterval(tick, 50); res(api); },
+        onError: e => { h.onError([100, 101, 150].includes(e.data) ? 'この映像は再生できません（埋め込みが許可されていないか、削除されました）。' : `この映像は再生できません（エラー ${e.data}）。`); res(api); }
+      } });
+  }), () => { h.onError('YouTube のプレーヤーを読み込めませんでした。通信環境を確かめてください。'); return null; });
+}
+
+const VQ = { q: null, mode: 'exam', viewed: false, played: false, graded: false, playable: true, pick: {}, pl: null, gen: 0 };
 const vqStep = () => 1 / (VQ.q.fps || 60);
-const vqDur = () => (Number.isFinite(vv.duration) && vv.duration > 0 ? vv.duration : (VQ.q.out || 0) + 0.3);
-const vqIn = () => num(VQ.q.in), vqOut = () => (VQ.q.out != null ? num(VQ.q.out) : vqDur());
+const vqIn = () => num(VQ.q.in), vqOut = () => num(VQ.q.out);
 function openVideo(id){
   const q = videos().find(x => x.id === id); if (!q) return;
-  VQ.q = q; VQ.playable = true;
+  vqLeave();
+  VQ.q = q; VQ.playable = true; const gen = ++VQ.gen;
   $('vq-title').textContent = q.title || q.id;
   $('vq-weapon').textContent = WEAPON[q.weapon] || q.weapon;
-  vv.poster = q.poster || ''; vv.src = q.src; vv.load();
-  $('vq-msg').hidden = true;
+  $('vq-msg').hidden = true; vv.hidden = !!q.youtubeId; $('vq-yt').hidden = !q.youtubeId;
   show('vq'); vqReset();
+  const h = { onTime: t => { if (gen === VQ.gen) vqTime(t); }, onStop: () => { if (gen !== VQ.gen) return; vqViewed(); if (VQ.mode === 'exam' && !VQ.graded) $('vq-note').textContent = '本番モード：再生は1回だけです。静止画と表示灯で判定してください。'; }, onError: m => { if (gen === VQ.gen) vqUnplayable(m); } };
+  $('vq-play').disabled = true;
+  (q.youtubeId ? ytPlayer(q, h) : mp4Player(q, h)).then(pl => {
+    if (gen !== VQ.gen) { pl && pl.destroy(); return; }
+    VQ.pl = pl; $('vq-play').disabled = false;
+    if (pl) { $('vq-seekbar').max = pl.dur(); vqTime(pl.time()); }
+  });
 }
-function vqUnplayable(){
+function vqUnplayable(msg){
   if (!VQ.playable) return;
-  VQ.playable = false; $('vq-msg').hidden = false; $('vq-msg').textContent = 'このブラウザでは映像を再生できません。静止画と表示灯で回答できます。';
+  VQ.playable = false; $('vq-msg').hidden = false; $('vq-msg').textContent = msg;
   $('vq-play').hidden = true; vqViewed();
 }
-vv.addEventListener('error', () => { if (state.view === 'vq' && vv.getAttribute('src')) vqUnplayable(); });
 function vqViewed(){ if (VQ.viewed) return; VQ.viewed = true; vqBoard(); vqLock(); }
-function vqSetRate(r){ vv.playbackRate = r; document.querySelectorAll('[data-vrate]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vrate === r))); }
-function vqTime(){
+function vqSetRate(r){ if (VQ.pl) VQ.pl.rate(r); document.querySelectorAll('[data-vrate]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vrate === r))); }
+function vqTime(t){
   if (!VQ.q) return;
-  const t = vv.currentTime || 0;
-  if (VQ.stopAt != null && t >= VQ.stopAt - 0.004) { vv.pause(); VQ.stopAt = null; vqViewed(); if (VQ.mode === 'exam' && !VQ.graded) $('vq-note').textContent = '本番モード：再生は1回だけです。静止画と表示灯で判定してください。'; }
-  $('vq-t').innerHTML = `${(t - vqIn()).toFixed(2)}<small>/ ${(vqOut() - vqIn()).toFixed(2)} 秒</small><small>コマ ${Math.round((t - vqIn()) * (VQ.q.fps || 60))}</small>`;
-  $('vq-seekbar').value = t; $('vq-b-play').textContent = vv.paused ? '再生' : '一時停止';
+  if (t == null) t = VQ.pl ? VQ.pl.time() : 0;
+  $('vq-t').innerHTML = `${(t - vqIn()).toFixed(2)}<small>/ ${(vqOut() - vqIn()).toFixed(2)} 秒</small><small>コマ ${Math.round((t - vqIn()) * (VQ.q.fps || 60))}${VQ.q.youtubeId ? '（目安）' : ''}</small>`;
+  $('vq-seekbar').value = t; $('vq-b-play').textContent = VQ.pl && VQ.pl.playing() ? '一時停止' : '再生';
 }
-['timeupdate', 'seeked', 'play', 'pause'].forEach(ev => vv.addEventListener(ev, vqTime));
-vv.addEventListener('ended', () => { VQ.stopAt = null; vqViewed(); vqTime(); });
-vv.addEventListener('loadedmetadata', () => { $('vq-seekbar').max = vqDur(); if (!VQ.played) vv.currentTime = vqIn(); vqMarks(); vqTime(); });
-if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) { const f = () => { vqTime(); vv.requestVideoFrameCallback(f); }; vv.requestVideoFrameCallback(f); }
-function vqPlayRange(rate){ vqSetRate(rate); vv.currentTime = vqIn(); VQ.stopAt = vqOut(); const p = vv.play(); if (p && p.catch) p.catch(() => vqUnplayable()); }
-$('vq-play').addEventListener('click', () => { if (VQ.mode === 'exam' && VQ.played) return; VQ.played = true; $('vq-play').hidden = true; vqPlayRange(1); });
-$('vq-b-play').addEventListener('click', () => { if (vv.paused) { VQ.stopAt = null; if (vv.ended) vv.currentTime = vqIn(); vv.play().catch(() => {}); } else vv.pause(); });
+const vqRate = () => +(document.querySelector('[data-vrate][aria-pressed=true]')?.dataset.vrate || 1);
+$('vq-play').addEventListener('click', () => { if (!VQ.pl || (VQ.mode === 'exam' && VQ.played)) return; VQ.played = true; $('vq-play').hidden = true; vqSetRate(1); VQ.pl.range(vqIn(), vqOut(), 1); });
+$('vq-b-play').addEventListener('click', () => { if (!VQ.pl) return; if (VQ.pl.playing()) VQ.pl.pause(); else VQ.pl.play(); });
 document.querySelectorAll('[data-vrate]').forEach(b => b.addEventListener('click', () => vqSetRate(+b.dataset.vrate)));
-const vqSeek = t => { vv.pause(); VQ.stopAt = null; vv.currentTime = Math.min(Math.max(0, t), vqDur()); vqTime(); };
-$('vq-b-prev').addEventListener('click', () => vqSeek(vv.currentTime - vqStep()));
-$('vq-b-next').addEventListener('click', () => vqSeek(vv.currentTime + vqStep()));
-$('vq-b-again').addEventListener('click', () => vqPlayRange(vv.playbackRate || 1));
+const vqSeek = t => { if (VQ.pl) VQ.pl.seek(Math.min(Math.max(0, t), VQ.pl.dur())); };
+$('vq-b-prev').addEventListener('click', () => VQ.pl && vqSeek(VQ.pl.time() - vqStep()));
+$('vq-b-next').addEventListener('click', () => VQ.pl && vqSeek(VQ.pl.time() + vqStep()));
+$('vq-b-again').addEventListener('click', () => VQ.pl && VQ.pl.range(vqIn(), vqOut(), vqRate()));
 $('vq-seekbar').addEventListener('input', e => vqSeek(+e.target.value));
-function vqLeave(){ vv.pause(); VQ.stopAt = null; }
+function vqLeave(){ VQ.gen++; if (VQ.pl) VQ.pl.destroy(); VQ.pl = null; }
 $('vq-back').addEventListener('click', () => go('video'));
 
 function vqBoard(){
@@ -1483,7 +1567,7 @@ function vqMarks(){
   const show2 = VQ.graded && ms.length > 0;
   $('vq-marks').hidden = !show2;
   if (!show2) { $('vq-marks').innerHTML = ''; return; }
-  const D2 = vqDur();
+  const D2 = VQ.pl ? VQ.pl.dur() : vqOut() + 0.3;
   ms.forEach((m, i) => seek.insertAdjacentHTML('beforeend', `<button class="vx-pin" type="button" data-t="${num(m.t)}" style="left:${(num(m.t) / D2 * 100).toFixed(2)}%" aria-label="${esc(m.label)}へ移動">${i + 1}</button>`));
   $('vq-marks').innerHTML = ms.map((m, i) => `<li><button type="button" data-t="${num(m.t)}"><b>${i + 1}</b>${esc(m.label)}<span class="num" style="color:#aaa69c">${(num(m.t) - vqIn()).toFixed(2)}秒</span></button></li>`).join('');
 }
@@ -1520,14 +1604,14 @@ $('vq-grade').addEventListener('click', () => {
   $('vq-result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 });
 function vqReset(){
-  VQ.viewed = !VQ.playable; VQ.played = false; VQ.graded = false; VQ.pick = {}; VQ.stopAt = null;
-  vv.pause(); try { if (vv.readyState) vv.currentTime = vqIn(); } catch (e) {}
+  VQ.viewed = !VQ.playable; VQ.played = false; VQ.graded = false; VQ.pick = {};
+  if (VQ.pl) VQ.pl.seek(vqIn());
   vqSetRate(1);
   $('vq-result').hidden = true; $('vq-retry').hidden = true;
   $('vq-ctrl').hidden = VQ.mode === 'exam';
   $('vq-play').hidden = !VQ.playable || VQ.mode === 'practice';
   $('vq-play-t').textContent = '再生する（1回だけ）';
-  $('vq-note').textContent = VQ.mode === 'exam' ? '本番モード：等速で1回だけ再生します。' : `練習モード：スロー再生とコマ送りが使えます（1コマ＝1/${VQ.q.fps || 60}秒）。最後まで見ると回答できます。`;
+  $('vq-note').textContent = VQ.mode === 'exam' ? '本番モード：等速で1回だけ再生します。' : `練習モード：スロー再生とコマ送りが使えます（1コマ＝1/${VQ.q.fps || 60}秒${VQ.q.youtubeId ? '、YouTube では目安' : ''}）。最後まで見ると回答できます。`;
   vqOptions(); vqBoard(); vqMarks(); vqLock(); vqTime();
 }
 document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {

@@ -104,3 +104,18 @@ window.REF_DATA = {
   - 見終わると表示灯が出て、得点（50点）・フレーズ（30点）・違反（20点）を3段階で回答する
   - 答え合わせのあとは、印（marks が空なら出さない）へのジャンプとスロー再生が使える
 - 自分の記録は perQuestion のキー `v:<id>` に `{n: 回数, c: 満点の回数, last: 最後の点数, b: 最高点}` で入れる（保存先は claude.ai の data/users/<uid>/stats、Firebase の privateStats/<uid>、または localStorage）。ランキングには入れず、ドリルの進捗にも数えない
+
+## YouTube の映像問題と作問ツール（admin.html）
+- 作問ツール `admin.html` は Firebase の Google ログインで使う。名前付きのアプリ（'admin'）を使い、本体アプリの匿名ログインとは分ける
+  - ログインは signInWithPopup で、失敗したら signInWithRedirect に切り替える
+  - 管理者かどうかは `admins/<uid>` があるかで決める。管理者でない人には uid を表示して案内する
+- 問題は Firestore の `videoQuestions/{id}` に入れる。フィールド：youtubeId, in, out, fps, weapon, lamps, answer{point, phrase, card}, marks, title, explanation, rule, consent, status('draft'|'published'), createdBy, createdAt, updatedAt
+  - answer.card は文字列（'none' / 'yellow-left' など。未選択は null）
+  - marks は「秒<TAB>ラベル<改行>」を並べた1つの文字列。ルールは要素ごとの検査が評価回数の上限（1000）に届くため、正規表現1回で検証する
+- 下書きでは未入力（null・空）を許す。公開には YouTube の ID、in < out、得点・フレーズ・違反、解説、同意がそろっていることが必要（クライアントとルールの両方で確かめる）
+- 作問ツールは ①動画と種目 → ②範囲と印 → ③正解と解説 → ④確認と公開 の4段。入力は約3秒ごとに自動保存する
+- 本体アプリは、Firebase で動いているときだけ `videoQuestions` の公開分（where status == 'published'）を読み、video-data.js の mp4 と一緒に並べる
+  - プレーヤーは mp4 と YouTube で共通の部品にしている
+  - YouTube の IFrame API は、YouTube の問題を開いたときだけ読み込む
+  - YouTube のエラー（100 / 101 / 150 など）のときは「この映像は再生できません」と表示し、表示灯と回答は使えるようにする
+- ルールのテストは `tests/rulestest.js`（Firestore エミュレータで `npx firebase emulators:exec --only firestore "node tests/rulestest.js"`）

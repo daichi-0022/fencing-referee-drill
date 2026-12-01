@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>映像問題の作問（管理者）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work：管理者がスマホでも途切れずに映像問題を作る編集ツール
+   IDEA ビデオ判定モニター＋電気審判器の黒い筐体。①動画 → ②範囲と印 → ③正解と解説 → ④確認と公開 の4段
+   PICTURE YouTube プレーヤーとシークバー（切り出し範囲の帯と印）
+   COLOUR 白地／筐体の黒、表示灯の赤・緑・白、印の黄（index.html と同じトークン）
+   TYPE Oswald（時刻）＋ Noto Sans JP
+   LAYOUT 上に固定の帯（手順・保存状態）、その下に1画面1つの作業。PC でも1列で中央 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c0c0c);
+--ink:light-dark(#141414,#efede8);
+--mute:light-dark(#5b5b5b,#a3a19b);
+--line:light-dark(#d9d7d2,#2f2f2f);
+--panel:light-dark(#f4f3f0,#171717);
+--case:light-dark(#151515,#1d1d1d);
+--case-ink:#f3f1ea;
+--case-edge:light-dark(#000,#333);
+--red:light-dark(#d4202a,#ff4b4b);
+--green:light-dark(#11883c,#33c766);
+--lamp-white:#f6f3e8;
+--mark:#f6b400;
+--focus:light-dark(#11883c,#33c766)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.inner{max-width:880px;margin:0 auto}
+.num{font-family:Oswald,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3{line-height:1.2;letter-spacing:-.01em;margin:0}
+.top{background:var(--case);color:var(--case-ink);border-bottom:1px solid var(--case-edge);position:sticky;top:0;z-index:5}
+.top .inner{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:10px}
+.top h1{font-size:20px;color:#fff}
+.who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#cfccc3}
+.who button{background:none;border:1px solid #555;color:#fff;border-radius:8px;min-height:36px;padding:0 10px;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}
+.steps button{background:#232323;border:1px solid #3a3a3a;color:#c9c6bd;border-radius:8px;min-height:44px;padding:4px 6px;font-size:13px;line-height:1.25;text-align:left;display:flex;gap:6px;align-items:center}
+.steps button b{font-family:Oswald,sans-serif;font-size:18px;color:#fff}
+.steps button[aria-current=step]{background:#f3f1ea;color:#111;border-color:#f3f1ea;font-weight:700}
+.steps button[aria-current=step] b{color:#111}
+.steps button .ok{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.savebar{display:flex;align-items:center;gap:8px;width:100%;font-size:13px;color:#cfccc3}
+.savebar i{width:8px;height:8px;border-radius:50%;background:#777;flex:none}
+.savebar.ok i{background:var(--green)}.savebar.ng i{background:var(--red)}.savebar.busy i{background:var(--mark)}
+.savebar .st{margin-left:auto;display:flex;gap:6px;align-items:center}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;border:1px solid var(--line);white-space:nowrap}
+.badge.pub{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}
+.badge.draft{background:var(--panel);color:var(--ink)}
+main{padding-block:18px 96px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:10px}
+.hint{color:var(--mute);font-size:13px}
+.note{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:8px;padding:10px 12px;background:var(--panel);font-size:14px;margin:10px 0}
+.warn{border:1px solid var(--red);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;background:color-mix(in srgb,var(--red) 8%,var(--bg));font-size:14px;margin:10px 0}
+.warn ul{margin:4px 0 0;padding-left:1.2em}
+.btn{min-height:48px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);font-weight:700;font-size:15px}
+.btn.main{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.sm{min-height:40px;font-size:14px;padding:0 12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);display:block;margin:12px 0 6px}
+input[type=text],input[type=url],textarea{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);width:100%}
+textarea{min-height:130px;resize:vertical}
+.uid{font-family:Oswald,monospace;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;overflow-wrap:anywhere}
+/* list */
+.qlist{list-style:none;margin:0;padding:0}
+.qlist li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.qlist .t{flex:1 1 14em;font-weight:500;overflow-wrap:anywhere}
+.qlist .t small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+/* player */
+.monitor{background:var(--case);color:var(--case-ink);border-radius:14px;padding:10px;border:1px solid var(--case-edge);margin-bottom:14px}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+.screen>div,.screen iframe,#yt-host>*,#pv-yt-host>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+.screen .empty{display:grid;place-items:center;color:#9a978f;text-align:center;padding:16px;font-size:15px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.ctrl button{background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:44px;min-width:44px;padding:0 10px;font-size:14px}
+.ctrl button[aria-pressed=true]{background:#f3f1ea;color:#111;border-color:#f3f1ea;font-weight:700}
+.ctrl button:disabled{opacity:.4;cursor:not-allowed}
+.ctrl .grp{display:flex;gap:4px}
+.tdisp{display:flex;align-items:baseline;gap:8px;margin-top:8px;color:#fff;flex-wrap:wrap}
+.tdisp b{font-size:24px;font-weight:600}
+.tdisp span{font-size:12px;color:#aaa69c}
+.seek{position:relative;margin-top:6px;padding-top:20px}
+.seek input{width:100%;margin:0;accent-color:var(--green);height:28px;position:relative;z-index:1}
+.band{position:absolute;top:26px;height:16px;background:color-mix(in srgb,var(--green) 35%,transparent);border-left:3px solid var(--green);border-right:3px solid var(--red);pointer-events:none;border-radius:3px}
+.pin{position:absolute;top:0;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;border:0;background:var(--mark);color:#111;font:700 11px/18px Oswald,sans-serif;padding:0;z-index:2}
+.pin.out{background:#777}
+.rangebar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.rangebar button{background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:44px;padding:0 12px;font-size:14px}
+.rangebar .in{border-color:var(--green)}.rangebar .out{border-color:var(--red)}
+.rangebar .r{font-size:13px;color:#cfccc3}
+.ytmsg{margin:8px 0 0;font-size:13px;color:#ffb4b4}
+/* choices */
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.opt{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:15px;text-align:left;line-height:1.35}
+.seg button[aria-pressed=true],.opt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.opts{display:grid;gap:6px}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt.full{grid-column:1/-1}
+.colh{font-size:13px;color:var(--mute);font-weight:700}
+.cardsw{display:inline-block;width:11px;height:15px;border-radius:2px;margin-right:8px;vertical-align:-2px;border:1px solid var(--line)}
+.lampsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.marklist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.marklist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.marklist li.out{border-color:var(--red)}
+.marklist .tm{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 8px;font-size:15px;white-space:nowrap}
+.marklist input{min-height:40px;padding:4px 8px}
+.marklist .acts{display:flex;gap:4px}
+.marklist .acts button{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:13px;white-space:nowrap}
+.marklist .ow{grid-column:1/-1;font-size:12px;color:var(--red);font-weight:700}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--green);flex:none}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}
+.foot .inner{display:flex;gap:8px;align-items:center}
+.foot .grow{flex:1}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:15px}
+.checks li i{font-style:normal;font-weight:700;width:1.4em;flex:none}
+.checks li.ok i{color:var(--green)}.checks li.ng i{color:var(--red)}
+/* preview */
+.pv{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto}
+.pvh{position:sticky;top:0;z-index:2;background:var(--case);color:var(--case-ink);display:flex;align-items:center;gap:10px;padding-block:10px}
+.pvh h2{font-size:18px;color:#fff;flex:1}
+.pvh button{background:none;border:1px solid #555;color:#fff;border-radius:8px;min-height:40px;padding:0 12px}
+.board{margin-top:10px;background:#050505;border:1px solid #333;border-radius:10px;padding:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}
+.board.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lamp{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lamp i{display:block;width:100%;max-width:120px;height:20px;border-radius:5px;background:#262626;border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.lamp.on i{background:var(--c);border-color:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 28%,transparent)}
+.lamp span{font-size:12px;color:#9a978f;text-align:center}
+.lamp.on span{color:#f3f1ea;font-weight:700}
+.wait{grid-column:1/-1;text-align:center;color:#9a978f;font-size:14px;margin:0}
+.playover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:17px;font-weight:700;z-index:2}
+.playover span{background:rgba(0,0,0,.72);border:1px solid #555;border-radius:999px;padding:12px 22px}
+.pstep{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.pstep.locked{opacity:.45}
+.pstep h3{font-size:17px;margin-bottom:10px;display:flex}
+.pstep h3 .w{margin-left:auto;font-size:13px;font-weight:400;color:var(--mute)}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg));color:var(--ink)}
+.opt.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg));color:var(--ink)}
+.res{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.res .h{background:var(--case);color:#fff;padding:12px 16px;font-size:40px;line-height:1}
+.res .h small{font-size:15px;color:#aaa69c}
+.res ul{list-style:none;margin:0;padding:0}
+.res li{display:grid;grid-template-columns:6em minmax(0,1fr) auto;gap:4px 12px;padding:10px 16px;border-top:1px solid var(--line)}
+.res li small{display:block;color:var(--mute);font-size:13px}
+.res .o{color:var(--green);font-weight:700}.res .x{color:var(--red);font-weight:700}
+.res p{margin:0;padding:12px 16px;border-top:1px solid var(--line)}
+.pmarks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.pmarks button{display:flex;align-items:center;gap:8px;background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px}
+.pmarks b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mark);color:#111;font:700 12px Oswald,sans-serif}
+@media(max-width:560px){.steps button{font-size:11px;padding:4px}.steps button b{font-size:16px}.lampsel{grid-template-columns:minmax(0,1fr)}.marklist li{grid-template-columns:auto minmax(0,1fr)}.marklist .acts{grid-column:1/-1;justify-content:flex-end}.res li{grid-template-columns:minmax(0,1fr) auto}.res li .v{grid-column:1/-1;grid-row:2}.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<header class="top wrap">
+  <div class="inner">
+    <h1>映像問題の作問</h1>
+    <div class="who" id="who" hidden><span id="who-name"></span><button type="button" id="b-logout">ログアウト</button></div>
+    <nav class="steps" id="steps" hidden aria-label="手順">
+      <button type="button" data-step="1"><b>1</b>動画と種目<span class="ok" hidden></span></button>
+      <button type="button" data-step="2"><b>2</b>範囲と印<span class="ok" hidden></span></button>
+      <button type="button" data-step="3"><b>3</b>正解と解説<span class="ok" hidden></span></button>
+      <button type="button" data-step="4"><b>4</b>確認と公開<span class="ok" hidden></span></button>
+    </nav>
+    <div class="savebar" id="savebar" hidden><i></i><span id="save-t">未保存</span><span class="st"><span class="badge" id="status-badge"></span><button type="button" id="b-list" class="btn sm" style="min-height:32px;background:none;color:#fff;border-color:#555">一覧へ</button></span></div>
+  </div>
+</header>
+
+<main class="wrap"><div class="inner">
+  <!-- 読み込み中・エラー -->
+  <section class="card" id="v-loading"><p style="margin:0">読み込んでいます…</p></section>
+  <section class="card" id="v-error" hidden><h2>使えません</h2><p id="err-t" style="margin:0"></p></section>
+
+  <!-- ログイン -->
+  <section class="card" id="v-login" hidden>
+    <h2>Google でログイン</h2>
+    <p style="margin:0 0 12px">映像問題を作るには、管理者の Google アカウントでログインしてください。</p>
+    <button class="btn main" type="button" id="b-login">Google でログイン</button>
+    <p class="hint" id="login-msg" aria-live="polite"></p>
+  </section>
+
+  <!-- 管理者ではない -->
+  <section class="card" id="v-notadmin" hidden>
+    <h2>まだ管理者ではありません</h2>
+    <p style="margin:0 0 10px">あなたの uid：</p>
+    <div class="row"><span class="uid" id="my-uid"></span><button class="btn sm" type="button" id="b-copyuid">コピー</button><span class="hint" id="copy-msg" aria-live="polite"></span></div>
+    <p class="note">この uid をオーナーに伝えてください。オーナーが Firebase コンソールで <b>admins/&lt;uid&gt;</b> のドキュメントを作ると使えるようになります（作られたら、このページを再読み込みしてください）。</p>
+  </section>
+
+  <!-- 一覧 -->
+  <section id="v-list" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:24px">自分の映像問題</h2><button class="btn main" type="button" id="b-new">新しい問題</button></div>
+    <p class="hint" id="list-msg" aria-live="polite"></p>
+    <ul class="qlist" id="qlist"></ul>
+  </section>
+
+  <!-- 編集 -->
+  <section id="v-edit" hidden>
+    <section class="monitor" id="monitor">
+      <div class="screen"><div id="yt-host"></div><div class="empty" id="yt-empty">ステップ1で YouTube の URL を貼ると、ここに表示されます</div></div>
+      <p class="ytmsg" id="yt-msg" hidden></p>
+      <div id="player-ctrl" hidden>
+        <div class="ctrl">
+          <button type="button" id="b-play">再生</button>
+          <div class="grp" role="group" aria-label="再生速度">
+            <button type="button" data-rate="1" aria-pressed="true">1倍</button>
+            <button type="button" data-rate="0.5" aria-pressed="false">0.5倍</button>
+            <button type="button" data-rate="0.25" aria-pressed="false">0.25倍</button>
+          </div>
+          <div class="grp" role="group" aria-label="コマ送り">
+            <button type="button" id="b-prev">1コマ戻す</button>
+            <button type="button" id="b-next">1コマ進む</button>
+          </div>
+        </div>
+        <div class="tdisp"><b class="num" id="t-sec">0.000</b><span>秒</span><span>コマ送りは 1/30 秒ずつの目安です（YouTube では1コマ単位の精度にはなりません）</span></div>
+        <div class="seek" id="seek"><div class="band" id="band" hidden></div><input type="range" id="seekbar" min="0" max="1" step="0.01" value="0" aria-label="再生位置"></div>
+        <div class="rangebar" id="rangebar" hidden>
+          <button type="button" class="in" id="b-in">ここをアレ（開始）</button>
+          <button type="button" class="out" id="b-out">ここをアルト（終了）</button>
+          <button type="button" id="b-range">範囲だけ再生</button>
+          <span class="r num" id="range-t"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ① 動画と種目 -->
+    <section class="card step" data-panel="1">
+      <h2>① 動画と種目</h2>
+      <label class="lbl" for="yt-url" style="margin-top:0">YouTube の URL（限定公開でアップロードしたもの）</label>
+      <input type="url" id="yt-url" inputmode="url" placeholder="https://youtu.be/xxxxxxxxxxx" autocomplete="off">
+      <p class="hint" id="url-msg" aria-live="polite">youtu.be／watch?v=／shorts/ の形式に対応しています。</p>
+      <span class="lbl">種目</span>
+      <div class="seg" id="weapon"></div>
+    </section>
+
+    <!-- ② 範囲と印 -->
+    <section class="card step" data-panel="2" hidden>
+      <h2>② 範囲と印</h2>
+      <p class="hint" style="margin:0 0 8px">上のプレーヤーで、判定に使う場面の始まりを「アレ」、終わりを「アルト」にします。続けて、フレーズの区切りに印を付けます（任意・20個まで）。</p>
+      <div class="row">
+        <select id="preset" aria-label="ラベルのプリセット" style="flex:1 1 12em;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"></select>
+        <input type="text" id="free" placeholder="自由入力（優先）" maxlength="40" style="flex:1 1 10em" aria-label="ラベルを自由入力">
+        <button class="btn sm main" type="button" id="b-mark">今の時刻に印を追加</button>
+      </div>
+      <p class="hint" id="mark-msg" aria-live="polite"></p>
+      <ol class="marklist" id="marks"></ol>
+    </section>
+
+    <!-- ③ 正解と解説 -->
+    <section class="card step" data-panel="3" hidden>
+      <h2>③ 正解と解説</h2>
+      <div class="lampsel">
+        <div><span class="lbl" style="margin-top:0">左の表示灯</span><div class="seg" id="lamp-left"></div></div>
+        <div><span class="lbl" style="margin-top:0">右の表示灯</span><div class="seg" id="lamp-right"></div></div>
+      </div>
+      <span class="lbl">得点</span><div class="seg" id="point"></div>
+      <span class="lbl">フレーズ（主審の宣告）</span><div class="opts two" id="phrase"></div>
+      <span class="lbl">違反</span><div class="opts two" id="cardsel"></div>
+      <label class="lbl" for="title">タイトル</label><input type="text" id="title" maxlength="60" placeholder="例：全日本 フルーレ 準決勝">
+      <label class="lbl" for="explanation">解説（必須）</label><textarea id="explanation" maxlength="1000"></textarea>
+      <label class="lbl" for="rule">規則番号（任意）</label><input type="text" id="rule" maxlength="60" placeholder="例：t.84">
+    </section>
+
+    <!-- ④ 確認と公開 -->
+    <section class="card step" data-panel="4" hidden>
+      <h2>④ 確認と公開</h2>
+      <label class="chk"><input type="checkbox" id="consent"><span>映像に映る選手（未成年は保護者）や大会主催者から、教材として使う了解を得ています。</span></label>
+      <ul class="checks" id="checks" style="margin-top:12px"></ul>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" type="button" id="b-preview">学習者として試す</button>
+        <button class="btn main" type="button" id="b-publish">公開する</button>
+        <button class="btn" type="button" id="b-unpublish" hidden>非公開に戻す</button>
+      </div>
+      <p class="hint" id="pub-msg" aria-live="polite"></p>
+      <div class="row" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+        <button class="btn danger" type="button" id="b-delete">この問題を削除</button>
+        <span id="del-confirm" hidden class="row"><span>本当に削除しますか？元に戻せません。</span><button class="btn danger sm" type="button" id="b-del-yes">削除する</button><button class="btn sm" type="button" id="b-del-no">やめる</button></span>
+      </div>
+    </section>
+  </section>
+</div></main>
+
+<footer class="foot wrap" id="foot" hidden>
+  <div class="inner">
+    <button class="btn" type="button" id="b-back">戻る</button>
+    <span class="grow"></span>
+    <button class="btn sm" type="button" id="b-save">下書き保存</button>
+    <button class="btn main" type="button" id="b-fwd">次へ</button>
+  </div>
+</footer>
+
+<!-- 学習者として試す -->
+<div class="pv" id="pv" hidden role="dialog" aria-modal="true" aria-labelledby="pv-h">
+  <div class="pvh wrap"><h2 id="pv-h">学習者として試す</h2><button type="button" id="pv-close">編集に戻る</button></div>
+  <div class="wrap"><div class="inner" style="padding-block:14px 40px">
+    <section class="monitor">
+      <div class="screen"><div id="pv-yt-host"></div><button class="playover" type="button" id="pv-play"><span>再生する（範囲だけ・1回）</span></button></div>
+      <div class="ctrl" id="pv-ctrl" hidden><button type="button" id="pv-again">範囲を0.25倍で再生</button><button type="button" id="pv-prev">1コマ戻す</button><button type="button" id="pv-next">1コマ進む</button></div>
+      <ol class="pmarks" id="pv-marks" hidden></ol>
+      <div class="board" id="pv-board"></div>
+    </section>
+    <section class="pstep" id="pv-s1"><h3>1 得点<span class="w">50点</span></h3><div class="opts" id="pv-point"></div></section>
+    <section class="pstep" id="pv-s2"><h3>2 フレーズ<span class="w">30点</span></h3><div class="opts two" id="pv-phrase"></div></section>
+    <section class="pstep" id="pv-s3"><h3>3 違反<span class="w">20点</span></h3><div class="opts two" id="pv-card"></div></section>
+    <div class="row" style="margin-top:12px"><button class="btn main" type="button" id="pv-grade" disabled>答え合わせ</button><span class="hint" id="pv-hint"></span></div>
+    <section class="res" id="pv-res" hidden><div class="h num" id="pv-score"></div><ul id="pv-rows"></ul><p id="pv-exp"></p></section>
+  </div></div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r3 = x => Math.round(x * 1000) / 1000;
+const fmt = t => (t == null ? '–' : t.toFixed(3));
+const FB = n => `https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}.js`;
+const withTimeout = (p, ms = 15000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+
+/* ---------- 候補（index.html・作問ツールと同じ。TERMS.md の表記） ---------- */
+const WEAPONS = [['foil', 'フルーレ'], ['epee', 'エペ'], ['sabre', 'サーブル']];
+const lampsFor = w => (w === 'foil' ? { left: [['red', '赤'], ['white', '白'], [null, 'なし']], right: [['green', '緑'], ['white', '白'], [null, 'なし']] } : { left: [['red', '赤'], [null, 'なし']], right: [['green', '緑'], [null, 'なし']] });
+const POINTS = [['left', '左に1点'], ['right', '右に1点'], ['both', '両者に1点（クー・ドゥブル）'], ['none', '得点なし（パドトゥシュ）']];
+const pointsFor = w => POINTS.filter(p => p[0] !== 'both' || w === 'epee');
+const SIDED = [['atk', 'アタック'], ['pr', 'パラード・リポスト'], ['ca', 'コントル・アタック'], ['rem', 'ルミーズ'], ['pal', 'ポワント・アン・リーニュ']];
+function phrasesFor(w){
+  if (w === 'epee') return [['first-l', '先に到達、左'], ['first-r', '先に到達、右'], ['double', 'クー・ドゥブル'], ['none', '得点なし']];
+  const out = []; SIDED.forEach(([id, t]) => out.push([id + '-l', `${t}、左`], [id + '-r', `${t}、右`]));
+  out.push(['simul', 'シミュルタネ（同時攻撃）']); if (w === 'foil') out.push(['nv', 'ノンヴァラブル（無効面で中断）']);
+  return out;
+}
+const CARDS = { yellow: ['イエロー', '#f2c200'], red: ['レッド', '#d4202a'], black: ['ブラック', '#111'] };
+const cardLabel = k => { if (!k) return '–'; if (k === 'none') return 'なし'; const [c, to] = k.split('-'); return `${CARDS[c][0]}（${to === 'left' ? '左' : '右'}）`; };
+const labelOf = (list, id) => (list.find(x => x[0] === id) || [, '–'])[1];
+const PRESET = ['準備動作', '攻撃開始', 'パラード', 'リポスト', 'コントル・アタック', 'ポワント・アン・リーニュ', 'ルミーズ', 'トゥシュ'];
+
+/* YouTube の URL から動画 ID を取り出す（youtu.be／watch?v=／shorts/／embed/） */
+function ytId(u){
+  u = String(u || '').trim(); const ok = x => (/^[A-Za-z0-9_-]{11}$/.test(x || '') ? x : null);
+  if (ok(u)) return u;
+  try {
+    const x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u), h = x.hostname.replace(/^(www|m|music)\./, '');
+    if (h === 'youtu.be') return ok(x.pathname.split('/')[1]);
+    if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+      if (x.searchParams.get('v')) return ok(x.searchParams.get('v'));
+      const m = x.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/); if (m) return ok(m[1]);
+    }
+  } catch (e) {}
+  return null;
+}
+/* 印は Firestore では「秒<TAB>ラベル<改行>」の文字列（firestore.rules の正規表現で検証） */
+const encodeMarks = ms => [...ms].sort((a, b) => a.t - b.t).map(m => `${+r3(m.t).toFixed(3)}\t${String(m.label).replace(/[\t\n\r]/g, ' ').trim()}\n`).join('');
+const decodeMarks = s => String(s || '').split('\n').filter(Boolean).map(l => { const i = l.indexOf('\t'); return { t: +l.slice(0, i), label: l.slice(i + 1) }; }).filter(m => Number.isFinite(m.t));
+
+/* ---------- YouTube IFrame API ---------- */
+let ytP = null;
+function loadYT(){
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (ytP) return ytP;
+  ytP = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (typeof prev === 'function') prev(); res(window.YT); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytP = null; rej(new Error('iframe_api')); };
+    document.head.appendChild(s);
+    setTimeout(() => rej(new Error('timeout')), 15000);
+  });
+  return ytP;
+}
+const YT_ERR = { 2: 'URL の動画 ID が正しくありません。', 5: 'この動画はブラウザで再生できません。', 100: '動画が見つかりません（削除されたか、非公開です）。', 101: 'この動画は埋め込みが許可されていません。YouTube Studio で「埋め込みを許可」をオンにしてください。', 150: 'この動画は埋め込みが許可されていません。YouTube Studio で「埋め込みを許可」をオンにしてください。' };
+/* プレーヤーの共通部品：play/pause/seek/time/rate、範囲で止める */
+function makeYT(el, id, h){
+  const P = { ready: false, stopAt: null, p: null, onTime: h.onTime || (() => {}), onStop: h.onStop || (() => {}) };
+  let timer = null;
+  const poll = () => { if (!P.ready) return; const t = P.time(); if (P.stopAt != null && t >= P.stopAt - 0.02) { const s = P.stopAt; P.stopAt = null; P.p.pauseVideo(); P.p.seekTo(s, true); P.onStop(); } P.onTime(t); };
+  return loadYT().then(YT => new Promise(res => {
+    P.p = new YT.Player(el, { videoId: id, width: '100%', height: '100%', playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, disablekb: 1, fs: 0 },
+      events: { onReady: () => { P.ready = true; timer = setInterval(poll, 50); res(P); }, onError: e => { h.onError && h.onError(e.data); res(P); } } });
+    P.play = () => P.p.playVideo(); P.pause = () => P.p.pauseVideo();
+    P.seek = t => { P.stopAt = null; P.p.pauseVideo(); P.p.seekTo(Math.max(0, t), true); setTimeout(poll, 60); };
+    P.time = () => +(P.p.getCurrentTime ? P.p.getCurrentTime() : 0) || 0;
+    P.dur = () => +(P.p.getDuration ? P.p.getDuration() : 0) || 0;
+    P.rate = r => P.p.setPlaybackRate(r);
+    P.playing = () => P.p.getPlayerState && P.p.getPlayerState() === 1;
+    P.range = (a, b, r) => { P.p.setPlaybackRate(r || 1); P.p.seekTo(a, true); P.stopAt = b; P.p.playVideo(); };
+    P.destroy = () => { clearInterval(timer); try { P.p.destroy(); } catch (e) {} };
+  }));
+}
+
+/* ---------- 画面の切り替え ---------- */
+const VIEWS = ['loading', 'error', 'login', 'notadmin', 'list', 'edit'];
+function view(v){
+  VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
+  const edit = v === 'edit';
+  $('steps').hidden = !edit; $('savebar').hidden = !edit; $('foot').hidden = !edit;
+  window.scrollTo(0, 0);
+}
+function fail(msg){ $('err-t').textContent = msg; view('error'); }
+
+/* ---------- Firebase ---------- */
+let F = null; // { au, fs, auth, db }
+let me = null;
+async function boot(){
+  const cfg = window.FIREBASE_CONFIG;
+  if (!cfg || !cfg.projectId) return fail('Firebase の設定（firebase-config.js）がありません。');
+  try {
+    const [app, au, fs] = await withTimeout(Promise.all([import(FB('app')), import(FB('auth')), import(FB('firestore'))]));
+    /* 本体アプリ（匿名ログイン）とログイン状態を分けるため、別名のアプリにする */
+    const fapp = app.initializeApp(cfg, 'admin');
+    F = { au, fs, auth: au.getAuth(fapp), db: fs.getFirestore(fapp) };
+  } catch (e) { return fail('Firebase を読み込めませんでした。通信環境を確かめて、再読み込みしてください。'); }
+  try { await F.au.getRedirectResult(F.auth); } catch (e) { $('login-msg').textContent = 'ログインできませんでした（' + (e.code || '') + '）。'; }
+  F.au.onAuthStateChanged(F.auth, u => { me = u; afterAuth(); });
+}
+$('b-login').addEventListener('click', async () => {
+  const provider = new F.au.GoogleAuthProvider();
+  $('login-msg').textContent = 'ログインしています…';
+  try { await F.au.signInWithPopup(F.auth, provider); }
+  catch (e) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e && e.code) || !(e && e.code)) {
+      $('login-msg').textContent = '別の画面でログインします…';
+      try { await F.au.signInWithRedirect(F.auth, provider); } catch (e2) { $('login-msg').textContent = 'ログインできませんでした（' + (e2.code || '') + '）。'; }
+    } else $('login-msg').textContent = 'ログインできませんでした（' + (e.code || '') + '）。';
+  }
+});
+$('b-logout').addEventListener('click', () => { flush().finally(() => F.au.signOut(F.auth)); });
+let isAdmin = false;
+async function afterAuth(){
+  $('who').hidden = !me || me.isAnonymous;
+  if (!me || me.isAnonymous) { view('login'); return; }
+  $('who-name').textContent = me.displayName || me.email || '';
+  try { isAdmin = (await withTimeout(F.fs.getDoc(F.fs.doc(F.db, 'admins', me.uid)))).exists(); } catch (e) { isAdmin = false; }
+  if (!isAdmin) { $('my-uid').textContent = me.uid; view('notadmin'); return; }
+  showList();
+}
+$('b-copyuid').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(me.uid); $('copy-msg').textContent = 'コピーしました'; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('my-uid')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copy-msg').textContent = '選択しました。コピーしてください'; }
+});
+
+/* ---------- 一覧 ---------- */
+async function showList(){
+  await flush(); destroyPlayer();
+  view('list'); $('list-msg').textContent = '読み込んでいます…'; $('qlist').innerHTML = '';
+  try {
+    const snap = await withTimeout(F.fs.getDocs(F.fs.query(F.fs.collection(F.db, 'videoQuestions'), F.fs.where('createdBy', '==', me.uid))));
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    $('list-msg').textContent = rows.length ? `${rows.length}問` : 'まだ問題はありません。「新しい問題」から作ってください。';
+    $('qlist').innerHTML = rows.map(q => `<li><span class="t">${esc(q.title || '（タイトルなし）')}<small>${esc((q.updatedAt || '').slice(0, 16).replace('T', ' '))} 更新・${esc(labelOf(WEAPONS, q.weapon))}</small></span><span class="badge ${q.status === 'published' ? 'pub' : 'draft'}">${q.status === 'published' ? '公開中' : '下書き'}</span><button class="btn sm" type="button" data-open="${esc(q.id)}">開く</button></li>`).join('');
+    LIST = rows;
+  } catch (e) { $('list-msg').textContent = '一覧を読み込めませんでした（' + (e.code || '') + '）。再読み込みしてください。'; }
+}
+let LIST = [];
+$('qlist').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openQ(LIST.find(q => q.id === b.dataset.open)); });
+$('b-new').addEventListener('click', () => {
+  const now = new Date().toISOString();
+  openQ({ id: 'vq-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), youtubeId: '', in: null, out: null, fps: 30, weapon: 'foil', lamps: { left: null, right: null },
+    answer: { point: null, phrase: null, card: null }, marks: '', title: '', explanation: '', rule: '', consent: false, status: 'draft', createdBy: me.uid, createdAt: now, updatedAt: now, _new: true });
+});
+$('b-list').addEventListener('click', showList);
+
+/* ---------- 編集 ---------- */
+let Q = null, step = 1, dirty = false, saving = null, lastSaved = null;
+function openQ(src){
+  Q = { ...src, lamps: { ...src.lamps }, answer: { ...src.answer }, marks: decodeMarks(src.marks) };
+  dirty = !!src._new; delete Q._new; lastSaved = src._new ? null : src.updatedAt;
+  $('yt-url').value = Q.youtubeId ? `https://youtu.be/${Q.youtubeId}` : '';
+  ['title', 'explanation', 'rule'].forEach(k => { $(k).value = Q[k] || ''; });
+  $('consent').checked = !!Q.consent;
+  $('del-confirm').hidden = true; $('pub-msg').textContent = ''; $('url-msg').textContent = 'youtu.be／watch?v=／shorts/ の形式に対応しています。';
+  view('edit'); renderAll(); go(Q.youtubeId ? 2 : 1);
+  setupPlayer();
+  if (dirty) saveNow();
+}
+function go(n){
+  step = Math.min(4, Math.max(1, n));
+  document.querySelectorAll('.step').forEach(p => { p.hidden = +p.dataset.panel !== step; });
+  document.querySelectorAll('#steps [data-step]').forEach(b => { if (+b.dataset.step === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+  $('monitor').hidden = step > 2; $('rangebar').hidden = step !== 2;
+  $('b-back').disabled = step === 1; $('b-fwd').hidden = step === 4;
+  if (step === 4) renderChecks();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#steps [data-step]').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
+$('b-back').addEventListener('click', () => go(step - 1));
+$('b-fwd').addEventListener('click', () => go(step + 1));
+function touch(){ dirty = true; Q.updatedAt = new Date().toISOString(); renderSave(); renderStepDone(); }
+
+/* 種目・表示灯・正解 */
+function seg(el, items, cur, attr){ el.innerHTML = items.map(([v, t]) => `<button type="button" data-${attr}="${v === null ? '' : esc(v)}" aria-pressed="${String(v === cur)}">${esc(t)}</button>`).join(''); }
+function renderAnswer(){
+  const w = Q.weapon, L = lampsFor(w);
+  seg($('weapon'), WEAPONS, w, 'weapon');
+  seg($('lamp-left'), L.left, Q.lamps.left, 'lamp-left'); seg($('lamp-right'), L.right, Q.lamps.right, 'lamp-right');
+  seg($('point'), pointsFor(w), Q.answer.point, 'point');
+  $('phrase').innerHTML = phrasesFor(w).map(([id, t]) => `<button class="opt${/-[lr]$/.test(id) ? '' : ' full'}" type="button" data-phrase="${id}" aria-pressed="${String(id === Q.answer.phrase)}">${esc(t)}</button>`).join('');
+  const sw = c => `<span class="cardsw" style="background:${CARDS[c][1]}"></span>`;
+  $('cardsel').innerHTML = `<button class="opt full" type="button" data-card="none" aria-pressed="${String(Q.answer.card === 'none')}">なし</button><span class="colh">左に</span><span class="colh">右に</span>`
+    + Object.keys(CARDS).map(c => ['left', 'right'].map(s => `<button class="opt" type="button" data-card="${c}-${s}" aria-pressed="${String(Q.answer.card === c + '-' + s)}">${sw(c)}${CARDS[c][0]}</button>`).join('')).join('');
+}
+$('v-edit').addEventListener('click', e => {
+  const b = e.target.closest('button[data-weapon],button[data-lamp-left],button[data-lamp-right],button[data-point],button[data-phrase],button[data-card]'); if (!b) return;
+  const d = b.dataset;
+  if ('weapon' in d) {
+    Q.weapon = d.weapon; const L = lampsFor(Q.weapon);
+    if (!L.left.some(x => x[0] === Q.lamps.left)) Q.lamps.left = null;
+    if (!L.right.some(x => x[0] === Q.lamps.right)) Q.lamps.right = null;
+    if (!pointsFor(Q.weapon).some(x => x[0] === Q.answer.point)) Q.answer.point = null;
+    if (!phrasesFor(Q.weapon).some(x => x[0] === Q.answer.phrase)) Q.answer.phrase = null;
+  }
+  else if ('lampLeft' in d) Q.lamps.left = d.lampLeft || null;
+  else if ('lampRight' in d) Q.lamps.right = d.lampRight || null;
+  else if ('point' in d) Q.answer.point = d.point;
+  else if ('phrase' in d) Q.answer.phrase = d.phrase;
+  else if ('card' in d) Q.answer.card = d.card;
+  renderAnswer(); touch();
+});
+['title', 'explanation', 'rule'].forEach(k => $(k).addEventListener('input', () => { Q[k] = $(k).value; touch(); }));
+$('consent').addEventListener('change', () => { Q.consent = $('consent').checked; touch(); renderChecks(); });
+
+/* 動画 URL */
+$('yt-url').addEventListener('input', () => {
+  const raw = $('yt-url').value.trim(), id = ytId(raw);
+  if (!raw) { $('url-msg').textContent = 'youtu.be／watch?v=／shorts/ の形式に対応しています。'; return; }
+  if (!id) { $('url-msg').textContent = 'YouTube の動画 URL として読み取れません。'; return; }
+  $('url-msg').textContent = `動画 ID：${id}`;
+  if (id !== Q.youtubeId) { Q.youtubeId = id; Q.in = null; Q.out = null; touch(); setupPlayer(); renderRange(); }
+});
+
+/* プレーヤー */
+let PL = null, plFor = null;
+const freshHost = id => { const h = $(id); h.innerHTML = '<div></div>'; return h.firstChild; };
+function destroyPlayer(){ if (PL) PL.destroy(); PL = null; plFor = null; $('yt-host').innerHTML = ''; }
+function setupPlayer(){
+  $('yt-msg').hidden = true;
+  if (!Q.youtubeId) { destroyPlayer(); $('yt-empty').hidden = false; $('player-ctrl').hidden = true; return; }
+  if (plFor === Q.youtubeId && PL) return;
+  destroyPlayer(); plFor = Q.youtubeId; $('yt-empty').hidden = true;
+  makeYT(freshHost('yt-host'), Q.youtubeId, {
+    onTime: t => { $('t-sec').textContent = t.toFixed(3); $('seekbar').value = t; $('b-play').textContent = PL && PL.playing() ? '一時停止' : '再生'; },
+    onError: code => { $('yt-msg').hidden = false; $('yt-msg').textContent = YT_ERR[code] || `この動画は再生できません（エラー ${code}）。`; }
+  }).then(p => { if (plFor !== Q.youtubeId) return p.destroy(); PL = p; $('player-ctrl').hidden = false; $('seekbar').max = p.dur() || Math.max(10, (Q.out || 0) + 1); renderRange(); renderMarks(); },
+    () => { $('yt-msg').hidden = false; $('yt-msg').textContent = 'YouTube のプレーヤーを読み込めませんでした。通信環境を確かめてください。'; });
+}
+const now = () => (PL ? PL.time() : 0);
+$('b-play').addEventListener('click', () => { if (!PL) return; if (PL.playing()) PL.pause(); else { PL.stopAt = null; PL.play(); } });
+document.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', () => { if (!PL) return; PL.rate(+b.dataset.rate); document.querySelectorAll('[data-rate]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+$('b-prev').addEventListener('click', () => PL && PL.seek(now() - 1 / 30));
+$('b-next').addEventListener('click', () => PL && PL.seek(now() + 1 / 30));
+$('seekbar').addEventListener('input', e => PL && PL.seek(+e.target.value));
+
+/* 範囲 */
+function renderRange(){
+  const okR = Q.in != null && Q.out != null, bad = okR && Q.in >= Q.out;
+  $('range-t').textContent = `範囲：${fmt(Q.in)} 〜 ${fmt(Q.out)} 秒` + (bad ? '（アレがアルトより後です）' : okR ? `（${(Q.out - Q.in).toFixed(2)}秒）` : '');
+  const d = PL ? PL.dur() : 0, band = $('band');
+  band.hidden = !(okR && !bad && d);
+  if (!band.hidden) { band.style.left = (Q.in / d * 100) + '%'; band.style.width = ((Q.out - Q.in) / d * 100) + '%'; }
+  $('b-range').disabled = !okR || bad;
+}
+$('b-in').addEventListener('click', () => { Q.in = r3(now()); renderRange(); renderMarks(); touch(); });
+$('b-out').addEventListener('click', () => { Q.out = r3(now()); renderRange(); renderMarks(); touch(); });
+$('b-range').addEventListener('click', () => PL && PL.range(Q.in, Q.out, 1));
+
+/* 印 */
+$('preset').innerHTML = ['左', '右'].map(s => `<optgroup label="${s}">${PRESET.map(p => `<option>${s} ${p}</option>`).join('')}</optgroup>`).join('');
+const inRange = t => Q.in == null || Q.out == null || (t >= Q.in - 1e-6 && t <= Q.out + 1e-6);
+function renderMarks(){
+  Q.marks.sort((a, b) => a.t - b.t);
+  $('marks').innerHTML = Q.marks.map((m, i) => `<li class="${inRange(m.t) ? '' : 'out'}" data-i="${i}"><button type="button" class="tm num" data-act="jump">${i + 1}・${fmt(m.t)}</button><input type="text" value="${esc(m.label)}" maxlength="40" data-act="label" aria-label="印${i + 1}のラベル"><span class="acts"><button type="button" data-act="here">今の時刻にする</button><button type="button" data-act="del">削除</button></span>${inRange(m.t) ? '' : '<span class="ow">アレ〜アルトの外です</span>'}</li>`).join('') || '<li class="hint" style="border:0">まだ印はありません。</li>';
+  const seek = $('seek'), d = PL ? PL.dur() : 0;
+  seek.querySelectorAll('.pin').forEach(x => x.remove());
+  if (d) Q.marks.forEach((m, i) => seek.insertAdjacentHTML('beforeend', `<button type="button" class="pin${inRange(m.t) ? '' : ' out'}" style="left:${(m.t / d * 100).toFixed(2)}%" data-t="${m.t}" aria-label="印${i + 1}へ移動">${i + 1}</button>`));
+}
+$('seek').addEventListener('click', e => { const p = e.target.closest('.pin'); if (p && PL) PL.seek(+p.dataset.t); });
+$('b-mark').addEventListener('click', () => {
+  if (!PL) return;
+  const t = r3(now()), label = ($('free').value.trim() || $('preset').value).replace(/[\t\n\r]/g, ' ').slice(0, 40);
+  if (Q.marks.length >= 20) { $('mark-msg').textContent = '印は20個までです。'; return; }
+  if (!inRange(t)) { $('mark-msg').textContent = `${fmt(t)}秒はアレ〜アルトの外なので、印を追加しませんでした。`; return; }
+  Q.marks.push({ t, label }); $('free').value = ''; $('mark-msg').textContent = `${fmt(t)}秒に「${label}」の印を追加しました。`;
+  renderMarks(); touch();
+});
+$('marks').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const i = +b.closest('li').dataset.i, m = Q.marks[i];
+  if (b.dataset.act === 'jump' && PL) PL.seek(m.t);
+  if (b.dataset.act === 'del') { Q.marks.splice(i, 1); renderMarks(); touch(); }
+  if (b.dataset.act === 'here') { const t = r3(now()); if (!inRange(t)) { $('mark-msg').textContent = '今の時刻はアレ〜アルトの外です。'; return; } m.t = t; renderMarks(); touch(); }
+});
+$('marks').addEventListener('input', e => { const inp = e.target.closest('input[data-act=label]'); if (!inp) return; Q.marks[+inp.closest('li').dataset.i].label = inp.value.replace(/[\t\n\r]/g, ' '); touch(); });
+
+/* ---------- 検証 ---------- */
+function problems(full){
+  const e = [];
+  if (Q.in != null && Q.out != null && !(Q.in < Q.out)) e.push(['2', 'アレ（開始）はアルト（終了）より前にしてください']);
+  if (Q.marks.length > 20) e.push(['2', '印は20個までです']);
+  if (Q.marks.some(m => !String(m.label).trim())) e.push(['2', 'ラベルが空の印があります']);
+  if (!full) return e;
+  if (!Q.youtubeId) e.push(['1', 'YouTube の URL を貼ってください']);
+  if (Q.in == null || Q.out == null) e.push(['2', 'アレ（開始）とアルト（終了）を設定してください']);
+  if (Q.marks.some(m => !inRange(m.t))) e.push(['2', 'アレ〜アルトの外にある印を、中へ動かすか削除してください']);
+  if (!Q.answer.point) e.push(['3', '正解の得点を選んでください']);
+  if (!Q.answer.phrase) e.push(['3', '正解のフレーズを選んでください']);
+  if (!Q.answer.card) e.push(['3', '違反を選んでください（無ければ「なし」）']);
+  if (!String(Q.explanation || '').trim()) e.push(['3', '解説を書いてください']);
+  if (!Q.consent) e.push(['4', '同意のチェックを入れてください']);
+  return e;
+}
+function renderChecks(){
+  const e = problems(true);
+  const items = [['1', '動画'], ['2', 'アレとアルト・印'], ['3', '正解と解説'], ['4', '同意']].map(([s, t]) => { const ps = e.filter(x => x[0] === s); return `<li class="${ps.length ? 'ng' : 'ok'}"><i>${ps.length ? '×' : '○'}</i><span>${t}${ps.length ? '：' + ps.map(x => esc(x[1])).join('／') : ''}</span></li>`; });
+  $('checks').innerHTML = items.join('');
+  const pub = Q.status === 'published';
+  $('b-publish').hidden = pub; $('b-unpublish').hidden = !pub;
+  $('b-publish').disabled = e.length > 0;
+}
+function renderStepDone(){
+  const e = problems(true);
+  document.querySelectorAll('#steps [data-step]').forEach(b => { b.querySelector('.ok').hidden = e.some(x => x[0] === b.dataset.step); });
+}
+
+/* ---------- 保存（数秒ごと・下書き保存・公開） ---------- */
+function toDoc(){
+  return { youtubeId: Q.youtubeId || '', in: Q.in, out: Q.out, fps: Q.fps === 60 ? 60 : 30, weapon: Q.weapon, lamps: { left: Q.lamps.left, right: Q.lamps.right },
+    answer: { point: Q.answer.point || null, phrase: Q.answer.phrase || null, card: Q.answer.card || null }, marks: encodeMarks(Q.marks),
+    title: String(Q.title || '').slice(0, 60), explanation: String(Q.explanation || '').slice(0, 1000), rule: String(Q.rule || '').slice(0, 60),
+    consent: !!Q.consent, status: Q.status, createdBy: Q.createdBy, createdAt: Q.createdAt, updatedAt: Q.updatedAt };
+}
+let saveState = 'idle', saveErr = '';
+function renderSave(){
+  const bar = $('savebar');
+  bar.className = 'savebar ' + (saveState === 'busy' ? 'busy' : saveState === 'ng' ? 'ng' : !dirty && lastSaved ? 'ok' : '');
+  $('save-t').textContent = saveState === 'busy' ? '保存しています…' : saveState === 'ng' ? saveErr : dirty ? '未保存の変更があります' : lastSaved ? `保存しました（${new Date(lastSaved).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}）` : '未保存';
+  const pub = Q && Q.status === 'published';
+  $('status-badge').className = 'badge ' + (pub ? 'pub' : 'draft'); $('status-badge').textContent = pub ? '公開中' : '下書き';
+}
+async function saveNow(){
+  if (!Q) return true;
+  if (saving) { await saving; if (!dirty) return saveState !== 'ng'; }
+  const e = problems(Q.status === 'published');
+  if (e.length) { saveState = 'ng'; saveErr = (Q.status === 'published' ? '公開中のため保存できません：' : '保存できません：') + e[0][1]; renderSave(); return false; }
+  dirty = false; saveState = 'busy'; renderSave();
+  const data = toDoc();
+  saving = withTimeout(F.fs.setDoc(F.fs.doc(F.db, 'videoQuestions', Q.id), data))
+    .then(() => { lastSaved = data.updatedAt; saveState = 'ok'; return true; })
+    .catch(err => { dirty = true; saveState = 'ng'; saveErr = err && err.code === 'permission-denied' ? '保存が拒否されました（管理者の権限を確かめてください）' : '保存できませんでした。通信を確かめてください（自動でやり直します）'; return false; })
+    .finally(() => { saving = null; renderSave(); });
+  return saving;
+}
+const flush = () => (Q && dirty ? saveNow() : Promise.resolve(true));
+setInterval(() => { if (Q && dirty && !saving && !$('v-edit').hidden) saveNow(); }, 3000);
+$('b-save').addEventListener('click', saveNow);
+window.addEventListener('beforeunload', e => { if (Q && dirty) { e.preventDefault(); e.returnValue = ''; } });
+$('b-publish').addEventListener('click', async () => {
+  const e = problems(true); if (e.length) { renderChecks(); return; }
+  Q.status = 'published'; Q.updatedAt = new Date().toISOString(); dirty = true;
+  $('pub-msg').textContent = '公開しています…';
+  if (await saveNow()) $('pub-msg').textContent = '公開しました。本体アプリの「映像問題」に表示されます。';
+  else { Q.status = 'draft'; $('pub-msg').textContent = '公開できませんでした。' + saveErr; }
+  renderChecks(); renderSave();
+});
+$('b-unpublish').addEventListener('click', async () => {
+  Q.status = 'draft'; Q.updatedAt = new Date().toISOString(); dirty = true;
+  if (await saveNow()) $('pub-msg').textContent = '非公開（下書き）に戻しました。'; else { Q.status = 'published'; $('pub-msg').textContent = '戻せませんでした。' + saveErr; }
+  renderChecks(); renderSave();
+});
+$('b-delete').addEventListener('click', () => { $('del-confirm').hidden = false; $('b-delete').hidden = true; });
+$('b-del-no').addEventListener('click', () => { $('del-confirm').hidden = true; $('b-delete').hidden = false; });
+$('b-del-yes').addEventListener('click', async () => {
+  try { if (saving) await saving; await withTimeout(F.fs.deleteDoc(F.fs.doc(F.db, 'videoQuestions', Q.id))); Q = null; dirty = false; showList(); }
+  catch (e) { $('pub-msg').textContent = '削除できませんでした（' + (e.code || '') + '）。'; }
+});
+function renderAll(){ renderAnswer(); renderRange(); renderMarks(); renderSave(); renderStepDone(); }
+
+/* ---------- 学習者として試す（本体アプリと同じ流れ） ---------- */
+let PV = null; const P = { viewed: false, played: false, graded: false, pick: {}, q: null };
+function pvLock(){
+  const k = P.pick, open = [P.viewed, P.viewed && !!k.point, P.viewed && !!k.point && !!k.phrase];
+  ['pv-s1', 'pv-s2', 'pv-s3'].forEach((id, i) => { $(id).classList.toggle('locked', !open[i]); $(id).querySelectorAll('.opt').forEach(b => { b.disabled = !open[i] || P.graded; }); });
+  $('pv-grade').disabled = !(open[2] && k.card) || P.graded;
+  $('pv-hint').textContent = P.graded ? '' : !P.viewed ? '映像を見終わると回答できます。' : '';
+}
+function pvBoard(){
+  const L = P.q.lamps, foil = P.q.weapon === 'foil', s = P.viewed;
+  const lamp = (c, on, t) => `<div class="lamp${s && on ? ' on' : ''}" style="--c:${c}"><i></i><span>${t}</span></div>`;
+  $('pv-board').className = 'board' + (foil ? '' : ' two');
+  $('pv-board').innerHTML = lamp('var(--red)', L.left === 'red', '左 赤（有効）') + (foil ? lamp('var(--lamp-white)', L.left === 'white', '左 白（無効面）') + lamp('var(--lamp-white)', L.right === 'white', '右 白（無効面）') : '') + lamp('var(--green)', L.right === 'green', '右 緑（有効）') + (s ? '' : '<p class="wait">表示灯は映像のあとに表示します</p>');
+}
+$('b-preview').addEventListener('click', () => {
+  const e = problems(true).filter(x => x[0] !== '4'); if (e.length) { renderChecks(); $('pub-msg').textContent = '試す前に、×の項目をそろえてください。'; return; }
+  P.q = { ...toDoc(), marks: [...Q.marks] }; P.viewed = false; P.played = false; P.graded = false; P.pick = {};
+  const o = (g, id, t, full) => `<button class="opt${full ? ' full' : ''}" type="button" data-g="${g}" data-v="${esc(id)}" aria-pressed="false">${t}</button>`;
+  $('pv-point').innerHTML = pointsFor(P.q.weapon).map(([id, t]) => o('point', id, esc(t))).join('');
+  $('pv-phrase').innerHTML = phrasesFor(P.q.weapon).map(([id, t]) => o('phrase', id, esc(t), !/-[lr]$/.test(id))).join('');
+  $('pv-card').innerHTML = o('card', 'none', 'なし', true) + Object.keys(CARDS).map(c => ['left', 'right'].map(s => o('card', `${c}-${s}`, `${CARDS[c][0]}（${s === 'left' ? '左' : '右'}）`)).join('')).join('');
+  $('pv-play').hidden = false; $('pv-ctrl').hidden = true; $('pv-marks').hidden = true; $('pv-res').hidden = true;
+  pvBoard(); pvLock(); PL && PL.pause();
+  $('pv').hidden = false; document.body.style.overflow = 'hidden';
+  makeYT(freshHost('pv-yt-host'), P.q.youtubeId, { onStop: () => { if (!P.viewed) { P.viewed = true; pvBoard(); pvLock(); } }, onError: () => { P.viewed = true; pvBoard(); pvLock(); } }).then(p => { PV = p; });
+});
+function pvClose(){ if (PV) PV.destroy(); PV = null; $('pv-yt-host').innerHTML = ''; $('pv').hidden = true; document.body.style.overflow = ''; }
+$('pv-close').addEventListener('click', pvClose);
+$('pv-play').addEventListener('click', () => { if (!PV || P.played) return; P.played = true; $('pv-play').hidden = true; PV.range(P.q.in, P.q.out, 1); });
+$('pv-again').addEventListener('click', () => PV && PV.range(P.q.in, P.q.out, 0.25));
+$('pv-prev').addEventListener('click', () => PV && PV.seek(PV.time() - 1 / 30));
+$('pv-next').addEventListener('click', () => PV && PV.seek(PV.time() + 1 / 30));
+$('pv-marks').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b && PV) { PV.rate(0.25); PV.seek(+b.dataset.t); } });
+$('pv').addEventListener('click', e => {
+  const b = e.target.closest('.opt[data-g]'); if (!b || b.disabled) return;
+  P.pick[b.dataset.g] = b.dataset.v;
+  document.querySelectorAll(`#pv .opt[data-g="${b.dataset.g}"]`).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  pvLock();
+});
+$('pv-grade').addEventListener('click', () => {
+  P.graded = true;
+  const A = P.q.answer, ok = { point: P.pick.point === A.point, phrase: P.pick.phrase === A.phrase, card: P.pick.card === A.card };
+  const pts = (ok.point ? 50 : 0) + (ok.phrase ? 30 : 0) + (ok.card ? 20 : 0);
+  document.querySelectorAll('#pv .opt').forEach(b => { const right = A[b.dataset.g]; if (b.dataset.v === right) b.classList.add('ok'); else if (b.getAttribute('aria-pressed') === 'true') b.classList.add('ng'); });
+  const pt = pointsFor(P.q.weapon), ph = phrasesFor(P.q.weapon);
+  const row = (k, mine, right, good, w) => `<li><span>${k}</span><span class="v">あなた：${esc(mine)}${good ? '' : `<small>正解：${esc(right)}</small>`}</span><span class="${good ? 'o' : 'x'}">${good ? '○ ' + w : '× 0'}</span></li>`;
+  $('pv-score').innerHTML = `${pts}<small> / 100点</small>`;
+  $('pv-rows').innerHTML = row('得点', labelOf(pt, P.pick.point), labelOf(pt, A.point), ok.point, 50) + row('フレーズ', labelOf(ph, P.pick.phrase), labelOf(ph, A.phrase), ok.phrase, 30) + row('違反', cardLabel(P.pick.card), cardLabel(A.card), ok.card, 20);
+  $('pv-exp').innerHTML = esc(P.q.explanation) + (P.q.rule ? `<br><small class="hint">規則 ${esc(P.q.rule)}</small>` : '');
+  $('pv-marks').innerHTML = P.q.marks.map((m, i) => `<li><button type="button" data-t="${m.t}"><b>${i + 1}</b>${esc(m.label)}</button></li>`).join('');
+  $('pv-marks').hidden = !P.q.marks.length; $('pv-ctrl').hidden = false; $('pv-res').hidden = false;
+  pvLock();
+});
+
+boot();
+}
+</script>
