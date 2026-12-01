@@ -265,6 +265,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 @media(max-width:860px){.board .inner,.home,.mp{grid-template-columns:minmax(0,1fr)}.pen{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px}.stack td:nth-child(odd){padding-right:12px}.hist td.r{text-align:right}}
 @media(max-width:560px){.choices{grid-template-columns:minmax(0,1fr)}nav{margin-left:0;width:100%;gap:2px}nav button{flex:1 1 auto;padding:0 4px;font-size:14px}.ranked{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.rhead,.rrow{grid-template-columns:2.4em minmax(0,1fr) 3.6em 3.4em;padding:0 6px;gap:6px}.rhead .t,.rrow .t{display:none}.mini b{font-size:20px}.meter{padding:10px}.machine{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.machine .mid{grid-column:1/-1;grid-row:2}.keys{display:none}}
+@media(max-width:560px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){nav button{font-size:13px;padding:0 3px}}
 @media(prefers-reduced-motion:no-preference){.lampon{animation:flash .5s ease-out}}
 @keyframes flash{from{opacity:.2}to{opacity:1}}
@@ -278,6 +279,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     </button>
     <nav aria-label="画面">
       <button type="button" data-nav="home" aria-current="page">ドリル</button>
+      <button type="button" data-nav="video">映像問題</button>
       <button type="button" data-nav="ranking">ランキング</button>
       <button type="button" data-nav="mypage">マイページ</button>
       <button type="button" data-nav="glossary">用語集</button>
@@ -462,17 +464,18 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 </section>
 
 <script src="data.js"></script>
+<script src="video-data.js"></script>
 <script>
 {
 const D = window.REF_DATA;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = x => { const n = +x; return Number.isFinite(n) ? n : 0; };
-const VIEWS = ['error','home','drill','result','ranking','mypage','glossary','cards'];
+const VIEWS = ['error','home','drill','result','video','vq','ranking','mypage','glossary','cards'];
 const state = { view: 'home', run: null };
 function show(v){
   VIEWS.forEach(n => { $('v-'+n).hidden = n !== v; });
-  const nav = v === 'drill' || v === 'result' ? 'home' : v;
+  const nav = v === 'drill' || v === 'result' ? 'home' : v === 'vq' ? 'video' : v;
   document.querySelectorAll('[data-nav]').forEach(b => { if (b.dataset.nav === nav) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   state.view = v;
   window.scrollTo(0, 0);
@@ -503,7 +506,10 @@ let store = { stats: {}, filters: null, player: null, history: [], migrated: {} 
 try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === 'object') store = Object.assign(store, p); } } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 /* old shape {c,w,last} -> {n,c,last} */
-const normPQ = o => { const r = {}; for (const [k, v] of Object.entries(o || {})) { if (!v || typeof v !== 'object') continue; const n = 'n' in v ? num(v.n) : num(v.c) + num(v.w); r[k] = { n, c: Math.min(num(v.c), n), last: v.last === true ? true : v.last === false ? false : null }; } return r; };
+/* 映像問題の記録は perQuestion のキー "v:<id>" に {n: 回数, c: 満点の回数, last: 最後の点数, b: 最高点} で入れる */
+const normPQ = o => { const r = {}; for (const [k, v] of Object.entries(o || {})) { if (!v || typeof v !== 'object') continue; const n = 'n' in v ? num(v.n) : num(v.c) + num(v.w);
+  if (k.startsWith('v:')) { const pt = x => Math.min(100, Math.max(0, num(x))); r[k] = { n, c: Math.min(num(v.c), n), last: v.last == null ? null : pt(v.last), b: pt(v.b ?? v.last) }; continue; }
+  r[k] = { n, c: Math.min(num(v.c), n), last: v.last === true ? true : v.last === false ? false : null }; } return r; };
 
 /* in-memory state; source is localStorage or db */
 let PQ = normPQ(store.stats);          // perQuestion
@@ -680,7 +686,7 @@ async function boot(){
   /* one-time migration of this device's records */
   if (!(store.migrated && store.migrated[uid]) && hasLocal()) {
     const lPQ = normPQ(store.stats), lH = (store.history || []).slice(0, 20);
-    for (const [k, v] of Object.entries(lPQ)) { const r = PQ[k]; PQ[k] = r ? { n: r.n + v.n, c: r.c + v.c, last: r.last ?? v.last } : v; }
+    for (const [k, v] of Object.entries(lPQ)) { const r = PQ[k]; PQ[k] = r ? { n: r.n + v.n, c: r.c + v.c, last: r.last ?? v.last, ...(k.startsWith('v:') ? { b: Math.max(r.b || 0, v.b || 0) } : {}) } : v; }
     P = mergePlayer(remoteP, store.player || {});
     if (!store.player && !remoteP) { /* rebuild totals from local per-question stats */
       P.totalAnswered = Object.values(lPQ).reduce((s, v) => s + v.n, 0); P.totalCorrect = Object.values(lPQ).reduce((s, v) => s + v.c, 0);
@@ -1227,9 +1233,10 @@ function renderCards(){
 }
 
 /* ---------- nav ---------- */
-const RENDER = { home: renderHome, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards };
+const RENDER = { home: renderHome, video: renderVideoList, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards };
 function go(v){
   if (state.view === 'drill' && state.run) { clearInterval(tick); state.run = null; }
+  if (state.view === 'vq') vqLeave();
   show(v); RENDER[v] && RENDER[v]();
 }
 function refreshView(){ const f = RENDER[state.view]; if (f) f(); }

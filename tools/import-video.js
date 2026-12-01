@@ -5,11 +5,11 @@
  *   node tools/import-video.js <問題.json> <元動画>
  *   node tools/import-video.js <問題の配列.json> --dir <元動画のフォルダ>   （sourceFile の名前で探す）
  *
- * - 前後に 0.3 秒の余白を付けて切り出し、1280px 幅・H.264（crf 24）・faststart・AAC 96k に変換します。
+ * - 前後に 0.3 秒の余白を付けて切り出し、1280px 幅・H.264（crf 24）・faststart・AAC 96k に変換します（HDR は SDR にトーンマップ）。
  * - videos/<id>.mp4 と videos/<id>.jpg（アレの瞬間のポスター）を出力します。
  * - in / out / marks の時刻を切り出し後の時刻に直し、video-data.js（window.VIDEO_DATA = [...]）に追記または更新します。
  * - 同意・必須項目・answer の値を検証し、通らない問題は取り込みません。
- * - videos/ と video-data.js は権利の確認が済むまで公開しないため、.gitignore に入っています。
+ * - videos/ と video-data.js は本体アプリ（index.html の「映像問題」）で公開されます。取り込む前に、映像の利用の了解を確かめてください。
  */
 'use strict';
 const fs = require('fs');
@@ -39,7 +39,7 @@ function run(cmd, args) {
   if (r.status !== 0) die(`${cmd} が失敗しました:\n${(r.stderr || '').split('\n').slice(-12).join('\n')}`);
   return r.stdout;
 }
-const probe = file => JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height', '-of', 'json', file]));
+const probe = file => JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height,color_transfer', '-of', 'json', file]));
 const r3 = x => Math.round(x * 1000) / 1000;
 const isNum = x => typeof x === 'number' && Number.isFinite(x);
 const isStr = x => typeof x === 'string';
@@ -82,7 +82,7 @@ function loadData() {
   try { return JSON.parse(m[1]); } catch (err) { die('video-data.js の JSON を読めません: ' + err.message); }
 }
 function saveData(list) {
-  const body = '// 映像問題（tools/import-video.js が生成。権利確認が済むまで公開しない）\nwindow.VIDEO_DATA = ' + JSON.stringify(list, null, 2) + ';\n';
+  const body = '// 映像問題（tools/import-video.js が生成。手で編集しない）\nwindow.VIDEO_DATA = ' + JSON.stringify(list, null, 2) + ';\n';
   fs.writeFileSync(DATA_FILE, body);
 }
 
@@ -92,13 +92,17 @@ function importOne(q, src) {
   if (!info.streams.some(s => s.codec_type === 'video')) throw new Error('元動画に映像がありません');
   if (q.out > dur + 0.05) throw new Error(`out（${q.out}秒）が元動画の長さ（${dur.toFixed(3)}秒）を超えています`);
   const hasAudio = info.streams.some(s => s.codec_type === 'audio');
+  /* iPhone の HDR（HLG / PQ）は、そのままだと白っぽく見えるので SDR（BT.709）にトーンマップする */
+  const vstream = info.streams.find(s => s.codec_type === 'video');
+  const hdr = ['arib-std-b67', 'smpte2084'].includes(vstream.color_transfer);
+  const vf = (hdr ? 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=2,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,' : '') + 'scale=1280:-2';
   const start = r3(Math.max(0, q.in - PAD)), end = r3(Math.min(dur, q.out + PAD)), len = r3(end - start);
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const mp4 = path.join(OUT_DIR, q.id + '.mp4'), jpg = path.join(OUT_DIR, q.id + '.jpg');
   run('ffmpeg', ['-y', '-v', 'error', '-ss', String(start), '-i', src, '-t', String(len),
-    '-vf', 'scale=1280:-2', '-c:v', 'libx264', '-preset', 'medium', '-crf', '24', '-pix_fmt', 'yuv420p',
+    '-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', '24', '-pix_fmt', 'yuv420p',
     ...(hasAudio ? ['-c:a', 'aac', '-b:a', '96k'] : ['-an']), '-movflags', '+faststart', mp4]);
-  run('ffmpeg', ['-y', '-v', 'error', '-ss', String(q.in), '-i', src, '-frames:v', '1', '-vf', 'scale=1280:-2', '-q:v', '3', jpg]);
+  run('ffmpeg', ['-y', '-v', 'error', '-ss', String(q.in), '-i', src, '-frames:v', '1', '-vf', vf, '-q:v', '3', jpg]);
   const outDur = +probe(mp4).format.duration;
   const shift = t => r3(t - start);
   const entry = {

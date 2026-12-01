@@ -1,10 +1,10 @@
-// 作問ツール（author.html）と取り込みスクリプト（tools/import-video.js）のテスト
-// 使い方：node tests/authortest.js  （動画は /home/user/video-proto/clip001.mp4 を使う。リポジトリには入れない）
+// 作問ツール（開発者向け・非公開：/home/user/author-tool/index.html）と取り込みスクリプト（tools/import-video.js）のテスト
+// 使い方：node tests/authortest.js  （AUTHOR_URL でツールの場所、CLIP で動画を変えられる。動画はリポジトリには入れない）
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
-const URL = 'file://' + path.join(ROOT, 'author.html');
+const URL = process.env.AUTHOR_URL || 'file:///home/user/author-tool/index.html';
 const CLIP = process.env.CLIP || '/home/user/video-proto/clip001.mp4';
 const OUT = path.join(__dirname, 't');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'author-'));
@@ -131,6 +131,25 @@ async function getDownload(p, fn) { const [d] = await Promise.all([p.waitForEven
     await ctx.close();
   }
 
+  /* claude.ai のアーティファクト：downloads capability の save が呼ばれる／拒否されても止まらない */
+  for (const mode of ['ok', 'declined']) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(mode => {
+      window.__saves = [];
+      const dl = { save: async r => { window.__saves.push({ filename: r.filename, data: String(r.data) }); if (mode === 'declined') throw { code: 'declined', message: 'no' }; return { status: 'saved' }; } };
+      window.claude = { use: async n => (n === 'downloads' ? dl : null) };
+      if (!localStorage.getItem('refdrill.author.v1')) localStorage.setItem('refdrill.author.v1', JSON.stringify({ draft: { id: 'v-20261201-120000', createdAt: '2026-12-01T12:00:00.000Z', sourceFile: 'clip001.mp4', fps: 60, in: 0.5, out: 2.9, weapon: 'foil', lamps: { left: 'white', right: 'green' }, point: 'right', phrase: 'pr-r', card: 'none', marks: [{ t: 1, label: '左 攻撃開始' }], title: 't', explanation: '解説', rule: '', author: '', consent: true }, list: [] }));
+    }, mode);
+    const p = await open(ctx);
+    let anchor = false; p.on('download', () => { anchor = true; });
+    await p.click('#b-save'); await p.waitForTimeout(300);
+    const saves = await p.evaluate(() => window.__saves);
+    ok(saves.length === 1 && saves[0].filename === 'v-20261201-120000.json' && JSON.parse(saves[0].data).answer.phrase === 'pr-r' && !anchor, `downloads capability (${mode}): save() called with the JSON, no <a download>`);
+    ok(mode === 'ok' ? /保存しました/.test(await p.textContent('#done')) : /取りやめ/.test(await p.textContent('#done')) && !(await p.isHidden('#json-out')), `downloads capability (${mode}): message`);
+    ok(p.errs.length === 0, `downloads capability (${mode}) console clean ` + p.errs.join(' | '));
+    await ctx.close();
+  }
+
   /* HEVC など再生できない動画：案内を出す */
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
@@ -178,6 +197,7 @@ async function getDownload(p, fn) { const [d] = await Promise.all([p.waitForEven
   ok(r.status === 0 && /取り込み 1件、拒否 1件/.test(r.stdout), 'import: array with --dir (1 ok, 1 rejected)');
   /* 後片付け（テストの出力はリポジトリに残さない） */
   if (!hadVids) fs.rmSync(vids, { recursive: true, force: true });
+  else for (const id of [q.id, 'v-20991231-000001']) for (const ext of ['mp4', 'jpg']) fs.rmSync(path.join(vids, `${id}.${ext}`), { force: true });
   if (hadData) fs.writeFileSync(dataJs, backup); else fs.rmSync(dataJs, { force: true });
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
