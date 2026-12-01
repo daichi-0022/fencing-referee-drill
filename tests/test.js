@@ -21,7 +21,7 @@ async function open(b, cfg, w, scheme) {
 const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); const w = p.viewportSize().width; ok(sw <= w, `no h-scroll ${w}px ${n} (${sw})`); };
 async function playRanked(p, pickFn) {
   await p.click('[data-nav=home]'); await p.click('#start-ranked'); await p.waitForTimeout(100);
-  for (let i = 0; i < 20; i++) { await p.keyboard.press(String(pickFn(i))); await p.waitForTimeout(30); await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
+  for (let i = 0; i < 20; i++) { const multi = await p.isVisible('#d-multi'); await p.keyboard.press(String(pickFn(i))); await p.waitForTimeout(30); if (multi) await p.keyboard.press('Enter'); /* 複数選択は確定してから次へ */ await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
   await p.waitForSelector('#v-result:not([hidden])');
   await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent));
 }

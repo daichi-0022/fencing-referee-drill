@@ -262,6 +262,82 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 .sub{font-size:20px;margin:0 0 12px}
 .err{max-width:640px;margin:48px auto;border:1px solid var(--red);border-radius:12px;padding:20px}
 .err h1{font-size:24px;color:var(--red);margin-bottom:8px}
+/* 映像問題（video-proto と同じ流れ。クラスは vx- で始める） */
+.vx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;list-style:none;margin:0;padding:0}
+.vx-item{display:flex;flex-direction:column;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);padding:0}
+.vx-item:hover{border-color:var(--ink)}
+.vx-thumb{position:relative;aspect-ratio:16/9;background:var(--case);width:100%}
+.vx-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vx-thumb .play{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+.vx-meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.vx-meta b{font-size:16px;line-height:1.35}
+.vx-meta .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vx-best{margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+.vx-best .num{font-size:20px;color:var(--ink);font-weight:600}
+.vx-best.full .num{color:var(--green)}
+.vx-head{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:12px}
+.vx-head h1{font-size:clamp(22px,3vw,30px)}
+.vx-mode{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.vx-mode button{background:none;border:0;min-height:44px;padding:0 14px;font-size:15px}
+.vx-mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.vx-monitor{background:var(--case);border-radius:14px;padding:10px;border:1px solid var(--case-edge);color:var(--case-ink)}
+.vx-screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}
+.vx-screen video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.vx-play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);border:0;color:#fff;font-size:17px;font-weight:700}
+.vx-play span{background:rgba(0,0,0,.72);border:1px solid #555;border-radius:999px;padding:12px 22px}
+.vx-msg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.78);color:#f3f1ea;border-radius:8px;padding:8px 12px;font-size:14px;margin:0}
+.vx-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.vx-ctrl button{background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:44px;min-width:44px;padding:0 10px;font-size:14px}
+.vx-ctrl button[aria-pressed=true]{background:#f3f1ea;color:#111;border-color:#f3f1ea;font-weight:700}
+.vx-ctrl .grp{display:flex;gap:4px}
+.vx-ctrl .t{margin-left:auto;font-size:18px;color:#fff;white-space:nowrap}
+.vx-ctrl .t small{font-family:"Noto Sans JP",sans-serif;font-size:12px;color:#aaa69c;margin-left:6px}
+.vx-seek{position:relative;margin-top:10px;padding-top:22px}
+.vx-seek input{width:100%;margin:0;accent-color:var(--green);height:28px}
+.vx-pin{position:absolute;top:0;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;border:0;background:#f6b400;color:#111;font:700 12px/22px Oswald,sans-serif;padding:0}
+.vx-marks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.vx-marks button{display:flex;align-items:center;gap:8px;background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px;text-align:left}
+.vx-marks b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f6b400;color:#111;font:700 12px Oswald,sans-serif;flex:none}
+.vx-board{margin-top:10px;background:#050505;border:1px solid #333;border-radius:10px;padding:12px clamp(10px,3vw,24px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px clamp(8px,2vw,28px);align-items:center}
+.vx-board.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vx-lamp{display:flex;flex-direction:column;align-items:center;gap:6px}
+.vx-lamp i{display:block;width:100%;max-width:128px;height:22px;border-radius:5px;background:#262626;border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.vx-lamp.on i{background:var(--c);border-color:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 28%,transparent)}
+.vx-lamp span{font-size:12px;color:#9a978f;text-align:center;line-height:1.3}
+.vx-lamp.on span{color:#f3f1ea;font-weight:700}
+.vx-wait{grid-column:1/-1;text-align:center;color:#9a978f;font-size:14px;margin:0}
+.vx-steps{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1fr);gap:16px 22px;margin-top:20px}
+.vx-step{border:1px solid var(--line);border-radius:12px;padding:16px}
+.vx-step.locked{opacity:.45}
+.vx-step h3{font-size:18px;display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+.vx-step h3 .w{margin-left:auto;font-size:13px;font-weight:400;color:var(--mute)}
+.vx-opts{display:grid;gap:8px}
+.vx-opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vx-opt{display:flex;align-items:center;min-height:44px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px;line-height:1.35}
+.vx-opt.full{grid-column:1/-1}
+.vx-opt:hover:not(:disabled){border-color:var(--ink)}
+.vx-opt[aria-pressed=true]{border:2px solid var(--ink);background:var(--panel);font-weight:700}
+.vx-opt:disabled{cursor:default}
+.vx-opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg))}
+.vx-opt.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.vx-colh{font-size:13px;color:var(--mute);font-weight:700}
+.vx-card{display:inline-block;width:12px;height:16px;border-radius:2px;margin-right:8px;flex:none;border:1px solid var(--line)}
+.vx-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.vx-result{margin-top:20px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.vx-rhead{background:var(--case);color:var(--case-ink);display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:14px 18px}
+.vx-rhead b{font-size:44px;line-height:1;color:#fff}
+.vx-rhead b small{font-size:16px;color:#aaa69c;margin-left:4px}
+.vx-rhead span{font-size:14px;color:#cfccc3}
+.vx-rows{list-style:none;margin:0;padding:0}
+.vx-rows li{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:4px 14px;padding:12px 18px;border-top:1px solid var(--line);align-items:baseline}
+.vx-rows .k{font-weight:700}
+.vx-rows .v small{display:block;color:var(--mute);font-size:13px}
+.vx-rows .p{white-space:nowrap;font-size:18px;font-weight:600}
+.vx-rows .p.o{color:var(--green)}.vx-rows .p.x{color:var(--red)}
+.vx-exp{padding:14px 18px;border-top:1px solid var(--line);margin:0}
+.vx-exp .rule{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+@media(max-width:900px){.vx-steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.vx-mode{margin-left:0;width:100%}.vx-mode button{flex:1}.vx-ctrl .t{margin-left:0;width:100%;order:-1}.vx-board{grid-template-columns:repeat(2,minmax(0,1fr))}.vx-rows li{grid-template-columns:minmax(0,1fr) auto}.vx-rows .v{grid-column:1/-1;grid-row:2}.vx-lamp i{height:20px}}
 @media(max-width:860px){.board .inner,.home,.mp{grid-template-columns:minmax(0,1fr)}.pen{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px}.stack td:nth-child(odd){padding-right:12px}.hist td.r{text-align:right}}
 @media(max-width:560px){.choices{grid-template-columns:minmax(0,1fr)}nav{margin-left:0;width:100%;gap:2px}nav button{flex:1 1 auto;padding:0 4px;font-size:14px}.ranked{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.rhead,.rrow{grid-template-columns:2.4em minmax(0,1fr) 3.6em 3.4em;padding:0 6px;gap:6px}.rhead .t,.rrow .t{display:none}.mini b{font-size:20px}.meter{padding:10px}.machine{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.machine .mid{grid-column:1/-1;grid-row:2}.keys{display:none}}
@@ -378,6 +454,69 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     </div>
     <h2 style="font-size:22px;margin-bottom:12px" id="r-h">間違えた問題</h2>
     <ul class="wrong" id="r-list"></ul>
+  </main>
+</section>
+
+<section id="v-video" class="wrap" hidden>
+  <main class="inner">
+    <div class="ph"><h1>映像問題</h1><span class="hint" id="vl-sub"></span></div>
+    <p class="note" id="vl-empty" hidden>映像問題は準備中です。</p>
+    <ul class="vx-grid" id="vl-list"></ul>
+  </main>
+</section>
+
+<section id="v-vq" class="wrap" hidden>
+  <main class="inner">
+    <div class="vx-head">
+      <button class="linkbtn" type="button" id="vq-back">映像問題の一覧へ</button>
+      <div class="vx-mode" role="group" aria-label="モード">
+        <button type="button" data-vmode="exam" aria-pressed="true">本番モード</button>
+        <button type="button" data-vmode="practice" aria-pressed="false">練習モード</button>
+      </div>
+    </div>
+    <div class="vx-head"><h1 id="vq-title"></h1><span class="tag" id="vq-weapon"></span></div>
+    <p class="hint" id="vq-note" style="margin:-4px 0 12px"></p>
+    <section class="vx-monitor" aria-label="映像">
+      <div class="vx-screen">
+        <video id="vq-v" playsinline preload="metadata" muted></video>
+        <button class="vx-play" type="button" id="vq-play"><span id="vq-play-t">再生する</span></button>
+        <p class="vx-msg" id="vq-msg" hidden></p>
+      </div>
+      <div id="vq-ctrl" hidden>
+        <div class="vx-ctrl">
+          <button type="button" id="vq-b-play">再生</button>
+          <div class="grp" role="group" aria-label="再生速度">
+            <button type="button" data-vrate="1" aria-pressed="true">1倍</button>
+            <button type="button" data-vrate="0.5" aria-pressed="false">0.5倍</button>
+            <button type="button" data-vrate="0.25" aria-pressed="false">0.25倍</button>
+          </div>
+          <div class="grp" role="group" aria-label="コマ送り">
+            <button type="button" id="vq-b-prev">1コマ戻す</button>
+            <button type="button" id="vq-b-next">1コマ進む</button>
+          </div>
+          <button type="button" id="vq-b-again">もう一度見る</button>
+          <span class="t num" id="vq-t"></span>
+        </div>
+        <div class="vx-seek" id="vq-seek"><input type="range" id="vq-seekbar" min="0" max="1" step="0.0166667" value="0" aria-label="再生位置"></div>
+        <ol class="vx-marks" id="vq-marks" hidden></ol>
+      </div>
+      <div class="vx-board" id="vq-board" aria-live="polite"></div>
+    </section>
+    <div class="vx-steps">
+      <section class="vx-step" id="vq-s1"><h3><span class="num">1</span>得点<span class="w">50点</span></h3><div class="vx-opts" id="vq-o-point"></div></section>
+      <section class="vx-step" id="vq-s2"><h3><span class="num">2</span>フレーズ（主審の宣告）<span class="w">30点</span></h3><div class="vx-opts two" id="vq-o-phrase"></div></section>
+      <section class="vx-step" id="vq-s3"><h3><span class="num">3</span>違反<span class="w">20点</span></h3><div class="vx-opts two" id="vq-o-card"></div></section>
+    </div>
+    <div class="vx-actions">
+      <button class="btn main" type="button" id="vq-grade" disabled>答え合わせ</button>
+      <button class="btn" type="button" id="vq-retry" hidden>もう一度解く</button>
+      <span class="hint" id="vq-hint"></span>
+    </div>
+    <section class="vx-result" id="vq-result" hidden aria-live="polite">
+      <div class="vx-rhead"><b class="num" id="vq-score"></b><span id="vq-sub"></span></div>
+      <ul class="vx-rows" id="vq-rows"></ul>
+      <p class="vx-exp" id="vq-exp"></p>
+    </section>
   </main>
 </section>
 
@@ -1231,6 +1370,172 @@ function renderCards(){
   $('pen').innerHTML = pens.map(p => { const [nm, col, sub] = CARD[p.card] || [p.card, '#888', ''];
     return `<article class="pc2"><div class="cardpic"><svg width="36" height="48" viewBox="0 0 36 48" aria-hidden="true"><rect x="1" y="1" width="34" height="46" rx="4" fill="${col}" stroke="${p.card === 'black' ? 'var(--mute)' : 'var(--line)'}" stroke-width="1.5"/></svg><div><h2>${esc(nm)}</h2>${sub ? `<span class="hint">${esc(sub)}</span>` : ''}</div></div><p class="eff">${esc(p.effect)}</p><ul>${(p.examples || []).map(item).join('')}</ul></article>`; }).join('') || '<p class="empty">カード情報がありません</p>';
 }
+
+/* ---------- 映像問題（video-data.js。video-proto と同じ流れ） ---------- */
+const VQ_POINTS = [['left', '左に1点'], ['right', '右に1点'], ['both', '両者に1点（クー・ドゥブル）'], ['none', '得点なし（パドトゥシュ）']];
+const VQ_SIDED = [['atk', 'アタック'], ['pr', 'パラード・リポスト'], ['ca', 'コントル・アタック'], ['rem', 'ルミーズ'], ['pal', 'ポワント・アン・リーニュ']];
+const vqPoints = w => VQ_POINTS.filter(p => p[0] !== 'both' || w === 'epee');
+function vqPhrases(w){
+  if (w === 'epee') return [['first-l', '先に到達、左'], ['first-r', '先に到達、右'], ['double', 'クー・ドゥブル'], ['none', '得点なし']];
+  const out = [];
+  VQ_SIDED.forEach(([id, t]) => out.push([id + '-l', `${t}、左`], [id + '-r', `${t}、右`]));
+  out.push(['simul', 'シミュルタネ（同時攻撃）']);
+  if (w === 'foil') out.push(['nv', 'ノンヴァラブル（無効面で中断）']);
+  return out;
+}
+const VQ_CARDS = { yellow: ['イエロー', '#f2c200'], red: ['レッド', '#d4202a'], black: ['ブラック', '#111'] };
+const vqCardKey = c => (c && VQ_CARDS[c.color] ? `${c.color}-${c.to}` : 'none');
+const vqCardLabel = k => { if (!k) return '–'; if (k === 'none') return 'なし'; const [c, to] = k.split('-'); return `${VQ_CARDS[c][0]}（${to === 'left' ? '左' : '右'}）`; };
+const vqLabel = (list, id) => (list.find(x => x[0] === id) || [, '–'])[1];
+const videos = () => (Array.isArray(window.VIDEO_DATA) ? window.VIDEO_DATA.filter(x => x && x.id && x.src && x.answer) : []);
+const vRec = id => PQ['v:' + id] || null;
+
+function renderVideoList(){
+  const list = videos();
+  $('vl-empty').hidden = list.length > 0;
+  $('vl-sub').textContent = list.length ? `${list.length}問。映像を見て、主審として判定します。` : '';
+  $('vl-list').innerHTML = list.map(q => {
+    const r = vRec(q.id), best = r ? r.b : null;
+    return `<li><button class="vx-item" type="button" data-vq="${esc(q.id)}"><span class="vx-thumb">${q.poster ? `<img src="${esc(q.poster)}" alt="" loading="lazy">` : ''}<span class="play">見る</span></span>
+      <span class="vx-meta"><b>${esc(q.title || q.id)}</b><span class="row"><span class="tag">${esc(WEAPON[q.weapon] || q.weapon)}</span>
+      <span class="vx-best${best === 100 ? ' full' : ''}">${r ? `最高点 <span class="num">${best}</span> 点` : '未挑戦'}</span></span></span></button></li>`;
+  }).join('');
+}
+$('vl-list').addEventListener('click', e => { const b = e.target.closest('[data-vq]'); if (b) openVideo(b.dataset.vq); });
+
+const vv = $('vq-v');
+const VQ = { q: null, mode: 'exam', viewed: false, played: false, graded: false, playable: true, stopAt: null, pick: {} };
+const vqStep = () => 1 / (VQ.q.fps || 60);
+const vqDur = () => (Number.isFinite(vv.duration) && vv.duration > 0 ? vv.duration : (VQ.q.out || 0) + 0.3);
+const vqIn = () => num(VQ.q.in), vqOut = () => (VQ.q.out != null ? num(VQ.q.out) : vqDur());
+function openVideo(id){
+  const q = videos().find(x => x.id === id); if (!q) return;
+  VQ.q = q; VQ.playable = true;
+  $('vq-title').textContent = q.title || q.id;
+  $('vq-weapon').textContent = WEAPON[q.weapon] || q.weapon;
+  vv.poster = q.poster || ''; vv.src = q.src; vv.load();
+  $('vq-msg').hidden = true;
+  show('vq'); vqReset();
+}
+function vqUnplayable(){
+  if (!VQ.playable) return;
+  VQ.playable = false; $('vq-msg').hidden = false; $('vq-msg').textContent = 'このブラウザでは映像を再生できません。静止画と表示灯で回答できます。';
+  $('vq-play').hidden = true; vqViewed();
+}
+vv.addEventListener('error', () => { if (state.view === 'vq' && vv.getAttribute('src')) vqUnplayable(); });
+function vqViewed(){ if (VQ.viewed) return; VQ.viewed = true; vqBoard(); vqLock(); }
+function vqSetRate(r){ vv.playbackRate = r; document.querySelectorAll('[data-vrate]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vrate === r))); }
+function vqTime(){
+  if (!VQ.q) return;
+  const t = vv.currentTime || 0;
+  if (VQ.stopAt != null && t >= VQ.stopAt - 0.004) { vv.pause(); VQ.stopAt = null; vqViewed(); if (VQ.mode === 'exam' && !VQ.graded) $('vq-note').textContent = '本番モード：再生は1回だけです。静止画と表示灯で判定してください。'; }
+  $('vq-t').innerHTML = `${(t - vqIn()).toFixed(2)}<small>/ ${(vqOut() - vqIn()).toFixed(2)} 秒</small><small>コマ ${Math.round((t - vqIn()) * (VQ.q.fps || 60))}</small>`;
+  $('vq-seekbar').value = t; $('vq-b-play').textContent = vv.paused ? '再生' : '一時停止';
+}
+['timeupdate', 'seeked', 'play', 'pause'].forEach(ev => vv.addEventListener(ev, vqTime));
+vv.addEventListener('ended', () => { VQ.stopAt = null; vqViewed(); vqTime(); });
+vv.addEventListener('loadedmetadata', () => { $('vq-seekbar').max = vqDur(); if (!VQ.played) vv.currentTime = vqIn(); vqMarks(); vqTime(); });
+if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) { const f = () => { vqTime(); vv.requestVideoFrameCallback(f); }; vv.requestVideoFrameCallback(f); }
+function vqPlayRange(rate){ vqSetRate(rate); vv.currentTime = vqIn(); VQ.stopAt = vqOut(); const p = vv.play(); if (p && p.catch) p.catch(() => vqUnplayable()); }
+$('vq-play').addEventListener('click', () => { if (VQ.mode === 'exam' && VQ.played) return; VQ.played = true; $('vq-play').hidden = true; vqPlayRange(1); });
+$('vq-b-play').addEventListener('click', () => { if (vv.paused) { VQ.stopAt = null; if (vv.ended) vv.currentTime = vqIn(); vv.play().catch(() => {}); } else vv.pause(); });
+document.querySelectorAll('[data-vrate]').forEach(b => b.addEventListener('click', () => vqSetRate(+b.dataset.vrate)));
+const vqSeek = t => { vv.pause(); VQ.stopAt = null; vv.currentTime = Math.min(Math.max(0, t), vqDur()); vqTime(); };
+$('vq-b-prev').addEventListener('click', () => vqSeek(vv.currentTime - vqStep()));
+$('vq-b-next').addEventListener('click', () => vqSeek(vv.currentTime + vqStep()));
+$('vq-b-again').addEventListener('click', () => vqPlayRange(vv.playbackRate || 1));
+$('vq-seekbar').addEventListener('input', e => vqSeek(+e.target.value));
+function vqLeave(){ vv.pause(); VQ.stopAt = null; }
+$('vq-back').addEventListener('click', () => go('video'));
+
+function vqBoard(){
+  const L = VQ.q.lamps || {}, show2 = VQ.viewed, foil = VQ.q.weapon === 'foil';
+  const lamp = (c, on, t) => `<div class="vx-lamp${show2 && on ? ' on' : ''}" style="--c:${c}"><i></i><span>${t}</span></div>`;
+  $('vq-board').className = 'vx-board' + (foil ? '' : ' two');
+  $('vq-board').innerHTML = lamp('var(--red)', L.left === 'red', '左 赤（有効）') + (foil ? lamp('var(--lamp-white)', L.left === 'white', '左 白（無効面）') + lamp('var(--lamp-white)', L.right === 'white', '右 白（無効面）') : '')
+    + lamp('var(--green)', L.right === 'green', '右 緑（有効）') + (show2 ? '' : '<p class="vx-wait">表示灯は映像のあとに表示します</p>');
+}
+function vqOptions(){
+  const w = VQ.q.weapon, o = (g, id, t, full) => `<button class="vx-opt${full ? ' full' : ''}" type="button" data-g="${g}" data-v="${esc(id)}" aria-pressed="false">${t}</button>`;
+  $('vq-o-point').innerHTML = vqPoints(w).map(([id, t]) => o('point', id, esc(t))).join('');
+  const ph = vqPhrases(w), sided = ph.filter(p => /-[lr]$/.test(p[0]));
+  $('vq-o-phrase').innerHTML = (sided.length ? '<span class="vx-colh">左の動作</span><span class="vx-colh">右の動作</span>' : '')
+    + ph.map(([id, t]) => o('phrase', id, esc(t), !/-[lr]$/.test(id))).join('');
+  const sw = c => `<span class="vx-card" style="background:${VQ_CARDS[c][1]}"></span>`;
+  $('vq-o-card').innerHTML = o('card', 'none', 'なし', true) + '<span class="vx-colh">左に</span><span class="vx-colh">右に</span>'
+    + Object.keys(VQ_CARDS).map(c => o('card', `${c}-left`, sw(c) + VQ_CARDS[c][0]) + o('card', `${c}-right`, sw(c) + VQ_CARDS[c][0])).join('');
+}
+function vqLock(){
+  const P = VQ.pick, open = [VQ.viewed, VQ.viewed && !!P.point, VQ.viewed && !!P.point && !!P.phrase];
+  ['vq-s1', 'vq-s2', 'vq-s3'].forEach((id, i) => { $(id).classList.toggle('locked', !open[i]); $(id).querySelectorAll('.vx-opt').forEach(b => { b.disabled = !open[i] || VQ.graded; }); });
+  $('vq-grade').disabled = !(open[2] && P.card) || VQ.graded;
+  $('vq-hint').textContent = VQ.graded ? '' : !VQ.viewed ? '映像を見終わると回答できます。' : !P.point ? '得点を選ぶと、フレーズが選べます。' : !P.phrase ? 'フレーズを選ぶと、違反が選べます。' : !P.card ? '違反を選んでください。' : '';
+}
+document.querySelector('.vx-steps').addEventListener('click', e => {
+  const b = e.target.closest('.vx-opt'); if (!b || b.disabled) return;
+  VQ.pick[b.dataset.g] = b.dataset.v;
+  document.querySelectorAll(`.vx-opt[data-g="${b.dataset.g}"]`).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  vqLock();
+});
+function vqMarks(){
+  const seek = $('vq-seek'), ms = Array.isArray(VQ.q.marks) ? VQ.q.marks : [];
+  seek.querySelectorAll('.vx-pin').forEach(x => x.remove());
+  const show2 = VQ.graded && ms.length > 0;
+  $('vq-marks').hidden = !show2;
+  if (!show2) { $('vq-marks').innerHTML = ''; return; }
+  const D2 = vqDur();
+  ms.forEach((m, i) => seek.insertAdjacentHTML('beforeend', `<button class="vx-pin" type="button" data-t="${num(m.t)}" style="left:${(num(m.t) / D2 * 100).toFixed(2)}%" aria-label="${esc(m.label)}へ移動">${i + 1}</button>`));
+  $('vq-marks').innerHTML = ms.map((m, i) => `<li><button type="button" data-t="${num(m.t)}"><b>${i + 1}</b>${esc(m.label)}<span class="num" style="color:#aaa69c">${(num(m.t) - vqIn()).toFixed(2)}秒</span></button></li>`).join('');
+}
+const vqJump = e => { const b = e.target.closest('[data-t]'); if (!b) return; vqSetRate(0.25); vqSeek(+b.dataset.t); };
+$('vq-seek').addEventListener('click', vqJump); $('vq-marks').addEventListener('click', vqJump);
+
+async function saveVideoResult(id, pts){
+  await ready;
+  const k = 'v:' + id, r = PQ[k] || { n: 0, c: 0, last: null, b: 0 };
+  r.n++; if (pts === 100) r.c++; r.last = pts; r.b = Math.max(r.b || 0, pts); PQ[k] = r;
+  if (S.mode === 'online') { try { await writeDoc(S.A.paths.stats(), { perQuestion: PQ }); return 'online'; } catch (e) { saveLocal(); return 'local'; } }
+  saveLocal(); return 'local';
+}
+$('vq-grade').addEventListener('click', () => {
+  VQ.graded = true;
+  const q = VQ.q, A = q.answer, ck = vqCardKey(A.card), P = VQ.pick;
+  const ok = { point: P.point === A.point, phrase: P.phrase === A.phrase, card: P.card === ck };
+  const pts = (ok.point ? 50 : 0) + (ok.phrase ? 30 : 0) + (ok.card ? 20 : 0);
+  document.querySelectorAll('.vx-opt').forEach(b => { const g = b.dataset.g, right = g === 'card' ? ck : A[g]; if (b.dataset.v === right) b.classList.add('ok'); else if (b.getAttribute('aria-pressed') === 'true') b.classList.add('ng'); });
+  const pt = vqPoints(q.weapon), ph = vqPhrases(q.weapon);
+  const row = (k, mine, right, good, w) => `<li><span class="k">${k}</span><span class="v">あなた：${esc(mine)}${good ? '' : `<small>正解：${esc(right)}</small>`}</span><span class="p num ${good ? 'o' : 'x'}">${good ? '○ ' + w : '× 0'}</span></li>`;
+  $('vq-score').innerHTML = `${pts}<small>/ 100点</small>`;
+  const prev = vRec(q.id);
+  $('vq-sub').textContent = prev && prev.b > pts ? `これまでの最高点は ${prev.b}点です。` : '記録を保存しています。';
+  $('vq-rows').innerHTML = row('得点', vqLabel(pt, P.point), vqLabel(pt, A.point), ok.point, 50) + row('フレーズ', vqLabel(ph, P.phrase), vqLabel(ph, A.phrase), ok.phrase, 30) + row('違反', vqCardLabel(P.card), vqCardLabel(ck), ok.card, 20);
+  $('vq-exp').innerHTML = `${esc(q.explanation)}${q.rule ? `<span class="rule">規則 ${esc(q.rule)}</span>` : ''}`;
+  $('vq-result').hidden = false; $('vq-retry').hidden = false;
+  $('vq-ctrl').hidden = false; $('vq-play').hidden = true; vqSetRate(0.25);
+  vqMarks(); vqLock();
+  saveVideoResult(q.id, pts).then(res => {
+    const r = vRec(q.id);
+    $('vq-sub').textContent = `最高点 ${r ? r.b : pts}点（${r ? r.n : 1}回目）。` + (res === 'online' ? '記録を保存しました。' : 'この端末に記録しました。') + (q.marks && q.marks.length ? 'スロー再生で、印から区切りを確かめられます。' : '');
+  });
+  $('vq-result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+function vqReset(){
+  VQ.viewed = !VQ.playable; VQ.played = false; VQ.graded = false; VQ.pick = {}; VQ.stopAt = null;
+  vv.pause(); try { if (vv.readyState) vv.currentTime = vqIn(); } catch (e) {}
+  vqSetRate(1);
+  $('vq-result').hidden = true; $('vq-retry').hidden = true;
+  $('vq-ctrl').hidden = VQ.mode === 'exam';
+  $('vq-play').hidden = !VQ.playable || VQ.mode === 'practice';
+  $('vq-play-t').textContent = '再生する（1回だけ）';
+  $('vq-note').textContent = VQ.mode === 'exam' ? '本番モード：等速で1回だけ再生します。' : `練習モード：スロー再生とコマ送りが使えます（1コマ＝1/${VQ.q.fps || 60}秒）。最後まで見ると回答できます。`;
+  vqOptions(); vqBoard(); vqMarks(); vqLock(); vqTime();
+}
+document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
+  VQ.mode = b.dataset.vmode;
+  document.querySelectorAll('[data-vmode]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  if (VQ.q) vqReset();
+}));
+$('vq-retry').addEventListener('click', vqReset);
 
 /* ---------- nav ---------- */
 const RENDER = { home: renderHome, video: renderVideoList, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards };

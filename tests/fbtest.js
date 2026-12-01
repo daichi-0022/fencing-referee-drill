@@ -28,7 +28,7 @@ async function open(b, cfg, w, scheme, sdk = 'ok') {
 }
 async function playRanked(p, pick) {
   await p.click('[data-nav=home]'); await p.click('#start-ranked'); await p.waitForTimeout(100);
-  for (let i = 0; i < 20; i++) { await p.keyboard.press(String(pick(i))); await p.waitForTimeout(25); await p.keyboard.press('Enter'); await p.waitForTimeout(15); }
+  for (let i = 0; i < 20; i++) { const multi = await p.isVisible('#d-multi'); await p.keyboard.press(String(pick(i))); await p.waitForTimeout(25); if (multi) await p.keyboard.press('Enter'); /* 複数選択は確定してから次へ */ await p.keyboard.press('Enter'); await p.waitForTimeout(15); }
   await p.waitForSelector('#v-result:not([hidden])');
   await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent));
 }
