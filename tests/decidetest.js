@@ -40,8 +40,8 @@ const hs = async (p, n) => { const sw = await p.evaluate(() => document.document
     await p.keyboard.press('3');
     ok((await pressed(p)).match(/^001/), `${tag} digit key re-selects`);
     /* 決定ボタンは選択肢の直下・押しやすい大きさ */
-    const geo = await p.evaluate(() => { const c = document.getElementById('d-choices').getBoundingClientRect(), s = document.getElementById('d-submit').getBoundingClientRect(); return { gap: s.top - c.bottom, h: s.height, w: s.width, inView: s.bottom <= innerHeight + 1 }; });
-    ok(geo.gap >= 0 && geo.gap < 40 && geo.h >= 48 && (w > 600 || geo.w > 300), `${tag} 決定 under the choices, ${Math.round(geo.w)}x${Math.round(geo.h)}`);
+    const geo = await p.evaluate(() => { const c = document.getElementById('d-choices').getBoundingClientRect(), s = document.getElementById('d-submit').getBoundingClientRect(); return { gap: s.top - c.bottom, h: s.height, w: s.width, inView: s.bottom <= innerHeight + 1, stuck: Math.abs(document.getElementById('d-submit-row').getBoundingClientRect().bottom - innerHeight) < 2 }; });
+    ok(((geo.gap >= 0 && geo.gap < 40) || (w < 600 && geo.stuck)) && geo.h >= 48 && (w > 600 || geo.w > 300), `${tag} 決定 under the choices (or pinned to the screen bottom), ${Math.round(geo.w)}x${Math.round(geo.h)}`);
     if (w < 600) { await p.evaluate(() => window.scrollTo(0, 0)); const vis = await p.evaluate(() => { const s = document.getElementById('d-submit').getBoundingClientRect(); return s.top >= 0 && s.bottom <= innerHeight + 1; }); ok(vis, `${tag} 決定 reachable at the bottom of the screen (sticky)`); }
     await p.screenshot({ path: `${OUT}/decide-${tag}-selected.png`, fullPage: false }); await hs(p, 'selected');
     await p.keyboard.press('Enter'); await p.waitForTimeout(80);
@@ -83,6 +83,40 @@ const hs = async (p, n) => { const sw = await p.evaluate(() => document.document
     ok((await p.$$('#r-list li')).length === 20, `${tag} ranked: all 20 explained at the end`);
     ok(p.errs.length === 0, `${tag} console clean ` + p.errs.join(' | '));
     await p.context().close();
+  }
+  /* いちばん長い問題（問題文＋選択肢の文字数が最大）だけにして、390px で決定・次へが画面下に見えるか */
+  {
+    const vm = require('vm'), fs = require('fs'), c = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../data.js'), 'utf8'), c);
+    const L = c.window.REF_DATA.questions.map(q => [q.id, (q.scenario + q.choices.join('')).length]).sort((x, y) => y[1] - x[1])[0];
+    for (const sc of ['light', 'dark']) {
+      const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: sc });
+      await ctx.addInitScript(fake, { mode: 'none' });
+      await ctx.addInitScript(id => {
+        if (!('FIREBASE_CONFIG' in window)) Object.defineProperty(window, 'FIREBASE_CONFIG', { value: undefined, writable: false, configurable: true });
+        let v; Object.defineProperty(window, 'REF_DATA', { configurable: true, get: () => v, set: x => { x.questions = x.questions.filter(q => q.id === id); v = x; } });
+      }, L[0]);
+      const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+      await p.goto(URL); await p.waitForTimeout(400);
+      await p.click('#start'); await p.waitForTimeout(150);
+      const inView = id => p.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, id);
+      const tall = await p.evaluate(() => document.querySelector('.cbody').getBoundingClientRect().bottom > innerHeight);
+      await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(50);
+      ok(tall && await inView('d-submit'), `longest q (${L[0]}, ${L[1]}字) 390-${sc}: card taller than screen, 決定 visible at top of page`);
+      const steps = await p.evaluate(() => { const c = document.getElementById('d-choices').getBoundingClientRect(); return [c.top + scrollY - 200, c.top + scrollY + c.height / 2 - 400]; });
+      let allOk = true;
+      for (const y of steps) { await p.evaluate(y => window.scrollTo(0, Math.max(0, y)), y); await p.waitForTimeout(50); if (!(await inView('d-submit'))) allOk = false; }
+      ok(allOk, `longest q 390-${sc}: 決定 stays at the bottom while scrolling through the choices`);
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.screenshot({ path: `${OUT}/decide-longest-390-${sc}.png` });
+      await p.click('#d-choices .choice:nth-child(1)'); await p.click('#d-submit'); await p.waitForTimeout(400);
+      ok(await inView('next'), `longest q 390-${sc}: 次へ visible after 決定`);
+      await p.evaluate(() => window.scrollTo(0, document.getElementById('d-fb').getBoundingClientRect().top + scrollY - 100)); await p.waitForTimeout(50);
+      ok(await inView('next'), `longest q 390-${sc}: 次へ stays reachable while reading the explanation`);
+      await p.screenshot({ path: `${OUT}/decide-longest-390-${sc}-next.png` });
+      ok(errs.length === 0, `longest q 390-${sc} console clean ` + errs.join(' | '));
+      await ctx.close();
+    }
   }
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED');

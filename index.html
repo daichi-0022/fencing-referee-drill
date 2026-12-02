@@ -104,7 +104,8 @@ main{padding-block:24px 64px}
 .dhead .count{font-size:22px;font-weight:600}
 .prog{flex:1 1 80px;height:6px;background:var(--panel);border-radius:3px;overflow:hidden;border:1px solid var(--line)}
 .prog i{display:block;height:100%;background:var(--ink)}
-.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+/* overflow:hidden だと中の sticky（決定・次へ）が効かないので clip にする（clip 非対応のブラウザは hidden のまま） */
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;overflow:clip;background:var(--bg)}
 .fig{position:relative;background:var(--case);height:clamp(230px,30vw,300px)}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cbody{padding:20px clamp(16px,3vw,28px) 24px}
@@ -144,6 +145,7 @@ main{padding-block:24px 64px}
 .fb p{margin:8px 0}
 .rule{font-size:14px;color:var(--mute)}
 .fbrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:560px){.fbrow{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:12px -4px 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}.fbrow .btn{flex:1 1 100%;min-height:52px;font-size:17px}}
 .keys{font-size:13px;color:var(--mute)}
 /* result */
 .result{max-width:880px;margin:0 auto}
