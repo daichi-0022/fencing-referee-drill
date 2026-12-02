@@ -17,6 +17,7 @@ for(const q of d.questions){ if(ids.has(q.id))errs.push('dup '+q.id); ids.add(q.
  for(const k of ["scenario","explanation"]) if(!q[k])errs.push(k+' '+q.id);
  if(typeof q.rule!=="string")errs.push('rule '+q.id);
  if("source" in q && !SOURCES.includes(q.source))errs.push('source '+q.id);
+ if(q.source==="模擬試験" && q.type==="choice" && q.choices.length!==4)errs.push('mock4 '+q.id); // 模擬試験の単一選択は4択
  if(q.diagram){const A=["attack","parry","riposte","counter","line","remise","none"];
   if(!A.includes(q.diagram.left)||!A.includes(q.diagram.right)||typeof q.diagram.hitLeft!=="boolean"||typeof q.diagram.hitRight!=="boolean")errs.push('diag '+q.id);}
  per[q.category]=per[q.category]||{n:0,l:{},a:[0,0,0,0,0,0,0,0]};per[q.category].n++;per[q.category].l[q.level]=(per[q.category].l[q.level]||0)+1;
