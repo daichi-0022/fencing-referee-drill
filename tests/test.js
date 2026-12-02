@@ -21,7 +21,7 @@ async function open(b, cfg, w, scheme) {
 const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.documentElement.scrollWidth); const w = p.viewportSize().width; ok(sw <= w, `no h-scroll ${w}px ${n} (${sw})`); };
 async function playRanked(p, pickFn) {
   await p.click('[data-nav=home]'); await p.click('#start-ranked'); await p.waitForTimeout(100);
-  for (let i = 0; i < 20; i++) { const multi = await p.isVisible('#d-multi'); await p.keyboard.press(String(pickFn(i))); await p.waitForTimeout(30); if (multi) await p.keyboard.press('Enter'); /* 複数選択は確定してから次へ */ await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
+  for (let i = 0; i < 20; i++) { const multi = await p.isVisible('#d-multi'); await p.keyboard.press(String(pickFn(i))); await p.waitForTimeout(30); await p.keyboard.press('Enter'); /* 選んでから決定、もう一度 Enter で次へ */ await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
   await p.waitForSelector('#v-result:not([hidden])');
   await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent));
 }
@@ -29,7 +29,7 @@ async function playPractice(p, n) {
   await p.click('[data-nav=home]');
   await p.click('#f-count label:nth-child(1)'); // 5問
   await p.click('#start');
-  for (let i = 0; i < n; i++) { await p.keyboard.press('2'); await p.waitForTimeout(20); await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
+  for (let i = 0; i < n; i++) { await p.keyboard.press('2'); await p.waitForTimeout(20); await p.keyboard.press('Enter'); await p.waitForTimeout(20); await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
   await p.waitForSelector('#v-result:not([hidden])');
   await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent));
 }
@@ -50,7 +50,7 @@ async function playPractice(p, n) {
   await p.fill('#nick', 'アリス審判'); await p.click('#nick-save'); await p.waitForTimeout(200);
   const writesBefore = await p.evaluate(() => window.__fake.writes.length);
   await p.click('[data-nav=home]'); await p.click('#start-ranked');
-  for (let i = 0; i < 5; i++) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); }
+  for (let i = 0; i < 5; i++) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); }
   ok(await p.evaluate(() => window.__fake.writes.length) === writesBefore, 'no writes during a session');
   ok(await p.isHidden('#d-exp') || /20問を終えたあと/.test(await p.textContent('#d-exp')), 'ranked: no explanation while answering');
   await p.click('#quit');
@@ -143,7 +143,7 @@ async function playPractice(p, n) {
   for (const [w, sc] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
     p = await open(b, { mode: 'ok', uid: 'u_bob', names, state: st2 }, w, sc);
     await p.screenshot({ path: `${OUT}/home-${w}-${sc}.png`, fullPage: true }); await hscroll(p, 'home');
-    await p.click('#start'); const firstMulti = await p.isVisible('#d-multi'); await p.keyboard.press('1'); if (firstMulti) await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+    await p.click('#start'); await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
     ok(!(await p.isHidden('#d-exp')) && (await p.textContent('#d-exp')).length > 10, `practice shows explanation ${w}`);
     await p.screenshot({ path: `${OUT}/drill-${w}-${sc}.png`, fullPage: true }); await hscroll(p, 'drill');
     await p.click('[data-nav=glossary]'); await p.fill('#g-q', 'パラ'); await p.waitForTimeout(100);

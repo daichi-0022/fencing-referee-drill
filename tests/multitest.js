@@ -92,7 +92,7 @@ const scen = p => p.textContent('#d-scen');
     /* 単一 8択（tc8）：キー 8 */
     await startCat('zt-c8');
     ok(await p.$$eval('#d-choices .choice', x => x.length) === 8, `${tag} single 8 choices rendered`);
-    await p.keyboard.press('8'); await p.waitForTimeout(60);
+    await p.keyboard.press('8'); await p.keyboard.press('Enter'); await p.waitForTimeout(60);
     ok(/^正解/.test((await p.textContent('#d-verdict')).trim()), `${tag} key 8 answers choice 8`);
     await p.screenshot({ path: `${OUT}/mq-${tag}-8choice.png`, fullPage: true }); await hs(p, '8choice');
     ok(p.errs.length === 0, `${tag} console clean ` + p.errs.join(' | '));
@@ -116,7 +116,7 @@ const scen = p => p.textContent('#d-scen');
     while (await p.isVisible('#v-drill') && n < 30) {
       n++;
       if (await p.isVisible('#d-multi')) { multiSeen++; ok(await p.isHidden('#d-fb'), 'ranked multi waits for submit'); await p.keyboard.press('2'); await p.keyboard.press('Enter'); await p.waitForTimeout(30); ok(/選びました/.test(await p.textContent('#d-verdict')) && !(await p.$('#d-choices .ctag')), 'ranked multi: no correctness shown'); }
-      else await p.keyboard.press('1');
+      else { await p.keyboard.press('1'); await p.keyboard.press('Enter'); }
       await p.keyboard.press('Enter'); await p.waitForTimeout(20);
     }
     await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent));
@@ -142,7 +142,7 @@ const scen = p => p.textContent('#d-scen');
       const info = await p.evaluate(() => ({ m: !document.getElementById('d-multi').hidden, c: document.querySelectorAll('#d-choices .choice').length, s: !!document.querySelector('#d-tags .src'), sw: document.documentElement.scrollWidth }));
       if (info.m) multi++; if (info.s) srcN++; maxCh = Math.max(maxCh, info.c);
       if (info.sw > 390) ok(false, 'real data h-scroll at q' + n);
-      if (info.m) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); } else await p.keyboard.press('1');
+      await p.keyboard.press('1'); await p.keyboard.press('Enter'); // 選んで決定
       await p.keyboard.press('Enter');
     }
     ok(n > 0, `real data: ${n} questions played (multi ${multi}, source ${srcN}, max choices ${maxCh})`);

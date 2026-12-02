@@ -51,7 +51,7 @@ async function playRanked(p, pick) {
   while (await p.isVisible('#v-drill')) {
     const nch = await p.$$eval('#d-choices .choice', x => x.length), multi = await p.isVisible('#d-multi');
     await p.keyboard.press(String(Math.min(pick(n), nch))); // 3択の問題で 4 を押さない
-    if (multi) await p.keyboard.press('Enter');
+    await p.keyboard.press('Enter'); // 決定
     await p.keyboard.press('Enter'); if (++n > 25) break;
   }
   await settle(p);
@@ -88,7 +88,7 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
       if (n === 1 || n === 40) await overflow(p, tag + ' drill' + n);
       const pick = Math.floor(Math.random() * info.nch);
       if (n % 2) await p.keyboard.press(String(pick + 1)); else await p.click(`#d-choices .choice[data-i="${pick}"]`);
-      if (info.multi) await p.keyboard.press('Enter'); // 複数選択は確定してから次へ
+      await p.keyboard.press('Enter'); // 決定（択一も複数選択も）
       if (n === 3) { await overflow(p, tag + ' fb'); await p.screenshot({ path: OUT + tag + '-drill.png', fullPage: true }); }
       await p.keyboard.press('1');
       if (n % 3) await p.keyboard.press('Enter'); else await p.click('#next');
