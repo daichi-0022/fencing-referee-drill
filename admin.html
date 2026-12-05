@@ -77,6 +77,24 @@ input[type=text],input[type=url],textarea{font-size:16px;border:1px solid var(--
 textarea{min-height:130px;resize:vertical}
 .uid{font-family:Oswald,monospace;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;overflow-wrap:anywhere}
 /* list */
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;min-height:46px;padding:0 14px;font-size:16px;font-weight:500;color:var(--mute);display:flex;align-items:center;gap:8px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.tabs .cnt{min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font:600 13px/22px Oswald,sans-serif;text-align:center;padding:0 6px}
+.rlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rlist>li{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px}
+.rlist>li.done{border-left-color:var(--green)}.rlist>li.wontfix{border-left-color:var(--mute)}
+.rlist .rh{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.rlist .rk{font-weight:700}
+.rlist .rd{margin-left:auto;font-size:12px;color:var(--mute)}
+.rlist .rq{font-size:14px;margin:6px 0 0;color:var(--mute)}
+.rlist .rq b{font-family:Oswald,monospace;color:var(--ink);font-weight:600;margin-right:6px}
+.rlist .rc{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:8px;padding:8px 10px}
+.rlist .rm{font-size:13px;color:var(--mute);margin:6px 0 0;overflow-wrap:anywhere}
+.rlist .rn{font-size:14px;margin:6px 0 0;border-left:3px solid var(--mark);padding-left:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rlist .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.rlist textarea{min-height:70px}
+.badge.done{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}.badge.open{background:var(--red);border-color:var(--red);color:#fff}
 .qlist{list-style:none;margin:0;padding:0}
 .qlist li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
 .qlist .t{flex:1 1 14em;font-weight:500;overflow-wrap:anywhere}
@@ -201,6 +219,19 @@ textarea{min-height:130px;resize:vertical}
     <p class="note">この uid をオーナーに伝えてください。オーナーが Firebase コンソールで <b>admins/&lt;uid&gt;</b> のドキュメントを作ると使えるようになります（作られたら、このページを再読み込みしてください）。</p>
   </section>
 
+  <nav class="tabs" id="tabs" hidden role="tablist" aria-label="管理">
+    <button type="button" role="tab" data-tab="list" aria-selected="true">映像問題</button>
+    <button type="button" role="tab" data-tab="reports" aria-selected="false">報告<span class="cnt" id="rep-cnt" hidden></span></button>
+  </nav>
+
+  <!-- 報告 -->
+  <section id="v-reports" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:24px">利用者からの報告</h2>
+      <label class="row" style="font-size:14px">表示 <select id="rep-filter" style="min-height:40px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="open">未対応のみ</option><option value="all">すべて</option></select></label></div>
+    <p class="hint" id="rep-msg" aria-live="polite"></p>
+    <ul class="rlist" id="rlist"></ul>
+  </section>
+
   <!-- 一覧 -->
   <section id="v-list" hidden>
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:24px">自分の映像問題</h2><button class="btn main" type="button" id="b-new">新しい問題</button></div>
@@ -322,6 +353,8 @@ textarea{min-height:130px;resize:vertical}
 </div>
 
 <script src="firebase-config.js"></script>
+<script src="data.js"></script>
+<script src="video-data.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -402,11 +435,13 @@ function makeYT(el, id, h){
 }
 
 /* ---------- 画面の切り替え ---------- */
-const VIEWS = ['loading', 'error', 'login', 'notadmin', 'list', 'edit'];
+const VIEWS = ['loading', 'error', 'login', 'notadmin', 'list', 'reports', 'edit'];
 function view(v){
   VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
   const edit = v === 'edit';
   $('steps').hidden = !edit; $('savebar').hidden = !edit; $('foot').hidden = !edit;
+  $('tabs').hidden = !(v === 'list' || v === 'reports');
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === v)));
   window.scrollTo(0, 0);
 }
 function fail(msg){ $('err-t').textContent = msg; view('error'); }
@@ -445,7 +480,7 @@ async function afterAuth(){
   $('who-name').textContent = me.displayName || me.email || '';
   try { isAdmin = (await withTimeout(F.fs.getDoc(F.fs.doc(F.db, 'admins', me.uid)))).exists(); } catch (e) { isAdmin = false; }
   if (!isAdmin) { $('my-uid').textContent = me.uid; view('notadmin'); return; }
-  showList();
+  showList(); loadReports(false);
 }
 $('b-copyuid').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(me.uid); $('copy-msg').textContent = 'コピーしました'; }
@@ -740,6 +775,74 @@ $('pv-grade').addEventListener('click', () => {
   $('pv-marks').hidden = !P.q.marks.length; $('pv-ctrl').hidden = false; $('pv-res').hidden = false;
   pvLock();
 });
+
+/* ---------- 報告（本体アプリの「この問題を報告」） ---------- */
+const RK = { answer: '答えが違う', explanation: '解説が違う・わかりにくい', wording: '問題文・選択肢がおかしい', typo: '誤字・表記', video: '映像の不具合', other: 'その他' };
+const RS = { open: ['未対応', 'open'], done: ['対応済み', 'done'], wontfix: ['対応しない', 'wontfix'] };
+const RM = { practice: '練習', ranked: 'ランク戦', retry: '解き直し', video: '映像問題' };
+let REPORTS = [], VQ_ALL = null;
+/* 問題文の冒頭30字（文章問題は data.js、映像問題は video-data.js と videoQuestions から） */
+function qSnippet(r){
+  const cut = t => { t = String(t || '').replace(/\s+/g, ' '); return t.length > 30 ? t.slice(0, 30) + '…' : t; };
+  if (r.qtype === 'text') { const q = (window.REF_DATA?.questions || []).find(x => x.id === r.qid); return q ? cut(q.scenario) : '（data.js に見つかりません）'; }
+  const v = (window.VIDEO_DATA || []).find(x => x.id === r.qid) || (VQ_ALL || []).find(x => x.id === r.qid);
+  return v ? cut(v.title || v.explanation) : '（映像問題が見つかりません）';
+}
+function repCount(){ const n = REPORTS.filter(r => (r.status || 'open') === 'open').length; $('rep-cnt').hidden = !n; $('rep-cnt').textContent = n; $('rep-cnt').setAttribute('aria-label', `未対応 ${n}件`); }
+async function loadReports(show){
+  if (show) { view('reports'); $('rep-msg').textContent = '読み込んでいます…'; }
+  try {
+    const [rs, vs] = await withTimeout(Promise.all([
+      F.fs.getDocs(F.fs.query(F.fs.collection(F.db, 'reports'), F.fs.orderBy('createdAt', 'desc'), F.fs.limit(500))),
+      VQ_ALL ? null : F.fs.getDocs(F.fs.collection(F.db, 'videoQuestions'))
+    ]));
+    REPORTS = rs.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (vs) VQ_ALL = vs.docs.map(d => ({ id: d.id, ...d.data() }));
+    repCount(); if (show || !$('v-reports').hidden) renderReports();
+  } catch (e) { if (show) $('rep-msg').textContent = '報告を読み込めませんでした（' + (e.code || '') + '）。'; }
+}
+function renderReports(){
+  const all = $('rep-filter').value === 'all', rows = REPORTS.filter(r => all || (r.status || 'open') === 'open');
+  $('rep-msg').textContent = rows.length ? `${rows.length}件${all ? '' : '（未対応）'}` : (all ? 'まだ報告はありません。' : '未対応の報告はありません。');
+  $('rlist').innerHTML = rows.map(r => {
+    const st = RS[r.status] || RS.open, when = r.createdAt ? new Date(r.createdAt) : null;
+    return `<li class="${st[1]}" data-rid="${esc(r.id)}">
+      <div class="rh"><span class="rk">${esc(RK[r.kind] || r.kind)}</span><span class="badge ${st[1] === 'wontfix' ? 'draft' : st[1]}">${st[0]}</span><span class="rd">${when && !isNaN(when) ? esc(when.toLocaleString('ja-JP')) : ''}</span></div>
+      <p class="rq"><b>${esc(r.qid)}</b>${esc(qSnippet(r))}</p>
+      ${r.comment ? `<p class="rc">${esc(r.comment)}</p>` : '<p class="rm">（コメントなし）</p>'}
+      <p class="rm">自分の答え：${esc(r.picked || '–')}　／　${esc(RM[r.mode] || r.mode)}　／　${esc(r.nickname || '名無し')}</p>
+      ${r.note ? `<p class="rn">メモ：${esc(r.note)}</p>` : ''}
+      <div class="ra">
+        ${st[1] !== 'done' ? '<button class="btn sm main" type="button" data-ract="done">対応済み</button>' : ''}
+        ${st[1] !== 'wontfix' ? '<button class="btn sm" type="button" data-ract="wontfix">対応しない</button>' : ''}
+        ${st[1] !== 'open' ? '<button class="btn sm" type="button" data-ract="open">未対応に戻す</button>' : ''}
+        <button class="btn sm" type="button" data-ract="memo">メモ</button>
+        <span class="hint" data-rmsg aria-live="polite"></span>
+      </div></li>`;
+  }).join('');
+}
+async function updateReport(li, patch){
+  const id = li.dataset.rid, msg = li.querySelector('[data-rmsg]');
+  msg.textContent = '更新しています…';
+  try {
+    await withTimeout(F.fs.updateDoc(F.fs.doc(F.db, 'reports', id), patch));
+    Object.assign(REPORTS.find(r => r.id === id), patch); repCount(); renderReports();
+  } catch (e) { msg.textContent = '更新できませんでした（' + (e.code || '') + '）。'; }
+}
+$('rlist').addEventListener('click', e => {
+  const b = e.target.closest('[data-ract]'); if (!b) return;
+  const li = b.closest('li'), a = b.dataset.ract, r = REPORTS.find(x => x.id === li.dataset.rid);
+  if (['done', 'wontfix', 'open'].includes(a)) return updateReport(li, { status: a });
+  if (a === 'memo') {
+    if (li.querySelector('textarea')) return;
+    b.closest('.ra').insertAdjacentHTML('beforebegin', `<div class="ra" data-memo><textarea maxlength="500" aria-label="管理メモ" style="flex:1 1 100%">${esc(r.note || '')}</textarea><button class="btn sm main" type="button" data-ract="memo-save">メモを保存</button><button class="btn sm" type="button" data-ract="memo-cancel">やめる</button></div>`);
+    li.querySelector('textarea').focus();
+  }
+  if (a === 'memo-save') updateReport(li, { note: li.querySelector('textarea').value.slice(0, 500), status: r.status || 'open' });
+  if (a === 'memo-cancel') li.querySelector('[data-memo]').remove();
+});
+$('rep-filter').addEventListener('change', renderReports);
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => (b.dataset.tab === 'reports' ? flush().then(() => loadReports(true)) : showList())));
 
 boot();
 }

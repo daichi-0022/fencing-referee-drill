@@ -6,6 +6,7 @@ rules_version = '2';
 // - privateStats/{uid}          ：本人だけが読み書きできる
 // - admins/{uid}                ：本人だけが読める。書き込みは禁止（Firebase コンソールで作る）
 // - videoQuestions/{id}         ：公開（published）は誰でも読める。下書きの読み取りと、作成・更新・削除は管理者だけ
+// - reports/{id}                ：問題の報告。ログイン済み（匿名を含む）の本人が作成だけできる。読み取り・更新・削除は管理者だけ
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -155,6 +156,32 @@ service cloud.firestore {
       allow update: if isAdmin() && validVideoQuestion(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy;
       allow delete: if isAdmin();
+    }
+
+    // ---------- 問題の報告（本体アプリの「この問題を報告」） ----------
+    function validReport(d) {
+      return d.keys().hasOnly(['qid', 'qtype', 'kind', 'comment', 'mode', 'picked', 'nickname', 'uid', 'createdAt', 'status'])
+        && d.qid is string && d.qid.size() >= 1 && d.qid.size() <= 40
+        && d.qtype in ['text', 'video']
+        && d.kind in ['answer', 'explanation', 'wording', 'typo', 'video', 'other']
+        && (d.kind != 'video' || d.qtype == 'video')
+        && d.comment is string && d.comment.size() <= 500
+        && d.mode in ['practice', 'ranked', 'retry', 'video']
+        && d.picked is string && d.picked.size() <= 200
+        && d.nickname is string && d.nickname.size() <= 20
+        && d.uid == request.auth.uid
+        && d.createdAt is string && d.createdAt.size() <= 40
+        && d.status == 'open';
+    }
+
+    match /reports/{id} {
+      allow create: if request.auth != null && validReport(request.resource.data);
+      allow read, delete: if isAdmin();
+      // 管理者が変えてよいのは status と note（管理メモ）だけ
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note'])
+        && request.resource.data.status in ['open', 'done', 'wontfix']
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
     }
 
     // それ以外はすべて拒否

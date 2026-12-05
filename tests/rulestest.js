@@ -3,7 +3,7 @@
 //   （firebase-tools、@firebase/rules-unit-testing、firebase が必要）
 const fs = require('fs'), path = require('path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc } = require('firebase/firestore');
 
 let fails = 0, n = 0;
 const ok = async (p, m) => { n++; try { await p; console.log('PASS ' + m); } catch (e) { fails++; console.log('FAIL ' + m + ' :: ' + (e && e.message || e).toString().split('\n')[0]); } };
@@ -94,6 +94,38 @@ const full = uid => ({ ...base(uid), youtubeId: 'dQw4w9WgXcQ', in: 1.2, out: 4.5
   /* 削除 */
   await ok(assertFails(deleteDoc(doc(user, 'videoQuestions/q1'))), 'delete: non-admin denied');
   await ok(assertSucceeds(deleteDoc(doc(admin2, 'videoQuestions/q1'))), 'delete: admin ok');
+
+  /* 問題の報告（reports） */
+  const rep = uid => ({ qid: 'q001', qtype: 'text', kind: 'answer', comment: '正しくは t.84', mode: 'practice', picked: '2', nickname: '主審A', uid, createdAt: '2026-12-05T00:00:00.000Z', status: 'open' });
+  await ok(assertSucceeds(addDoc(collection(user, 'reports'), rep('anonUser'))), 'reports: anonymous user can create own report');
+  await ok(assertSucceeds(setDoc(doc(user, 'reports/r-video'), { ...rep('anonUser'), qid: 'vq-abc', qtype: 'video', kind: 'video', mode: 'video', picked: '得点:right/フレーズ:pal-r/違反:none' })), 'reports: video report');
+  await ok(assertFails(addDoc(collection(guest, 'reports'), rep('anonUser'))), 'reports: signed-out cannot create');
+  await ok(assertFails(addDoc(collection(user, 'reports'), rep('someoneElse'))), 'reports: uid must be self');
+  const rbad = (m, patch) => ok(assertFails(addDoc(collection(user, 'reports'), { ...rep('anonUser'), ...patch })), 'reports validate: ' + m);
+  await rbad('kind value', { kind: 'spam' });
+  await rbad('video kind only for video', { kind: 'video' });
+  await rbad('comment <= 500', { comment: 'あ'.repeat(501) });
+  await rbad('qid <= 40', { qid: 'q'.repeat(41) });
+  await rbad('qid not empty', { qid: '' });
+  await rbad('picked <= 200', { picked: 'x'.repeat(201) });
+  await rbad('nickname <= 20', { nickname: 'あ'.repeat(21) });
+  await rbad('status must be open', { status: 'done' });
+  await rbad('mode value', { mode: 'cheat' });
+  await rbad('qtype value', { qtype: 'audio' });
+  await rbad('unknown field', { extra: 1 });
+  await rbad('note not allowed on create', { note: 'x' });
+  await ok(assertSucceeds(addDoc(collection(user, 'reports'), { ...rep('anonUser'), comment: 'あ'.repeat(500), nickname: 'あ'.repeat(20), picked: 'x'.repeat(200) })), 'reports validate: limits ok');
+  await ok(assertFails(getDoc(doc(user, 'reports/r-video'))), 'reports: reporter cannot read');
+  await ok(assertFails(getDocs(collection(user, 'reports'))), 'reports: users cannot list');
+  await ok(assertSucceeds(getDocs(collection(admin, 'reports'))), 'reports: admin can list');
+  await ok(assertSucceeds(updateDoc(doc(admin, 'reports/r-video'), { status: 'done', note: '修正済み' })), 'reports: admin updates status + note');
+  await ok(assertSucceeds(updateDoc(doc(admin2, 'reports/r-video'), { status: 'wontfix' })), 'reports: admin sets wontfix');
+  await ok(assertFails(updateDoc(doc(admin, 'reports/r-video'), { status: 'closed' })), 'reports: status value on update');
+  await ok(assertFails(updateDoc(doc(admin, 'reports/r-video'), { comment: '書き換え' })), 'reports: admin cannot change other fields');
+  await ok(assertFails(updateDoc(doc(admin, 'reports/r-video'), { note: 'あ'.repeat(501) })), 'reports: note <= 500');
+  await ok(assertFails(updateDoc(doc(user, 'reports/r-video'), { status: 'done' })), 'reports: user cannot update');
+  await ok(assertFails(deleteDoc(doc(user, 'reports/r-video'))), 'reports: user cannot delete');
+  await ok(assertSucceeds(deleteDoc(doc(admin, 'reports/r-video'))), 'reports: admin can delete');
 
   /* 既存のルールが変わっていないこと */
   await ok(assertSucceeds(setDoc(doc(user, 'privateStats/anonUser'), { perQuestion: { 'v:x': { n: 1, c: 0, last: 50, b: 50 } } })), 'existing: privateStats owner write');

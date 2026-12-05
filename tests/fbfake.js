@@ -43,6 +43,13 @@ exports.init = function (cfg) {
       && typeof d.consent === 'boolean' && ['draft', 'published'].includes(d.status) && isStr(d.createdBy) && isStr(d.createdAt) && isStr(d.updatedAt);
     return ok && (d.status === 'draft' || (d.youtubeId !== '' && d.in !== null && d.out !== null && a.point !== null && a.phrase !== null && a.card !== null && d.explanation.length > 0 && d.consent === true));
   };
+  /* reports（firestore.rules と同じ検証の写し） */
+  const validReport = (d, me) => isMap(d) && keysOk(d, ['qid', 'qtype', 'kind', 'comment', 'mode', 'picked', 'nickname', 'uid', 'createdAt', 'status'])
+    && isStr(d.qid) && d.qid.length >= 1 && d.qid.length <= 40 && ['text', 'video'].includes(d.qtype)
+    && ['answer', 'explanation', 'wording', 'typo', 'video', 'other'].includes(d.kind) && (d.kind !== 'video' || d.qtype === 'video')
+    && isStr(d.comment) && [...d.comment].length <= 500 && ['practice', 'ranked', 'retry', 'video'].includes(d.mode)
+    && isStr(d.picked) && [...d.picked].length <= 200 && isStr(d.nickname) && [...d.nickname].length <= 20
+    && d.uid === me && isStr(d.createdAt) && d.createdAt.length <= 40 && d.status === 'open';
   const fb = globalThis.__fb = {
     uid: cfg.uid, signIns: 0, subs: 0, denied: [], writes: [], violations: [], inflight: new Set(), listeners: new Set(), imports: [],
     auth: { currentUser: cfg.signedIn ? { uid: cfg.uid, isAnonymous: true } : cfg.googleSignedIn ? { uid: cfg.google.uid, isAnonymous: false, displayName: cfg.google.name || '', email: '' } : null, authStateReady: async () => {}, cbs: new Set() },
@@ -50,13 +57,14 @@ exports.init = function (cfg) {
     isAdmin: () => { const u = fb.auth.currentUser; return !!u && docs.has('admins/' + u.uid); },
     dump: () => Object.fromEntries(docs),
     get: p => (docs.has(p) ? clone(docs.get(p)) : undefined),
-    readable: p => { const s = p.split('/'); if (s[0] === 'privateStats') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'admins') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'videoQuestions') { const d = docs.get(p); return !!d && (d.status === 'published' || fb.isAdmin()); } return s[0] === 'players'; },
+    readable: p => { const s = p.split('/'); if (s[0] === 'reports') return fb.isAdmin(); if (s[0] === 'privateStats') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'admins') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'videoQuestions') { const d = docs.get(p); return !!d && (d.status === 'published' || fb.isAdmin()); } return s[0] === 'players'; },
     check(p, d) {
       const s = p.split('/'), me = fb.auth.currentUser && fb.auth.currentUser.uid;
       if (cfg.denyAll) return false;
       if (s[0] === 'players' && s.length === 2) return me === s[1] && validPlayer(d);
       if (s[0] === 'players' && s[2] === 'sessions' && s.length === 4) return me === s[1] && !docs.has(p) && validSession(d);
       if (s[0] === 'privateStats' && s.length === 2) return me === s[1] && keysOk(d, ['perQuestion']) && isMap(d.perQuestion);
+      if (s[0] === 'reports' && s.length === 2) { if (fb.failReports) return 'fail'; return !!me && !docs.has(p) && validReport(d, me); }
       if (s[0] === 'videoQuestions' && s.length === 2) { if (!fb.isAdmin() || !validVQ(d)) return false; const prev = docs.get(p); return prev ? d.createdBy === prev.createdBy : d.createdBy === me; }
       return false;
     },
@@ -65,15 +73,28 @@ exports.init = function (cfg) {
       fb.inflight.add(p);
       try {
         await new Promise(r => setTimeout(r, 5 + Math.random() * 15));
-        if (!fb.check(p, d)) { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
+        const okW = fb.check(p, d);
+        if (okW === 'fail') { const e = new Error('Failed to get document because the client is offline.'); e.code = 'unavailable'; throw e; }
+        if (!okW) { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
         docs.set(p, clone(d)); fb.writes.push(p);
         setTimeout(() => fb.listeners.forEach(l => l()), 0);
       } finally { fb.inflight.delete(p); }
     },
+    async upd(p, patch) {
+      await new Promise(r => setTimeout(r, 5));
+      const prev = docs.get(p), s = p.split('/'), deny = () => { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; };
+      if (!prev) { const e = new Error('No document to update'); e.code = 'not-found'; throw e; }
+      const next = { ...prev, ...clone(patch) };
+      if (s[0] === 'reports') {
+        const changed = Object.keys(next).filter(k => JSON.stringify(next[k]) !== JSON.stringify(prev[k]));
+        if (!fb.isAdmin() || !changed.every(k => ['status', 'note'].includes(k)) || !['open', 'done', 'wontfix'].includes(next.status) || ('note' in next && !(isStr(next.note) && [...next.note].length <= 500))) deny();
+      } else if (!fb.check(p, next)) deny();
+      docs.set(p, next); fb.writes.push(p);
+    },
     async del(p) {
       await new Promise(r => setTimeout(r, 5));
       const s = p.split('/');
-      if (!(s[0] === 'videoQuestions' && fb.isAdmin())) { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
+      if (!(['videoQuestions', 'reports'].includes(s[0]) && fb.isAdmin())) { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
       docs.delete(p);
     },
     children: path => { const n = path.split('/').length + 1; return [...docs.keys()].filter(k => k.startsWith(path + '/') && k.split('/').length === n && fb.readable(k)); }
@@ -101,6 +122,8 @@ exports.modules = {
     export function getFirestore(){ fb.imports.push('firestore'); return { type: 'db' }; }
     export const doc = (db, ...segs) => { const path = segs.join('/'); if (path.split('/').length % 2) throw new Error('bad doc path ' + path); return { type: 'doc', path }; };
     export function deleteDoc(ref){ return fb.del(ref.path); }
+    export async function addDoc(col, data){ const id = 'r' + Math.random().toString(36).slice(2, 12); const path = col.path + '/' + id; await fb.set(path, data); return { id, path, type: 'doc' }; }
+    export function updateDoc(ref, patch){ return fb.upd(ref.path, patch); }
     export const collection = (db, path) => { if (path.split('/').length % 2 === 0) throw new Error('bad collection path ' + path); return { type: 'collection', path }; };
     export const orderBy = (field, dir = 'asc') => ({ kind: 'order', field, dir });
     export const limit = n => ({ kind: 'limit', n });
