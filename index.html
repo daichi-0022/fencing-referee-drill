@@ -146,8 +146,18 @@ main{padding-block:24px 64px}
 .rule{font-size:14px;color:var(--mute)}
 /* 問題の報告 */
 .rp{margin-top:12px}
-.rp .rpbtn{background:none;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px;font-size:14px;color:var(--mute)}
-.rp .rpbtn:hover{color:var(--ink);border-color:var(--ink)}
+:root{--warn:light-dark(#c2410c,#fb923c);--warn-bg:light-dark(#fff4ec,#2a1609)}
+.rp .rpbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:2px solid var(--warn);border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:15px;font-weight:700}
+.rp .rpbtn:hover{background:color-mix(in srgb,var(--warn) 18%,var(--bg))}
+.rp .rpbtn .flag,.flagbtn .flag{flex:none}
+.taghead{display:flex;align-items:flex-start;gap:8px}
+.taghead .tags{flex:1}
+.flagbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;min-width:44px;padding:0 10px;border:1.5px solid var(--warn);border-radius:999px;background:var(--bg);color:var(--warn);font-size:13px;font-weight:700;margin-bottom:10px}
+.flagbtn:hover{background:var(--warn-bg)}
+.flagbtn:disabled{border-color:var(--line);color:var(--mute);cursor:default;background:var(--bg)}
+.flagbtn[aria-expanded=true]{background:var(--warn);color:var(--bg)}
+.vx-head .flagbtn{margin:0 0 0 auto}
+#d-report-pre,#vq-report-pre{margin:0 0 14px}
 .rp .rpnote{font-size:13px;color:var(--mute);margin:0}
 .rp .rpdone{font-size:14px;font-weight:700;color:var(--green);margin:0}
 .rpform{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel);display:flex;flex-direction:column;gap:10px}
@@ -160,7 +170,7 @@ main{padding-block:24px 64px}
 .rpform .cnt{margin-left:auto;font-size:12px;color:var(--mute)}
 .rpform .msg{font-size:13px;margin:0}
 .rpform .msg.ng{color:var(--red)}
-.vx-result .rp{padding:0 18px 16px}
+.vx-result .rp{padding:12px 18px 0;margin:0}
 .fbrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:560px){.fbrow{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:12px -4px 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}.fbrow .btn{flex:1 1 100%;min-height:52px;font-size:17px}}
 .keys{font-size:13px;color:var(--mute)}
@@ -444,16 +454,17 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     <article class="card">
       <div class="fig" id="fig" role="img"></div>
       <div class="cbody">
-        <div class="tags" id="d-tags"></div>
+        <div class="taghead"><div class="tags" id="d-tags"></div><button type="button" class="flagbtn" id="d-flag" aria-expanded="false" hidden><svg class="flag" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V1.5M3 2h9l-2 3.5 2 3.5H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>報告</span></button></div>
+        <div class="rp" id="d-report-pre" hidden></div>
         <p class="scen" id="d-scen"></p>
         <p class="multi-hint" id="d-multi" hidden>当てはまるものを全て選んでから「決定」を押してください</p>
         <div class="choices" id="d-choices"></div>
         <div class="submit-row" id="d-submit-row"><button class="btn main" type="button" id="d-submit" disabled>決定</button><span class="hint" id="d-sel" aria-live="polite">選択肢を選んでください</span></div>
         <div class="fb" id="d-fb" hidden aria-live="polite">
           <div class="verdict" id="d-verdict"><span class="dot"></span><span></span></div>
+          <div class="rp" id="d-report"></div>
           <p id="d-exp"></p>
           <p class="rule" id="d-rule"></p>
-          <div class="rp" id="d-report"></div>
           <div class="fbrow"><span class="keys">Enter で次へ</span><button class="btn main" id="next" type="button">次へ</button></div>
         </div>
         <p class="keys" id="d-keys" style="margin:14px 0 0">キーボード：1〜4 で回答</p>
@@ -498,8 +509,9 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
         <button type="button" data-vmode="practice" aria-pressed="false">練習モード</button>
       </div>
     </div>
-    <div class="vx-head"><h1 id="vq-title"></h1><span class="tag" id="vq-weapon"></span></div>
+    <div class="vx-head"><h1 id="vq-title"></h1><span class="tag" id="vq-weapon"></span><button type="button" class="flagbtn" id="vq-flag" aria-expanded="false" hidden><svg class="flag" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V1.5M3 2h9l-2 3.5 2 3.5H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>報告</span></button></div>
     <p class="hint" id="vq-note" style="margin:-4px 0 12px"></p>
+    <div class="rp" id="vq-report-pre" hidden></div>
     <section class="vx-monitor" aria-label="映像">
       <div class="vx-screen">
         <video id="vq-v" playsinline preload="metadata" muted></video>
@@ -539,9 +551,9 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     </div>
     <section class="vx-result" id="vq-result" hidden aria-live="polite">
       <div class="vx-rhead"><b class="num" id="vq-score"></b><span id="vq-sub"></span></div>
+      <div class="rp" id="vq-report"></div>
       <ul class="vx-rows" id="vq-rows"></ul>
       <p class="vx-exp" id="vq-exp"></p>
-      <div class="rp" id="vq-report"></div>
     </section>
   </main>
 </section>
@@ -1039,6 +1051,7 @@ function renderQ(){
   $('d-fb').hidden = true; $('d-keys').hidden = false;
   fig.classList.toggle('compact', !q.diagram);
   drawFig();
+  closeFlag('d'); updateFlag('d');
   document.activeElement?.blur?.();
 }
 /* 「全て選べ」（type:"multi"、answer は index の配列）。完全一致のみ正解 */
@@ -1094,6 +1107,7 @@ function answer(i){
     reportSlot($('d-report'), { qid: q.id, qtype: 'text', mode: r.meta.retry ? 'retry' : 'practice', picked: pickedText(q, picks) });
   }
   if (ranked) reportSlot($('d-report'), null);
+  updateFlag('d');
   $('next').textContent = r.i + 1 < r.list.length ? '次へ' : '結果を見る';
   $('d-fb').hidden = false; $('d-keys').hidden = true;
   $('d-prog').style.width = ((r.i + 1) / r.list.length * 100) + '%';
@@ -1123,6 +1137,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('ov').hidden) { closeCard(); return; }
   if (state.view !== 'drill' || !state.run || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target.closest && e.target.closest('.rp')) return; // 報告フォームの入力中はキー操作を奪わない
+  if (document.querySelector('#v-drill .rpform')) return; // 報告フォームを開いている間は数字キーと Enter を無効にする
   if (/^[1-8]$/.test(e.key) && !state.run.done) { e.preventDefault(); select(+e.key - 1); }
   else if (e.key === 'Enter' && state.run.done) { e.preventDefault(); next(); }
   else if (e.key === 'Enter') { e.preventDefault(); decide(); } // 1回目は決定（未選択なら何もしない）
@@ -1217,7 +1232,7 @@ function finish(){
   const item = a => `<li class="${a.ok ? 'okq' : ''}"><p class="q">${ranked ? `<span class="mk ${a.ok ? 'o' : 'x'}">${a.ok ? '正解' : '不正解'}</span>` : ''}${esc(a.q.scenario)}</p><p class="a">あなた：${esc(pickText(a.q, picksOf(a)))}　正解：<b>${esc(pickText(a.q, answerSet(a.q)))}</b></p><p class="e">${esc(a.q.explanation)}${a.q.rule ? `（規則 ${esc(a.q.rule)}）` : ''}</p></li>`;
   if (ranked) {
     $('r-h').textContent = '全問の解説'; $('r-list').innerHTML = r.answers.map(item).join('');
-    $('r-list').querySelectorAll(':scope > li').forEach((li, i) => { const a = r.answers[i], slot = document.createElement('div'); slot.className = 'rp'; li.appendChild(slot); reportSlot(slot, { qid: a.q.id, qtype: 'text', mode: 'ranked', picked: pickedText(a.q, picksOf(a)) }); });
+    $('r-list').querySelectorAll(':scope > li').forEach((li, i) => { const a = r.answers[i], slot = document.createElement('div'); slot.className = 'rp'; li.insertBefore(slot, li.querySelector('.e')); reportSlot(slot, { qid: a.q.id, qtype: 'text', mode: 'ranked', picked: pickedText(a.q, picksOf(a)) }); });
   }
   else {
     $('r-h').textContent = wrong.length ? `間違えた問題（${wrong.length}）` : '全問正解';
@@ -1632,6 +1647,7 @@ $('vq-grade').addEventListener('click', () => {
   $('vq-exp').innerHTML = `${esc(q.explanation)}${q.rule ? `<span class="rule">規則 ${esc(q.rule)}</span>` : ''}`;
   $('vq-result').hidden = false; $('vq-retry').hidden = false;
   reportSlot($('vq-report'), { qid: q.id, qtype: 'video', mode: 'video', picked: `得点:${P.point}／フレーズ:${P.phrase}／違反:${P.card}` });
+  updateFlag('vq');
   $('vq-ctrl').hidden = false; $('vq-play').hidden = true; vqSetRate(0.25);
   vqMarks(); vqLock();
   saveVideoResult(q.id, pts).then(res => {
@@ -1650,6 +1666,7 @@ function vqReset(){
   $('vq-play-t').textContent = '再生する（1回だけ）';
   $('vq-note').textContent = VQ.mode === 'exam' ? '本番モード：等速で1回だけ再生します。' : `練習モード：スロー再生とコマ送りが使えます（1コマ＝1/${VQ.q.fps || 60}秒${VQ.q.youtubeId ? '、YouTube では目安' : ''}）。最後まで見ると回答できます。`;
   vqOptions(); vqBoard(); vqMarks(); vqLock(); vqTime();
+  closeFlag('vq'); updateFlag('vq');
 }
 document.querySelectorAll('[data-vmode]').forEach(b => b.addEventListener('click', () => {
   VQ.mode = b.dataset.vmode;
@@ -1671,7 +1688,7 @@ function reportSlot(el, ctx){
   const key = ctx.mode + ':' + ctx.qid;
   if (RP_DONE.has(key)) el.innerHTML = '<p class="rpdone">報告済み</p>';
   else if (!canReport()) el.innerHTML = '<p class="rpnote">問題の報告は、オンライン版でのみ送れます。</p>';
-  else el.innerHTML = '<button type="button" class="rpbtn" data-rp="open">この問題を報告</button>';
+  else el.innerHTML = '<button type="button" class="rpbtn" data-rp="open"><svg class="flag" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V1.5M3 2h9l-2 3.5 2 3.5H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>この問題を報告</button>';
 }
 function reportForm(el){
   const ctx = RPCTX.get(el);
@@ -1694,11 +1711,49 @@ async function reportSend(el){
   try {
     await S.A.report(data);
     RP_DONE.add(ctx.mode + ':' + ctx.qid);
+    refreshReports(el);
     el.innerHTML = '<p class="rpdone">送信しました。ありがとうございます（報告済み）</p>';
   } catch (e) {
     btn.disabled = false; msg.className = 'msg ng';
     msg.textContent = '送信できませんでした。通信を確かめて、もう一度「送信」を押してください（入力した内容は残っています）。';
   }
+}
+
+/* 回答前の報告（問題カード右上の旗）。練習・解き直し・映像問題で常に表示し、ランク戦の回答中は出さない */
+function flagCtx(kind){
+  if (kind === 'd') {
+    const r = state.run; if (!r || r.meta.mode === 'ranked') return null;
+    const q = r.list[r.i], last = r.done ? r.answers[r.answers.length - 1] : null;
+    return { qid: q.id, qtype: 'text', mode: r.meta.retry ? 'retry' : 'practice', picked: last ? pickedText(q, picksOf(last)) : '' };
+  }
+  if (!VQ.q) return null;
+  const P2 = VQ.pick;
+  return { qid: VQ.q.id, qtype: 'video', mode: 'video', picked: VQ.graded ? `得点:${P2.point}／フレーズ:${P2.phrase}／違反:${P2.card}` : '' };
+}
+function updateFlag(kind){
+  const btn = $(kind + '-flag'), slot = $(kind + '-report-pre'), ctx = flagCtx(kind);
+  btn.hidden = !ctx;
+  if (!ctx) { slot.hidden = true; slot.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); return; }
+  const done = RP_DONE.has(ctx.mode + ':' + ctx.qid);
+  btn.disabled = done; btn.querySelector('span').textContent = done ? '報告済み' : '報告';
+  btn.setAttribute('aria-label', done ? 'この問題は報告済みです' : 'この問題を報告');
+  if (done && !slot.querySelector('.rpdone')) { slot.hidden = true; slot.innerHTML = ''; btn.setAttribute('aria-expanded', 'false'); }
+}
+function closeFlag(kind){ const slot = $(kind + '-report-pre'); slot.hidden = true; slot.innerHTML = ''; $(kind + '-flag').setAttribute('aria-expanded', 'false'); }
+['d', 'vq'].forEach(kind => $(kind + '-flag').addEventListener('click', () => {
+  const slot = $(kind + '-report-pre'), ctx = flagCtx(kind); if (!ctx) return;
+  if (!slot.hidden && slot.querySelector('.rpform')) { closeFlag(kind); return; }
+  reportSlot(slot, ctx);
+  if (canReport() && !RP_DONE.has(ctx.mode + ':' + ctx.qid)) reportForm(slot);
+  $(kind + '-flag').setAttribute('aria-expanded', 'true');
+}));
+/* 送信できたら、同じ問題のほかの報告欄（回答前・回答後・結果一覧）も「報告済み」にそろえる */
+function refreshReports(sent){
+  document.querySelectorAll('.rp').forEach(el => {
+    if (el === sent || el.hidden || !RPCTX.has(el) || el.querySelector('.rpform')) return;
+    const c = RPCTX.get(el); if (RP_DONE.has(c.mode + ':' + c.qid)) reportSlot(el, c);
+  });
+  updateFlag('d'); updateFlag('vq');
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('.rp'); if (!el || !RPCTX.has(el)) return;
@@ -1706,7 +1761,7 @@ document.addEventListener('click', e => {
   if (k) { el.querySelectorAll('[data-rpk]').forEach(b => b.setAttribute('aria-pressed', String(b === k))); el.querySelector('[data-rp=send]').disabled = false; return; }
   const a = e.target.closest('[data-rp]')?.dataset.rp;
   if (a === 'open') reportForm(el);
-  else if (a === 'cancel') reportSlot(el, RPCTX.get(el));
+  else if (a === 'cancel') { if (el.id === 'd-report-pre' || el.id === 'vq-report-pre') closeFlag(el.id.split('-')[0]); else reportSlot(el, RPCTX.get(el)); }
   else if (a === 'send') reportSend(el);
 });
 document.addEventListener('input', e => { const t = e.target.closest('.rpform textarea'); if (t) t.closest('.rpform').querySelector('.cnt').textContent = `${t.value.length} / 500`; });
