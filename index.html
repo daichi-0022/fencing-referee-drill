@@ -1973,15 +1973,15 @@ function renderDaily(){
     <div class="goals" role="group" aria-label="1日の目標">${GOALS.map(x => `<button type="button" data-goal="${x}" aria-pressed="${x === g}">${x}問</button>`).join('')}</div>`;
   const st = curStreak(P), fz = store.freezeNote && store.freezeNote.date === t ? store.freezeNote.n : 0;
   $('dt-streak').innerHTML = `<h3>連続日数</h3><div class="big num">${st}<small>日</small></div>
-    <div class="tickets" aria-label="お休みチケット ${P.freezes}枚">お休みチケット <i class="${P.freezes > 0 ? 'on' : ''}"></i><i class="${P.freezes > 1 ? 'on' : ''}"></i> ${P.freezes}/2</div>
+    <div class="tickets" aria-label="お休みチケット ${P.freezes}枚">チケット <i class="${P.freezes > 0 ? 'on' : ''}"></i><i class="${P.freezes > 1 ? 'on' : ''}"></i> ${P.freezes}/2</div>
     ${fz ? `<p class="fz">お休みチケットを${fz}枚使って、連続をつなぎました</p>` : `<p class="sub2">${P.lastGoalDate === t ? '今日のノルマ達成済み' : st ? '今日もノルマを達成して続けましょう' : 'ノルマを達成すると1日目'}</p>`}`;
   const c = chalToday(), q = challengeQ(t);
   $('dt-chal').innerHTML = `<h3>今日のチャレンジ</h3>` + (c
     ? `<div class="big num" style="font-size:28px;color:${c.correct ? 'var(--green)' : 'var(--red)'}">${c.correct ? '正解' : '不正解'}</div><p class="sub2">${c.correct ? `${num(c.timeSec).toFixed(1)}秒` : 'また明日挑戦できます'}</p><button class="btn" type="button" data-go-chrank>ランキングを見る</button>`
     : `<p class="sub2">今日の1問（全員同じ）。1日1回、速く正解するほど上位です。</p><button class="btn main" type="button" id="b-chal"${q ? '' : ' disabled'}>挑戦する</button>`);
   const due = dueList().length;
-  $('dt-rev').innerHTML = `<h3>今日の復習</h3><div class="big num">${due}<small>問</small></div><p class="sub2">間違えた問題を 1日後 → 3日後 → 7日後 → 14日後に出します</p>
-    <button class="btn${due ? ' main' : ''}" type="button" id="b-review"${due ? '' : ' disabled'}>${due ? '復習する' : '今日の復習はありません'}</button>`;
+  $('dt-rev').innerHTML = `<h3>今日の復習</h3><div class="big num">${due}<small>問</small></div><p class="sub2">間違えた問題を1日後・3日後・7日後・14日後に</p>
+    ${due ? '<button class="btn main" type="button" id="b-review">復習する</button>' : '<p class="sub2" style="margin-top:auto;font-weight:700">今日の復習はありません</p>'}`;
 }
 $('v-home').addEventListener('click', e => {
   const g = e.target.closest('[data-goal]');

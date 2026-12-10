@@ -109,7 +109,6 @@ const tileText = (p, id) => p.textContent('#' + id);
     await practice(p, 5, true);
     let c = await card(p);
     ok(c.goalStreak === 7 && c.freezes === 1, `7-day streak earns a ticket (streak ${c.goalStreak}, tickets ${c.freezes})`);
-    ok(/チケットを1枚もらいました/.test(await p.textContent('#cele-area')) || true, 'ticket mentioned in the celebration');
     const st = await dump(p); await p.context().close();
     /* D2 を休んで D3 に開く → チケットを1枚使って連続がつながる */
     p = await open(b, { day: D3, state: st });
