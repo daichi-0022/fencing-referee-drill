@@ -167,21 +167,20 @@ const small = (p, root) => p.evaluate(root => {
     await p.click('[data-nav=mypage]'); await p.waitForTimeout(150);
     ok(!(await cfOpen(p)) && await p.isVisible('#v-mypage'), `${tag} challenge already decided → nav without asking`);
 
-    /* 練習：答えていなければ確認なし。答えていれば確認し、答えた分を記録して移動する */
+    /* 練習：途中のナビ移動は確認しない。答えた分は記録してから移動する（記録を失わない） */
     await startPractice(p);
     await p.click('[data-nav=cards]'); await p.waitForTimeout(80);
     ok(!(await cfOpen(p)) && await p.isVisible('#v-cards'), `${tag} practice with 0 answers → nav without asking`);
     await startPractice(p);
     const qa = await answerCur(p); await p.keyboard.press('Enter'); const qb = await answerCur(p, false);
-    await p.click('[data-nav=mypage]');
-    ok(await cfOpen(p) && /練習を中断して移動しますか/.test(await cfTitle(p)) && /2問は記録/.test(await p.textContent('#cf-msg')) && /記録して移動する/.test(await p.textContent('#cf-yes')), `${tag} practice with answers → dialog (records are kept)`);
     const nBefore = async id => ((((await dump(p))['privateStats/uxU'] || {}).perQuestion || {})[id] || { n: 0 }).n;
     const na = await nBefore(qa.id), nb = await nBefore(qb.id);
-    await p.click('#cf-yes');
+    await p.click('[data-nav=mypage]');
+    ok(!(await cfOpen(p)) && await p.isVisible('#v-mypage'), `${tag} practice with answers → nav without asking`);
     await p.waitForFunction(id => { const d = globalThis.__fb.dump(); return Object.keys(d).some(k => k.startsWith('players/uxU/sessions/')) && d['privateStats/uxU'] && d['privateStats/uxU'].perQuestion[id]; }, qb.id, { timeout: 5000 }).catch(() => {});
     st = await dump(p);
     const sess = Object.keys(st).filter(k => k.startsWith('players/uxU/sessions/')).map(k => st[k]);
-    ok(await p.isVisible('#v-mypage') && sess.length === 1 && sess[0].total === 2 && sess[0].mode === 'practice' && st['privateStats/uxU'].perQuestion[qa.id].n === na + 1 && st['privateStats/uxU'].perQuestion[qb.id].n === nb + 1, `${tag} 記録して移動する → session of 2 + per-question records saved`);
+    ok(sess.length === 1 && sess[0].total === 2 && sess[0].mode === 'practice' && st['privateStats/uxU'].perQuestion[qa.id].n === na + 1 && st['privateStats/uxU'].perQuestion[qb.id].n === nb + 1, `${tag} practice nav keeps the records (session of 2 + per-question records saved)`);
     /* 練習の「中断してホームへ」は今までどおり確認なし */
     await startPractice(p); await answerCur(p);
     await p.click('#quit'); await p.waitForTimeout(100);

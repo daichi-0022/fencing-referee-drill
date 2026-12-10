@@ -1422,15 +1422,14 @@ function makeSession(r){
   const end = r.tEnd || performance.now();
   return { at: new Date().toISOString(), mode: r.meta.mode, weapon: r.meta.weapon, cats: r.meta.cats, level: String(r.meta.level), total: r.answers.length, correct, score, timeSec: Math.min(5999, Math.round((end - r.t0) / 100) / 10) };
 }
-/* 途中でやめると何を失うか。null なら失うものはない（練習は中断しても答えた分を記録する） */
+/* 途中でやめると何を失うか。null なら失うものはない */
 function runLoss(){
   const r = state.run;
   if (state.view === 'drill' && r) {
     const m = r.meta.mode;
     if (m === 'ranked' || m === 'exam') return { kind: m, n: r.answers.length };
     if (m === 'challenge') return r.done ? null : { kind: m }; // 決定した時点で記録済み
-    if (m === 'practice' && r.answers.length) return { kind: m, n: r.answers.length };
-    return null;
+    return null; // 練習は、中断・移動しても答えた分を記録する（go() / doQuit()）ので確認しない
   }
   if (state.view === 'vq' && VQ.exam && state.exam) return { kind: 'exam', n: state.exam.text.length };
   return null;
@@ -1457,21 +1456,20 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); closeAsk(true); }
   else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('cf-yes') ? $('cf-no') : $('cf-yes')).focus(); }
 }, true);
-const LOSS_NAME = { ranked: 'ランク戦', exam: '昇格試験', challenge: '今日のチャレンジ', practice: '練習' };
+const LOSS_NAME = { ranked: 'ランク戦', exam: '昇格試験', challenge: '今日のチャレンジ' };
 function askLeave(loss, onYes, nav){
   const name = LOSS_NAME[loss.kind], act = nav ? '中断して移動' : '中断';
-  const msg = loss.kind === 'practice' ? `ここまでに答えた${loss.n}問は記録してから移動します。`
-    : loss.kind === 'ranked' ? 'この回は記録されず、ランキングにも載りません。'
+  const msg = loss.kind === 'ranked' ? 'この回は記録されず、ランキングにも載りません。'
     : loss.kind === 'exam' ? 'ここまでの回答は記録されず、合否も出ません。'
     : 'この挑戦は記録されません。';
-  ask({ title: `${name}を${act}しますか？`, msg, yes: loss.kind === 'practice' ? '記録して移動する' : `${act}する（記録されません）`, onYes });
+  ask({ title: `${name}を${act}しますか？`, msg, yes: `${act}する（記録されません）`, onYes });
 }
 function doQuit(){
   const r = state.run; clearInterval(tick);
   if (r && r.meta.mode === 'practice' && r.answers.length) persist(makeSession(r), r.answers).then(() => { if (state.view === 'home') renderHome(); });
   state.run = null; $('d-licnote').hidden = true; show('home'); renderHome();
 }
-function quit(){ const loss = runLoss(); if (loss && loss.kind !== 'practice') return askLeave(loss, doQuit, false); doQuit(); }
+function quit(){ const loss = runLoss(); if (loss) return askLeave(loss, doQuit, false); doQuit(); }
 $('quit').addEventListener('click', quit);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('ov').hidden) { closeCard(); return; }
