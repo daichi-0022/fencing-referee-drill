@@ -1890,6 +1890,7 @@ function showOnboarding(withGoal){
   if (needNick) store.nickAsked = true;
   save();
   $('r-onb').hidden = !withGoal && !needNick;
+  if (!$('r-onb').hidden) $('cele-area').querySelectorAll('.cele, .conf').forEach(x => x.remove()); // 入力欄に演出を重ねない
   $('r-goalbox').hidden = !withGoal; $('r-goal').innerHTML = goalButtons(cleanPlayer(P).dailyGoal);
   $('r-onb').setAttribute('aria-labelledby', withGoal ? 'r-onb-h' : 'r-nick-h');
   $('r-nick').hidden = !needNick; $('r-nick-in').value = ''; $('r-nick-msg').textContent = '';

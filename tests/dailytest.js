@@ -111,7 +111,7 @@ const finishRun = async (p, right = () => true) => { let i = 0; while (await p.i
 
   /* ---------- お休みチケット：7日連続で1枚（最大2枚）、休んだ日に使う ---------- */
   {
-    const base = { nickname: 'チケット', totalAnswered: 0, totalCorrect: 0, catStats: {}, best: null, weekly: null, sessions: 0, streakDays: 6, lastPlayed: '', updatedAt: '', xp: 500, dailyGoal: 5, goalStreak: 6, lastGoalDate: '2026-12-09', freezes: 0, todayDate: '2026-12-09', todayCount: 5 };
+    const base = { nickname: 'チケット', totalAnswered: 30, totalCorrect: 30, catStats: {}, best: null, weekly: null, sessions: 0, streakDays: 6, lastPlayed: '', updatedAt: '', xp: 500, dailyGoal: 5, goalStreak: 6, lastGoalDate: '2026-12-09', freezes: 0, todayDate: '2026-12-09', todayCount: 5 };
     let p = await open(b, { day: D1, state: { 'players/dU': base } });
     await practice(p, 5, true);
     let c = await card(p);
