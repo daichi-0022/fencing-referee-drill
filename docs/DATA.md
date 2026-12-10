@@ -42,7 +42,7 @@ Firestore のデータと `firestore.rules`、claude.ai 版・localStorage 版�
 | `freezes` | int 0〜2 | お休みチケット。ノルマの連続7日ごとに1枚もらえる |
 | `goalStreak` | int 0〜10000 | ノルマを達成した連続日数 |
 | `lastGoalDate` | `''` または日付 | 最後にノルマを達成した日 |
-| `challenge` | null または map | 今日のチャレンジの自分の結果 `{date, correct bool, timeSec 0〜600}` |
+| `challenge` | null または map | 今日のチャレンジの自分の結果 `{date, correct bool, timeSec 0〜600}`。決定の前に中断したときも、その日の挑戦は使ったことにして `correct: false`（`timeSec` は中断までの秒数）で残す。中断かどうかは端末の `chal.aborted` だけが持つ |
 | `license` | map（任意） | `{foil, epee, sabre}`。それぞれ `{g, at, xpBase}` |
 | `license.*.g` | 0〜4 | 0=仮免許、1=3級、2=2級、3=1級、4=マスター。前の値から +1 までしか上げられない |
 | `license.*.at` | `''` または日付 | 交付日（昇格した日） |
@@ -87,6 +87,7 @@ Firestore のデータと `firestore.rules`、claude.ai 版・localStorage 版�
 - `date` は、サーバー時刻の±2日以内の日付でなければなりません。
 - 作成は1回だけで、更新も削除もできません。
 - 出題は日付から決まり、全員が同じ問題を解きます。複数選択の問題は除きます（`challengeQ()`）。
+- 決定の前に中断したときは、entry を作りません（ランキングと正解率には入りません）。その日はもう挑戦できないように、カードの `challenge` と端末の `chal` にだけ不正解として残します（`abortChallenge()`）。
 
 ### results/{uid}/events/{eventId}：成績（本人だけ）
 
@@ -218,6 +219,11 @@ claude.ai 版には、今日のチャレンジの共有ランキング、YouTube
   - `filters`
   - `migrated`（オンラインに移した uid）
   - 毎日学習の端末側の値：`goal`、`daily`、`chal`、`freezeNote`
+    - `chal`：今日のチャレンジの結果 `{date, correct, timeSec}`。決定の前に中断したときは `aborted: true` も付ける（ホームの表示を「中断」にするため。カードの `challenge` には書かない）
+  - 画面の覚え：
+    - `homeOpen`（bool）：ホームの「種目やカテゴリを選んで練習」の折りたたみを開いているか
+    - `lib`（`glossary` / `cards`）：資料で最後に開いたタブ
+    - `onboarded`（bool）：最初の練習の結果画面で、1日の目標とニックネームを聞いたか（聞くのは1回だけ）
 - `refdrill.results.v1`：成績の配列（Firebase 版と同じ形。`id` を含む）
 
-オンライン版でも `refdrill.v1` は使います。今日の進み具合、フィルター、移行済みの印を置くためです。
+オンライン版でも `refdrill.v1` は使います。今日の進み具合、フィルター、画面の覚え、移行済みの印を置くためです。
