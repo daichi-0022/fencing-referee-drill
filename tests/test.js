@@ -53,7 +53,7 @@ async function playPractice(p, n) {
   for (let i = 0; i < 5; i++) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); }
   ok(await p.evaluate(() => window.__fake.writes.length) === writesBefore, 'no writes during a session');
   ok(await p.isHidden('#d-exp') || /20問を終えたあと/.test(await p.textContent('#d-exp')), 'ranked: no explanation while answering');
-  await p.click('#quit');
+  await p.click('#quit'); await p.click('#cf-yes'); // ランク戦の中断は画面内で確認してから
   await playRanked(p, i => (i % 2) + 1);
   ok(/ランキングに登録しました/.test(await p.textContent('#r-status')), 'alice ranked saved to db');
   ok((await p.$$('#r-list li')).length === 20, 'ranked result lists all 20 explanations');

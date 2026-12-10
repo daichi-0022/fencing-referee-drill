@@ -19,6 +19,8 @@
 --ink:light-dark(#141414,#efede8);
 --mute:light-dark(#5b5b5b,#a3a19b);
 --line:light-dark(#d9d7d2,#2f2f2f);
+/* 入力欄・押せる部品の枠（背景・--panel との比 3:1 以上） */
+--line-strong:light-dark(#8a8781,#6b6964);
 --panel:light-dark(#f4f3f0,#171717);
 --case:light-dark(#151515,#1d1d1d);
 --case-ink:#f3f1ea;
@@ -29,7 +31,10 @@
 --piste:light-dark(#e6e4df,#262626);
 --piste-warn:light-dark(#cfccc5,#3a3a3a);
 --fencer:light-dark(#ffffff,#e9e6de);
---focus:light-dark(#11883c,#33c766)}
+--focus:light-dark(#11883c,#33c766);
+/* 星・等級の金（地との比 4.5:1 以上）と、お休みチケットの青 */
+--gold:light-dark(#946c00,#f6b400);
+--ticket:light-dark(#1d4ed8,#7aa7ff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -46,10 +51,10 @@ h1,h2,h3{line-height:1.15;letter-spacing:-.01em;margin:0}
 /* header */
 .top{background:var(--case);color:var(--case-ink);border-bottom:1px solid var(--case-edge)}
 .top .inner{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding-block:10px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;background:none;border:0;padding:6px 0;color:var(--case-ink)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;background:none;border:0;padding:6px 0;min-height:44px;color:var(--case-ink)}
 .brand svg{flex:none}
 nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-nav button{background:none;border:1px solid transparent;color:#c9c6bd;border-radius:6px;padding:0 12px;min-height:40px;font-size:15px}
+nav button{background:none;border:1px solid transparent;color:#c9c6bd;border-radius:6px;padding:0 12px;min-height:44px;font-size:15px}
 nav button:hover{color:#fff;border-color:#3a3a3a}
 nav button[aria-current=page]{color:#fff;border-color:#555;background:#232323}
 main{padding-block:24px 64px}
@@ -79,12 +84,12 @@ main{padding-block:24px 64px}
 .ring .bg{stroke:var(--panel)}.ring .fg{stroke:var(--green);transition:stroke-dashoffset .6s ease}
 .ring.done .fg{stroke:var(--green)}
 .goals{display:flex;gap:4px;flex-wrap:wrap}
-.goals button{min-height:32px;min-width:44px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:13px;padding:0 8px}
+.goals button{min-height:44px;min-width:44px;border:1px solid var(--line-strong);border-radius:999px;background:var(--bg);font-size:13px;padding:0 8px}
 .goals button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .tickets{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}
 .tickets i{width:16px;height:12px;border-radius:3px;border:1.5px solid var(--mute);display:inline-block}
-.tickets i.on{background:#3b82f6;border-color:#3b82f6}
-.fz{font-size:13px;color:#2563eb;font-weight:700;margin:0}
+.tickets i.on{background:var(--ticket);border-color:var(--ticket)}
+.fz{font-size:13px;color:var(--ticket);font-weight:700;margin:0}
 .lvchip{display:inline-flex;align-items:center;gap:6px;font-family:Oswald,"Noto Sans JP",sans-serif;font-weight:600;font-size:15px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--panel);white-space:nowrap}
 .xpbar{height:8px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
 .xpbar i{display:block;height:100%;background:var(--green)}
@@ -100,20 +105,20 @@ main{padding-block:24px 64px}
 .lic .lh b{font-size:17px}
 .lic .lh .no{margin-left:auto;font-family:Oswald,monospace;font-size:15px;letter-spacing:.04em;color:#f6b400}
 .lic .lb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;padding:14px 16px}
-.lic .ph{width:72px;height:90px;border-radius:8px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:22px;font-weight:600;color:var(--ink);text-align:center;line-height:1.1}
-.lic .ph small{display:block;font-size:11px;color:var(--mute);font-family:"Noto Sans JP",sans-serif}
+.lic .lic-photo{width:72px;height:90px;border-radius:8px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:22px;font-weight:600;color:var(--ink);text-align:center;line-height:1.1}
+.lic .lic-photo small{display:block;font-size:11px;color:var(--mute);font-family:"Noto Sans JP",sans-serif}
 .lic .info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;align-content:start}
 .lic .info dt{color:var(--mute)}.lic .info dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 .lic .ws{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .lic .w{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .lic .w h4{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:6px}
 .lic .w .gr{font-size:18px;font-weight:700}
-.stars{color:#d29b00;letter-spacing:1px;font-size:15px;white-space:nowrap}.stars .off{color:var(--line)}
+.stars{color:var(--gold);letter-spacing:1px;font-size:15px;white-space:nowrap}.stars .off{color:var(--line)}
 .lic .w .st{font-size:12px;color:var(--mute);margin:0}
 .lic .w .btn{min-height:44px;font-size:14px;padding:0 10px}
 .lic .foot{grid-column:1/-1;font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
 .licm{font-family:Oswald,"Noto Sans JP",sans-serif;font-size:11px;color:var(--mute);margin-left:6px;white-space:nowrap}
-.licm b{color:#d29b00;font-weight:600}
+.licm b{color:var(--gold);font-weight:600}
 /* 成績（本人だけが見る試合記録） */
 .rs-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:18px}
 .rs-kpi div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -136,36 +141,41 @@ main{padding-block:24px 64px}
 .rs-ev .h .pl{margin-left:auto;font-family:Oswald,sans-serif;font-size:20px;white-space:nowrap}
 .rs-ev .m{font-size:13px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}
 .rs-ev .a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-.rs-ev .a .btn{min-height:40px;font-size:14px;padding:0 12px}
+.rs-ev .a .btn{min-height:44px;font-size:14px;padding:0 12px}
 .rs-empty{border:2px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center}
 .rs-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
 .rs-form .full{grid-column:1/-1}
 .rs-form label>span,.rs-form .lb{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px}
-.rs-form input,.rs-form select,.rs-form textarea{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)}
+.rs-form input,.rs-form select,.rs-form textarea{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)}
 .rs-form textarea{min-height:90px}
 .bouts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .bout{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px}
 .bout.err{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg))}
-.bout .vd{min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-family:Oswald,sans-serif;font-size:18px;background:var(--bg)}
+.bout .vd{min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--line-strong);font-weight:700;font-family:Oswald,sans-serif;font-size:18px;background:var(--bg)}
 .bout .vd.V{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}
-.bout .vd.D{background:var(--red);border-color:var(--red);color:#fff}
+.bout .vd.D{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1a0405)}
 .bout .sc{display:flex;align-items:center;gap:2px}
-.bout .sc button{min-width:36px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:18px}
+.bout .sc button{min-width:44px;min-height:44px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel);font-size:18px}
 .bout .sc b{min-width:28px;text-align:center;font-family:Oswald,sans-serif;font-size:20px}
 .bout .sc small{font-size:11px;color:var(--mute);display:block;text-align:center}
 .bout input{min-height:44px}
-.bout .del{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:13px}
+.bout .del{min-height:44px;min-width:44px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg);padding:0 8px;font-size:13px}
 .bout .rd{min-height:44px;width:auto}
 .bout .msg{grid-column:1/-1;font-size:12px;color:var(--red);font-weight:700}
 .quick{display:flex;gap:6px;flex-wrap:wrap}
 .quick input{flex:1 1 12em}
 @media(max-width:700px){.rs-grid,.rs-form{grid-template-columns:minmax(0,1fr)}.rs-mini{grid-template-columns:minmax(0,1fr)}.bout{grid-template-columns:auto auto auto auto}.bout input.nm2{grid-column:1/-1;order:5}.bout .del{order:4}.bout .rd{grid-column:1/-1;width:100%}}
 @media(max-width:700px){.lic .ws{grid-template-columns:minmax(0,1fr)}}
+/* スマホ：得点の −／＋ を 44px にすると1行に入らないので、勝敗と得点の段・相手の名前と削除の段の2段にする */
+@media(max-width:560px){.bout{display:flex;flex-wrap:wrap}.bout .rd{order:-1;flex:1 1 100%}.bout input.nm2{order:1;flex:1 1 8em}.bout .del{order:2}.bout .msg{order:3;flex:1 1 100%}}
 /* 画面内の演出（ノルマ達成・レベルアップ） */
-.cele{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--case);color:#fff;border:2px solid var(--green);border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);pointer-events:none}
+.cele{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--case);color:#fff;border:2px solid var(--green);border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;width:min(360px,calc(100vw - 32px));pointer-events:none}
+/* left:50% の固定配置は幅が画面の半分に縮むので、幅を決める。見出しは語の途中で折らない（空白の位置でだけ折る） */
+.cele>div{min-width:0;flex:1}
+.cele b{word-break:keep-all;overflow-wrap:normal}
 .cele b{font-size:18px}
 .cele span{font-size:14px;color:#cfccc3}
-.cele .ic{font-family:Oswald,sans-serif;font-size:26px;color:#f6b400}
+.cele .ic{flex:none;font-family:Oswald,sans-serif;font-size:26px;color:#f6b400}
 .conf{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}
 .conf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px}
 @media(prefers-reduced-motion:no-preference){.cele{animation:celePop .35s ease-out}.conf i{animation:fall 1.6s ease-in forwards}}
@@ -183,7 +193,7 @@ main{padding-block:24px 64px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg label{position:relative}
 .seg input{position:absolute;opacity:0;inset:0;margin:0}
-.seg span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:var(--bg)}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line-strong);border-radius:8px;font-size:15px;background:var(--bg)}
 .seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seg input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
 .seg label:hover span{border-color:var(--ink)}
@@ -206,7 +216,7 @@ main{padding-block:24px 64px}
 .reset{margin-top:18px;font-size:14px}
 .linkbtn{background:none;border:0;padding:8px 0;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:14px;min-height:44px}
 .confirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
-.confirm .btn{min-height:40px;padding:0 14px;font-size:14px}
+.confirm .btn{min-height:44px;padding:0 14px;font-size:14px}
 /* drill */
 .drill{max-width:880px;margin:0 auto}
 .dhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -245,10 +255,11 @@ main{padding-block:24px 64px}
 .choice.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg))}
 .choice.ok .k{background:var(--green);color:light-dark(#fff,#04140a)}
 .choice.ng{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
-.choice.ng .k{background:var(--red);color:#fff}
+.choice.ng .k{background:var(--red);color:light-dark(#fff,#1a0405)}
 .fb{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
-.verdict{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
-.verdict .dot{width:14px;height:14px;border-radius:50%}
+.verdict{display:flex;align-items:flex-start;gap:10px;font-size:20px;font-weight:700}
+/* 正誤の印は幅を削られないように flex:none。文が2行になっても1行目の高さにそろえる（20px×1.6 の行の中央） */
+.verdict .dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:9px}
 .verdict.ok .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
 .verdict.ng .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
 .fb p{margin:8px 0}
@@ -261,7 +272,7 @@ main{padding-block:24px 64px}
 .rp .rpbtn .flag,.flagbtn .flag{flex:none}
 .taghead{display:flex;align-items:flex-start;gap:8px}
 .taghead .tags{flex:1}
-.flagbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;min-width:44px;padding:0 10px;border:1.5px solid var(--warn);border-radius:999px;background:var(--bg);color:var(--warn);font-size:13px;font-weight:700;margin-bottom:10px}
+.flagbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border:1.5px solid var(--warn);border-radius:999px;background:var(--bg);color:var(--warn);font-size:13px;font-weight:700;margin-bottom:10px}
 .flagbtn:hover{background:var(--warn-bg)}
 .flagbtn:disabled{border-color:var(--line);color:var(--mute);cursor:default;background:var(--bg)}
 .flagbtn[aria-expanded=true]{background:var(--warn);color:var(--bg)}
@@ -272,15 +283,17 @@ main{padding-block:24px 64px}
 .rpform{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel);display:flex;flex-direction:column;gap:10px}
 .rpform .lbl2{font-size:13px;font-weight:700;color:var(--mute)}
 .rpkinds{display:flex;flex-wrap:wrap;gap:6px}
-.rpkinds button{min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;text-align:left}
+.rpkinds button{min-height:44px;padding:4px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--bg);font-size:14px;text-align:left}
 .rpkinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.rpform textarea{font:inherit;font-size:16px;width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:vertical}
+.rpform textarea{font:inherit;font-size:16px;width:100%;min-height:90px;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);resize:vertical}
 .rpform .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rpform .cnt{margin-left:auto;font-size:12px;color:var(--mute)}
 .rpform .msg{font-size:13px;margin:0}
 .rpform .msg.ng{color:var(--red)}
 .vx-result .rp{padding:12px 18px 0;margin:0}
 .fbrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+/* 報告フォームを開いている間は、下に固定した「次へ」「決定」の帯を外す（送信・やめるが帯の下に隠れないように） */
+#v-drill:has(.rpform) .fbrow,#v-drill:has(.rpform) .submit-row{position:static}
 @media(max-width:560px){.fbrow{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:12px -4px 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}.fbrow .btn{flex:1 1 100%;min-height:52px;font-size:17px}}
 .keys{font-size:13px;color:var(--mute)}
 /* result */
@@ -373,7 +386,11 @@ main{padding-block:24px 64px}
 .ovp{background:var(--bg);color:var(--ink);border-radius:14px;width:min(560px,100%);max-height:calc(100svh - 32px);overflow:auto;border:1px solid var(--line)}
 .ovh{background:var(--case);color:var(--case-ink);padding:16px 18px;display:flex;align-items:center;gap:12px}
 .ovh h2{font-size:22px;color:#fff;flex:1;overflow-wrap:anywhere}
-.ovh button{background:none;border:1px solid #444;color:#fff;border-radius:8px;min-height:40px;padding:0 12px}
+.ovh button{background:none;border:1px solid #444;color:#fff;border-radius:8px;min-height:44px;padding:0 12px}
+/* 記録を失う操作の確認（画面内のダイアログ） */
+.cf-acts{display:flex;gap:10px;flex-wrap:wrap}
+.cf-acts .btn{flex:1 1 12em}
+.btn.danger{border-color:var(--red);color:var(--red)}
 .ovb{padding:16px 18px 20px}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .mini div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -438,8 +455,10 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 .vx-seek{position:relative;margin-top:10px;padding-top:22px}
 .vx-seek input{width:100%;margin:0;accent-color:var(--green);height:28px}
 .vx-pin{position:absolute;top:0;transform:translateX(-50%);width:22px;height:22px;border-radius:50%;border:0;background:#f6b400;color:#111;font:700 12px/22px Oswald,sans-serif;padding:0}
+/* 印の見た目は 22px のまま、押せる範囲を 44px に広げる */
+.vx-pin::before{content:"";position:absolute;inset:-11px;border-radius:50%}
 .vx-marks{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.vx-marks button{display:flex;align-items:center;gap:8px;background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:40px;padding:0 10px;font-size:14px;text-align:left}
+.vx-marks button{display:flex;align-items:center;gap:8px;background:#232323;border:1px solid #444;color:#f3f1ea;border-radius:8px;min-height:44px;padding:0 10px;font-size:14px;text-align:left}
 .vx-marks b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f6b400;color:#111;font:700 12px Oswald,sans-serif;flex:none}
 .vx-board{margin-top:10px;background:#050505;border:1px solid #333;border-radius:10px;padding:12px clamp(10px,3vw,24px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px clamp(8px,2vw,28px);align-items:center}
 .vx-board.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -739,6 +758,16 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <div class="nick"><input id="nk-in" maxlength="20" autocomplete="nickname" aria-label="ニックネーム"><button class="btn main" type="submit">決定</button><button class="btn" type="button" id="nk-later">あとで</button></div>
       <p class="hint" id="nk-msg" aria-live="polite" style="margin:8px 0 0"></p>
     </form>
+  </div>
+</div>
+
+<div class="ov" id="cf" hidden>
+  <div class="ovp" role="alertdialog" aria-modal="true" aria-labelledby="cf-h" aria-describedby="cf-msg">
+    <div class="ovh"><h2 id="cf-h"></h2></div>
+    <div class="ovb">
+      <p id="cf-msg" style="margin:0 0 16px"></p>
+      <div class="cf-acts"><button class="btn danger" type="button" id="cf-yes"></button><button class="btn main" type="button" id="cf-no">続ける</button></div>
+    </div>
   </div>
 </div>
 
@@ -1380,18 +1409,68 @@ function next(){
 }
 $('d-choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b || !state.run) return; select(+b.dataset.i); });
 $('d-submit').addEventListener('click', decide);
-$('next').addEventListener('click', next);
+/* 報告フォームに入力したまま「次へ」を押したら、送らずに進んでよいかを聞く */
+const unsentReport = () => { const f = document.querySelector('#v-drill .rpform'); return !!f && (!!f.querySelector('[data-rpk][aria-pressed=true]') || !!f.querySelector('textarea').value.trim()); };
+$('next').addEventListener('click', () => {
+  if (unsentReport()) return ask({ title: '報告を送らずに進みますか？', msg: '選んだ種類と入力したコメントは送られません。送るときは「報告に戻る」を押して「送信」を押してください。', yes: '送らずに進む', no: '報告に戻る', onYes: next });
+  next();
+});
 function makeSession(r){
   const correct = r.answers.filter(a => a.ok).length;
   const score = r.answers.reduce((s, a) => s + (a.ok ? (PTS[a.q.level] || 10) : 0), 0);
   const end = r.tEnd || performance.now();
   return { at: new Date().toISOString(), mode: r.meta.mode, weapon: r.meta.weapon, cats: r.meta.cats, level: String(r.meta.level), total: r.answers.length, correct, score, timeSec: Math.min(5999, Math.round((end - r.t0) / 100) / 10) };
 }
-function quit(){
+/* 途中でやめると何を失うか。null なら失うものはない（練習は中断しても答えた分を記録する） */
+function runLoss(){
+  const r = state.run;
+  if (state.view === 'drill' && r) {
+    const m = r.meta.mode;
+    if (m === 'ranked' || m === 'exam') return { kind: m, n: r.answers.length };
+    if (m === 'challenge') return r.done ? null : { kind: m }; // 決定した時点で記録済み
+    if (m === 'practice' && r.answers.length) return { kind: m, n: r.answers.length };
+    return null;
+  }
+  if (state.view === 'vq' && VQ.exam && state.exam) return { kind: 'exam', n: state.exam.text.length };
+  return null;
+}
+/* 記録を失う操作の確認（alert / confirm は使わず、画面内のダイアログで聞く） */
+let CF = null;
+function ask(o){
+  CF = { ...o, back: document.activeElement };
+  $('cf-h').textContent = o.title; $('cf-msg').textContent = o.msg;
+  $('cf-yes').textContent = o.yes; $('cf-no').textContent = o.no || '続ける';
+  $('cf').hidden = false; $('cf-no').focus();
+}
+function closeAsk(restore){
+  const c = CF; CF = null; $('cf').hidden = true;
+  if (restore && c && c.back && document.contains(c.back) && c.back.focus) c.back.focus({ preventScroll: true });
+  return c;
+}
+$('cf-yes').addEventListener('click', () => { const c = closeAsk(false); if (c && c.onYes) c.onYes(); });
+$('cf-no').addEventListener('click', () => closeAsk(true));
+$('cf').addEventListener('click', e => { if (e.target === $('cf')) closeAsk(true); });
+document.addEventListener('keydown', e => {
+  if ($('cf').hidden) return;
+  e.stopPropagation(); // 確認を出している間は、ドリルの数字キー・Enter を動かさない（Enter はフォーカス中のボタンを押す）
+  if (e.key === 'Escape') { e.preventDefault(); closeAsk(true); }
+  else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === $('cf-yes') ? $('cf-no') : $('cf-yes')).focus(); }
+}, true);
+const LOSS_NAME = { ranked: 'ランク戦', exam: '昇格試験', challenge: '今日のチャレンジ', practice: '練習' };
+function askLeave(loss, onYes, nav){
+  const name = LOSS_NAME[loss.kind], act = nav ? '中断して移動' : '中断';
+  const msg = loss.kind === 'practice' ? `ここまでに答えた${loss.n}問は記録してから移動します。`
+    : loss.kind === 'ranked' ? 'この回は記録されず、ランキングにも載りません。'
+    : loss.kind === 'exam' ? 'ここまでの回答は記録されず、合否も出ません。'
+    : 'この挑戦は記録されません。';
+  ask({ title: `${name}を${act}しますか？`, msg, yes: loss.kind === 'practice' ? '記録して移動する' : `${act}する（記録されません）`, onYes });
+}
+function doQuit(){
   const r = state.run; clearInterval(tick);
   if (r && r.meta.mode === 'practice' && r.answers.length) persist(makeSession(r), r.answers).then(() => { if (state.view === 'home') renderHome(); });
-  state.run = null; show('home'); renderHome();
+  state.run = null; $('d-licnote').hidden = true; show('home'); renderHome();
 }
+function quit(){ const loss = runLoss(); if (loss && loss.kind !== 'practice') return askLeave(loss, doQuit, false); doQuit(); }
 $('quit').addEventListener('click', quit);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('ov').hidden) { closeCard(); return; }
@@ -2133,7 +2212,7 @@ async function renderChallengeRanking(){
   meBar.hidden = !S.uid;
   meBar.innerHTML = mine ? `<span>今日のチャレンジ</span><b class="rk num">${mine.rank}<small>位 / 正解 ${rows.length}人</small></b><span>挑戦者 ${all.length}人・正解率 ${Math.round(rows.length / all.length * 100)}%</span>`
     : mineAny ? `<span>今日は不正解でした（挑戦者 ${all.length}人・正解率 ${all.length ? Math.round(rows.length / all.length * 100) : 0}%）。また明日。</span>`
-    : `<span>今日の1問に挑戦すると、ここに順位が出ます。</span><button class="btn main" type="button" data-go-chal style="min-height:40px">挑戦する</button>`;
+    : `<span>今日の1問に挑戦すると、ここに順位が出ます。</span><button class="btn main" type="button" data-go-chal style="min-height:44px">挑戦する</button>`;
 }
 $('rk-me').addEventListener('click', e => { if (e.target.closest('[data-go-chal]')) startChallenge(); });
 function renderLevelCard(p){
@@ -2174,7 +2253,7 @@ function renderLicense(p){
   const issued = ats[0] || '', updated = ats[ats.length - 1] || '';
   const year = (issued || today()).slice(0, 4);
   $('mp-lic').innerHTML = `<div class="lh"><b>主審ライセンス</b><span class="licnote" style="color:#cfccc3;margin:0">アプリ内の認定です。公式の審判資格ではありません。</span><span class="no">RD-${year}-${licNo(S.uid)}</span></div>
-    <div class="lb"><div class="ph">Lv<br>${levelOf(p.xp)}<small>総合</small></div>
+    <div class="lb"><div class="lic-photo">Lv<br>${levelOf(p.xp)}<small>総合</small></div>
       <dl class="info"><dt>氏名</dt><dd>${esc(p.nickname || ANON)}</dd><dt>交付日</dt><dd>${esc(issued || '（仮免許）')}</dd><dt>更新日</dt><dd>${esc(updated || '–')}</dd><dt>総合</dt><dd>Lv ${levelOf(p.xp)}・${p.xp}XP</dd></dl>
       <div class="ws">${LIC_W.map(w => {
         const g = L[w].g, e = examState(p, w);
@@ -2468,8 +2547,13 @@ const rsRO = new ResizeObserver(() => { if (state.view === 'results' && RS.list 
 rsRO.observe($('rs-body'));
 /* ---------- nav ---------- */
 const RENDER = { home: renderHome, video: renderVideoList, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards, results: renderResults };
-function go(v){
-  if (state.view === 'drill' && state.run) { clearInterval(tick); state.run = null; }
+function go(v, sure){
+  if (!sure) { const loss = runLoss(); if (loss) return askLeave(loss, () => go(v, true), true); }
+  if (state.view === 'drill' && state.run) {
+    const r = state.run; clearInterval(tick); state.run = null;
+    /* 練習は、答えた分を記録してから移動する（「中断してホームへ」と同じ） */
+    if (r.meta.mode === 'practice' && r.answers.length) persist(makeSession(r), r.answers).then(() => { if (state.view === 'home' || state.view === 'mypage') refreshView(); });
+  }
   if (state.view === 'vq') { if (VQ.exam) { endExamVideo(); state.exam = null; } vqLeave(); }
   if (state.view === 'drill' && $('d-licnote')) $('d-licnote').hidden = true;
   show(v); RENDER[v] && RENDER[v]();
