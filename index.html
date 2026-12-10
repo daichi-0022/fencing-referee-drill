@@ -1334,6 +1334,7 @@ function renderQ(){
   fig.classList.toggle('compact', !q.diagram);
   drawFig();
   closeFlag('d'); updateFlag('d');
+  reportSlot($('d-report'), null); // 前の問題で開いたままの報告フォームを残さない（決定の帯の固定・数字キーが戻るように）
   document.activeElement?.blur?.();
 }
 /* 「全て選べ」（type:"multi"、answer は index の配列）。完全一致のみ正解 */
@@ -1648,7 +1649,7 @@ async function renderRanking(){
     meBar.hidden = false;
     meBar.innerHTML = mine
       ? `<span>あなたの順位</span><b class="rk num">${mine.rank}<small>位 / ${rows.length}人</small></b><span>${esc(h[0])} <b class="num">${esc(mine.v[0])}</b></span><span>${esc(h[2])} <b class="num">${esc(mine.v[2])}</b></span>`
-      : `<span>${tab === 'total' ? 'まだ回答の記録がありません。' : 'ランク戦を完走するとここに順位が出ます。'}</span><button class="btn main" type="button" data-go-ranked style="min-height:40px">ランク戦を始める</button>`;
+      : `<span>${tab === 'total' ? 'まだ回答の記録がありません。' : 'ランク戦を完走するとここに順位が出ます。'}</span><button class="btn main" type="button" data-go-ranked style="min-height:44px">ランク戦を始める</button>`;
   } else meBar.hidden = true;
 }
 $('rk-list').addEventListener('click', e => { const b = e.target.closest('.rrow'); if (b) openCard(b.dataset.id); });
