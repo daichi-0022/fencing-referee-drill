@@ -47,7 +47,7 @@ async function playPractice(p, n) {
   const lsAfter = await p.evaluate(() => JSON.parse(localStorage.getItem('refdrill.v1')));
   ok(lsAfter.migrated && lsAfter.migrated.u_alice && !Object.keys(lsAfter.stats || {}).length, 'migration: flag set, local stats cleared');
   await p.click('[data-nav=mypage]'); await p.waitForTimeout(150);
-  ok(/claude\.ai に保存中/.test(await p.textContent('#mp-badge')), 'mypage badge: db');
+  ok(/claude\.ai に保存中/.test(await p.getAttribute('#h-chip', 'title')), 'header save state: db');
   await p.fill('#nick', 'アリス審判'); await p.click('#nick-save'); await p.waitForTimeout(200);
   const writesBefore = await p.evaluate(() => window.__fake.writes.length);
   await ui.startRanked(p);
@@ -118,7 +118,7 @@ async function playPractice(p, n) {
     ok(/共有されたページで開くと参加できます/.test(await p.textContent('#rk-note')), `${mode}: ranking fallback message`);
     await p.screenshot({ path: `${OUT}/${mode}-${w}-${sc}-ranking.png`, fullPage: true });
     await p.click('[data-nav=mypage]'); await p.waitForTimeout(200);
-    ok(/この端末にだけ保存中/.test(await p.textContent('#mp-badge')), `${mode}: mypage local badge`);
+    ok(/この端末にだけ保存中/.test(await p.getAttribute('#h-chip', 'title')), `${mode}: header save state: local`);
     ok(/1\b|20/.test(await p.textContent('#mp-stats')), `${mode}: mypage stats filled`);
     await p.screenshot({ path: `${OUT}/${mode}-${w}-${sc}-mypage.png`, fullPage: true }); await hscroll(p, mode + ' mypage');
     const ls = await p.evaluate(() => JSON.parse(localStorage.getItem('refdrill.v1')));

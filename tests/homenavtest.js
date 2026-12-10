@@ -81,6 +81,8 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     const idx = await p.$$eval('.mpidx button b', x => x.map(e => e.textContent));
     ok(idx.join(',') === '主審ライセンス,学習の記録,大会記録,設定', `${tag} mypage index ${idx.join(',')}`);
     await p.click('#mp-results');
+    const al = await p.evaluate(() => { const h = document.querySelector('#v-results .ph h1').getBoundingClientRect(), b = document.getElementById('rs-add').getBoundingClientRect(); return Math.abs(h.bottom - b.bottom); });
+    ok(al <= 2, `${tag} 大会記録: heading and 大会を追加 bottoms aligned (${al.toFixed(1)}px)`);
     ok(await p.isVisible('#v-results') && (await p.textContent('#v-results h1')) === '大会記録' && await p.getAttribute('[data-nav=mypage]', 'aria-current') === 'page', `${tag} 大会記録 is inside マイページ`);
     await p.click('#rs-back');
     ok(await p.isVisible('#v-mypage'), `${tag} 大会記録 → マイページに戻る`);
@@ -97,8 +99,10 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     ok(/まず10問やってみる/.test(await goText(p)) && /約3分・全種目から出ます/.test(await p.textContent('#home-today')) && await p.isHidden('#hm-ranked') && await p.isVisible('#b-chal') && await p.isHidden('#home-weak'), `${tag} first: まず10問, challenge only, no ranked, no weak list`);
     ok(/接続中|オンライン|この端末/.test(await p.textContent('#h-chip')), `${tag} first: header shows the save state instead of Lv`);
     const geo = await p.evaluate(() => { const r = document.getElementById('home-go').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; });
-    ok(geo.bottom <= (w < 600 ? 844 - 60 : 900) && geo.h >= 56 && (w > 600 ? geo.w >= 280 : geo.w >= 300), `${tag} main button on the first screen, 56px+ ${JSON.stringify(geo)}`);
+    ok((w > 600 || (geo.top >= 245 && geo.top <= 301)) && geo.bottom <= (w < 600 ? 844 - 60 : 900) && geo.h >= 56 && (w > 600 ? geo.w >= 280 : geo.w >= 300), `${tag} main button on the first screen, 56px+ ${JSON.stringify(geo)}`);
     ok(await p.evaluate(() => !document.getElementById('h-custom').open), `${tag} 設定を選んで練習 is closed at first`);
+    const orphan = await p.evaluate(() => [...document.querySelectorAll('.steps li')].map(li => { const r = document.createRange(); r.selectNodeContents(li.lastChild); const rs = [...r.getClientRects()]; return Math.round(rs[rs.length - 1].width); }));
+    ok(orphan.every(x => x >= 26), `${tag} 3 steps: no line with a single character (last line widths ${orphan})`);
     if (w === 390) await p.screenshot({ path: `${OUT}/home-new-${w}-${sc}.png`, fullPage: false });
     await p.click('#home-go'); await p.waitForTimeout(80);
     ok(/^01 \/ 10/.test((await p.textContent('#d-count')).trim()), `${tag} まず10問 → 10 questions`);
@@ -113,8 +117,16 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     ok(/今日のチャレンジに挑戦/.test(await goText(p)) && await p.isHidden('#hm-chal') && await p.isVisible('#hm-ranked') && /ノルマ達成/.test(await p.textContent('#home-today')), `${tag} goal done → main button is today's challenge, ranked shown`);
     ok(/Lv/.test(await p.textContent('#h-chip')), `${tag} header shows Lv after the first practice`);
     const wk = await p.$$eval('#hw-list .pc', x => x.map(e => parseInt(e.textContent)));
-    ok(await p.isVisible('#home-weak') && wk.length >= 1 && wk.length <= 3 && wk.every(v => v < 100) && wk.every((v, i) => !i || wk[i - 1] <= v), `${tag} weak categories: up to 3, lowest first, no 100% (${wk})`);
+    ok(await p.isVisible('#home-weak') && wk.length >= 1 && wk.length <= 3 && wk.every(v => v < 80) && wk.every((v, i) => !i || wk[i - 1] <= v), `${tag} weak categories: up to 3, lowest first, under 80% (${wk})`);
+    const homeW = await p.$$eval('#hw-list .bar', bs => bs.map(b => [b.querySelector('.nm').textContent, parseInt(b.querySelector('.pc').textContent)]));
     if (w === 390) await p.screenshot({ path: `${OUT}/home-done-${w}-${sc}.png`, fullPage: false });
+    await p.click('[data-nav=mypage]');
+    const mpW = await p.$$eval('#mp-bars .bar', bs => Object.fromEntries(bs.map(b => [b.querySelector('.nm').textContent, parseInt(b.querySelector('.pc').textContent)])));
+    ok(homeW.length && homeW.every(([n, v]) => mpW[n] === v), `${tag} home weak list and mypage category bars use the same numbers ${JSON.stringify(homeW)}`);
+    ok(!(await p.$('#mp-badge')) && !/連続日数/.test(await p.textContent('#mp-stats')), `${tag} mypage: no duplicate save badge / streak meter`);
+    await p.click('[data-mp=mp-set]'); await p.waitForTimeout(700);
+    ok(await p.evaluate(() => { const r = document.getElementById('mp-set').getBoundingClientRect(), nav = document.querySelector('nav').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight - 160 && (innerWidth > 860 || r.top < nav.top); }), `${tag} index → 設定 scrolls to the settings`);
+    await p.click('[data-nav=home]');
     await p.click('#home-go'); await p.waitForTimeout(80);
     ok(/今日のチャレンジ/.test(await p.textContent('#d-mode')), `${tag} main button starts the challenge`);
     await answerCur(p); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
@@ -123,7 +135,7 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     await p.click('[data-nav=mypage]'); await p.click('#mp-goal [data-goal="20"]'); await p.click('[data-nav=home]');
     ok(/今日の練習を始める（9問）/.test(await goText(p)) && /今日のノルマまで あと 9問/.test(await p.textContent('#home-today')) && /約3分/.test(await p.textContent('#home-today')), `${tag} goal 20 → ${await goText(p)}`);
     await p.click('#home-go'); await p.waitForTimeout(80);
-    ok(/^01 \/ 09/.test((await p.textContent('#d-count')).trim()), `${tag} today's practice = remaining count`);
+    ok(/^01 \/ 09/.test((await p.textContent('#d-count')).trim()) && (await p.textContent('#quit')) === '中断する', `${tag} today's practice = remaining count, link 中断する`);
     /* 2回目の練習では、目標とニックネームを聞かない */
     await finishRun(p);
     ok(await p.isHidden('#r-onb'), `${tag} onboarding only once`);
@@ -149,9 +161,69 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     ok(await p.isVisible('#v-mypage') && await p.isHidden('#v-drill') && await p.evaluate(() => { const r = document.getElementById('mp-lic').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), `${tag} 内容を見る → license on mypage (not started)`);
     await p.click('[data-exam=foil]');
     ok(await p.isVisible('#ex') && /10問/.test(await p.textContent('#ex-list')) && /翌日まで/.test(await p.textContent('#ex-list')), `${tag} exam intro before starting`);
-    await p.click('#ex-later');
+    const exm = await p.evaluate(() => ({ inert: document.querySelector('header').inert && document.getElementById('v-mypage').inert, focus: document.activeElement.id }));
+    await p.keyboard.press('Tab'); const f1 = await p.evaluate(() => document.activeElement.id);
+    await p.keyboard.press('Tab'); const f2 = await p.evaluate(() => document.activeElement.id);
+    ok(exm.inert && exm.focus === 'ex-go' && f1 === 'ex-later' && f2 === 'ex-go', `${tag} intro: background inert, focus trapped (${exm.focus} → ${f1} → ${f2})`);
+    await p.keyboard.press('Escape');
+    ok(await p.isHidden('#ex') && await p.evaluate(() => !document.querySelector('header').inert && document.activeElement && document.activeElement.dataset.exam === 'foil'), `${tag} Escape closes the intro, focus back to the button`);
+    await p.click('[data-exam=foil]'); await p.click('#ex-later');
     ok(await p.isHidden('#ex') && await p.isVisible('#v-mypage'), `${tag} あとで closes the intro`);
+    await p.click('[data-nav=home]');
+    const starLine = await p.evaluate(() => { const st = document.querySelector('#hm-exam .stars'), r = document.createRange(), t = st.nextSibling; r.setStart(t, 1); r.setEnd(t, 2); return [Math.round(st.getBoundingClientRect().top), Math.round(r.getBoundingClientRect().top)]; });
+    ok(Math.abs(starLine[0] - starLine[1]) <= 4, `${tag} ★ on the same line as the heading text ${starLine}`);
     ok(p.errs.length === 0, `${tag} console clean ${p.errs.join(' | ')}`);
+    await p.context().close();
+  }
+
+  /* ---------- チャレンジ：問題を出した時点で挑戦済み。再読み込み・別の端末でも「中断」 ---------- */
+  {
+    const tag = 'challenge reload 390-light';
+    let p = await open(b, { uid: 'rU', state: { 'players/rU': card({ totalAnswered: 12, totalCorrect: 9, nickname: 'R' }) } });
+    await p.click('#b-chal'); await p.waitForTimeout(300);
+    let st = await p.evaluate(() => globalThis.__fb.dump());
+    ok(st['players/rU'].challenge && st['players/rU'].challenge.date === D1 && st['players/rU'].challenge.correct === false && st['players/rU'].challenge.timeSec === 0.05, `${tag} shown → card marked 挑戦中 ${JSON.stringify(st['players/rU'].challenge)}`);
+    await p.reload(); await p.waitForTimeout(600); // 偽の Firebase は再読み込みで初期状態に戻るので、ここは端末の記録（chal）で判定される
+    ok(await p.$('#b-chal') === null && /中断/.test(await p.textContent('#hm-chal')), `${tag} reload without answering → no retry, shows 中断`);
+    ok(!st[`challenges/${D1}/entries/rU`] && st['players/rU'].challenge, `${tag} no entry, rules mirror accepted the card`);
+    await p.context().close();
+    p = await open(b, { uid: 'rU', state: st, w: 1280, sc: 'dark' }); // 別の端末（localStorage なし）
+    ok(await p.$('#b-chal') === null && /中断/.test(await p.textContent('#hm-chal')), `${tag} another device also shows 中断`);
+    await p.context().close();
+    /* 決定したら結果で上書きする */
+    p = await open(b, { uid: 'rV', state: { 'players/rV': card({ totalAnswered: 12, totalCorrect: 9, nickname: 'V' }) } });
+    await p.click('#b-chal'); await p.waitForTimeout(100); await answerCur(p, true);
+    await p.waitForFunction(() => /人中|オンライン版/.test(document.getElementById('d-chal').textContent), null, { timeout: 6000 });
+    st = await p.evaluate(() => globalThis.__fb.dump());
+    ok(st['players/rV'].challenge.correct === true && st['players/rV'].challenge.timeSec !== 0.05 && st[`challenges/${D1}/entries/rV`], `${tag} decided → result overwrites 挑戦中 ${JSON.stringify(st['players/rV'].challenge)}`);
+    ok(p.errs.length === 0, `${tag} console clean ${p.errs.join(' | ')}`);
+    await p.context().close();
+  }
+
+  /* ---------- ニックネームが空の既存の利用者：次の練習の結果画面で1回だけ聞く ---------- */
+  {
+    const tag = 'nickname existing 390-light';
+    const p = await open(b, { uid: 'kU', state: { 'players/kU': card({ totalAnswered: 5, totalCorrect: 3, nickname: '' }) } });
+    await ui.startCustom(p, '5'); await finishRun(p);
+    ok(await p.isVisible('#r-onb') && await p.isHidden('#r-goalbox') && await p.isVisible('#r-nick-in'), `${tag} result: nickname prompt only (no goal)`);
+    await p.click('#r-nick [data-go-set]'); await p.waitForTimeout(700);
+    ok(await p.isVisible('#v-mypage') && await p.evaluate(() => { const r = document.getElementById('mp-set').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > 0; }), `${tag} link jumps to マイページの設定`);
+    await ui.startCustom(p, '5'); await finishRun(p);
+    ok(await p.isHidden('#r-onb'), `${tag} asked only once`);
+    ok(p.errs.length === 0, `${tag} console clean ${p.errs.join(' | ')}`);
+    await p.context().close();
+  }
+
+  /* ---------- 今日の練習が復習だけのとき・演出の位置（860px 以下は下） ---------- */
+  {
+    const due = DATA.questions.filter(q => !Array.isArray(q.answer)).slice(0, 3);
+    const p = await open(b, { uid: 'dV', w: 800, state: { 'players/dV': card({ totalAnswered: 20, totalCorrect: 15, xp: 95, dailyGoal: 10, todayDate: D1, todayCount: 8 }), 'privateStats/dV': { perQuestion: Object.fromEntries(due.map(q => [q.id, { n: 1, c: 0, last: false, iv: 1, due: D1 }])) } } });
+    const sub = await p.textContent('#home-today .tsub');
+    ok(/今日の練習を始める（2問）/.test(await goText(p)) && /今日の復習 2問/.test(sub) && !/新しい問題 0問/.test(sub), `review only: ${sub}`);
+    await p.click('#home-go'); await answerCur(p, true); await p.waitForTimeout(100);
+    const cl = await p.evaluate(() => { const c = document.querySelector('#cele-area .cele'); if (!c) return null; const r = c.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
+    ok(cl && cl.top > 900 / 2, `800px: toast at the bottom (same breakpoint as the tab bar) ${JSON.stringify(cl)}`);
+    ok(p.errs.length === 0, `review console clean ${p.errs.join(' | ')}`);
     await p.context().close();
   }
 

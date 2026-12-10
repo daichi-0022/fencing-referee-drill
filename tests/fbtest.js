@@ -56,7 +56,7 @@ const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.doc
   await playRanked(p, i => (i % 3) + 1);
   ok(/ランキングに登録しました/.test(await p.textContent('#r-status')), 'ranked result saved online');
   await p.click('[data-nav=mypage]'); await p.waitForTimeout(200);
-  ok(/オンラインに保存中/.test(await p.textContent('#mp-badge')), 'mypage badge: online');
+  ok(/オンラインに保存中/.test(await p.getAttribute('#h-chip', 'title')), 'header save state: online');
   ok(/別人として扱われ/.test(await p.textContent('#mp-tip')), 'mypage shows data-clearing notice');
   await p.screenshot({ path: `${OUT}/fb-1280-light-mypage.png`, fullPage: true });
   st = await p.evaluate(() => globalThis.__fb.dump());
@@ -95,7 +95,7 @@ const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.doc
   p = await open(b, { uid: 'x' }, 390, 'light');
   ok(p.requested.length === 0, 'no config: SDK not requested');
   await p.click('[data-nav=mypage]'); await p.waitForTimeout(150);
-  ok(/この端末にだけ保存中/.test(await p.textContent('#mp-badge')), 'no config: local badge');
+  ok(/この端末にだけ保存中/.test(await p.getAttribute('#h-chip', 'title')), 'no config: header save state local');
   ok(p.errs.length === 0, 'no config console clean ' + p.errs.join(' | '));
   await p.context().close();
 

@@ -78,15 +78,17 @@ const finishRun = async (p, right = () => true) => { let i = 0; while (await p.i
     while (await p.isVisible('#v-drill')) {
       const n = await p.evaluate(() => document.getElementById('d-count').textContent);
       await answerCur(p, true);
-      if (/^05/.test(n.trim())) ok(/ノルマ達成/.test(await p.textContent('#cele-area')), `${tag} goal reached on the 5th answer (celebration)`);
+      if (/^05/.test(n.trim())) ok(!/ノルマ達成/.test(await p.textContent('#cele-area')), `${tag} first 10 questions: the goal is judged after the result screen, not on the 5th answer`);
       await p.keyboard.press('Enter'); await p.waitForTimeout(30);
     }
     await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent), null, { timeout: 8000 });
+    ok(await p.isVisible('#r-onb') && await p.getAttribute('#r-goal [data-goal="5"]', 'aria-pressed') === 'true', `${tag} first result: asks the daily goal (5 selected)`);
+    ok(!/ノルマ達成/.test(await p.textContent('#cele-area')), `${tag} no goal celebration on the result screen (input fields shown)`);
+    await p.click('[data-nav=home]'); await p.waitForTimeout(300);
+    ok(/ノルマ達成/.test(await p.textContent('#cele-area')), `${tag} goal celebration after leaving the result screen`);
     let c = await card(p);
     ok(c.todayDate === D1 && c.todayCount === 10 && c.dailyGoal === 5 && c.goalStreak === 1 && c.lastGoalDate === D1 && c.streakDays === 1, `${tag} card: today ${c.todayCount}, goal ${c.dailyGoal}, streak ${c.goalStreak}`);
     ok(c.xp === 95 + 10 * 10 + 20 && c.level === levelOf(c.xp), `${tag} xp: 10 correct + goal bonus (${c.xp}, Lv ${c.level})`);
-    ok(await p.isVisible('#r-onb') && await p.getAttribute('#r-goal [data-goal="5"]', 'aria-pressed') === 'true', `${tag} first result: asks the daily goal (5 selected)`);
-    await p.click('[data-nav=home]');
     ok(/連続\s*1\s*日/.test(await todayText(p)) && /今日のチャレンジに挑戦/.test(await p.textContent('#home-go')) && await p.isHidden('#hm-chal'), `${tag} streak 1 shown; goal done → main button is today's challenge`);
     const st1 = await dump(p); await p.context().close();
 

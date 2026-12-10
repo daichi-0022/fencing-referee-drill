@@ -114,7 +114,7 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
       if (v === 'glossary') { await p.fill('#g-q', 'パラード'); const c = await p.locator('#g-list > div').count(); if (!c) P(tag + ' gloss search 0'); await p.fill('#g-q', ''); const all = await p.locator('#g-list > div').count(); log(tag, 'gloss all', all, 'パラード', c); }
       if (v === 'cards') { const c = await p.locator('#pen article').count(); log(tag, 'cards', c); }
       if (v === 'ranking') log(tag, 'rk-note', await p.textContent('#rk-note'));
-      if (v === 'mypage') log(tag, 'mp-badge', await p.textContent('#mp-badge'));
+      if (v === 'mypage') log(tag, 'mp-badge', await p.getAttribute('#h-chip', 'title'));
       await overflow(p, tag + ' ' + v);
       await p.screenshot({ path: OUT + tag + '-' + v + '.png', fullPage: true });
     }

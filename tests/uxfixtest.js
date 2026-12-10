@@ -110,7 +110,7 @@ const small = (p, root) => p.evaluate(root => {
     const c1 = await p.textContent('#d-count');
     await p.click('#d-report [data-rpk=typo]'); await p.fill('#d-report textarea', '確認のテスト');
     await p.click('#next');
-    ok(await cfOpen(p) && /報告を送らずに進みますか/.test(await cfTitle(p)) && (await p.textContent('#d-count')) === c1, `${tag} unsent report → in-page confirm before 次へ`);
+    ok(await cfOpen(p) && /報告を送らずに次へ進みますか/.test(await cfTitle(p)) && (await p.textContent('#d-count')) === c1, `${tag} unsent report → in-page confirm before 次へ`);
     await p.click('#cf-no');
     ok(!(await cfOpen(p)) && await p.inputValue('#d-report textarea') === '確認のテスト' && (await p.textContent('#d-count')) === c1, `${tag} 報告に戻る keeps the input`);
     await p.click('#next'); await p.click('#cf-yes'); await p.waitForTimeout(80);
@@ -171,11 +171,16 @@ const small = (p, root) => p.evaluate(root => {
     const nBefore = async id => ((((await dump(p))['privateStats/uxU'] || {}).perQuestion || {})[id] || { n: 0 }).n;
     const na = await nBefore(qa.id), nb = await nBefore(qb.id);
     await p.click('#go-home');
-    ok(!(await cfOpen(p)) && await p.isVisible('#v-home'), `${tag} practice: logo → home without asking`);
+    ok(await cfOpen(p) && /^中断しますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '中断して移動する', `${tag} practice: logo = same as 中断 (asks, answers are kept)`);
+    await p.click('#cf-yes'); await p.waitForTimeout(100);
+    ok(await p.isVisible('#v-home'), `${tag} 中断して移動する → home`);
     await p.waitForFunction(id => { const d = globalThis.__fb.dump(); return Object.keys(d).some(k => k.startsWith('players/uxU/sessions/')) && d['privateStats/uxU'] && d['privateStats/uxU'].perQuestion[id]; }, qb.id, { timeout: 5000 }).catch(() => {});
     st = await dump(p);
     const sess = Object.keys(st).filter(k => k.startsWith('players/uxU/sessions/')).map(k => st[k]);
     ok(sess.length === 1 && sess[0].total === 2 && st['privateStats/uxU'].perQuestion[qa.id].n === na + 1 && st['privateStats/uxU'].perQuestion[qb.id].n === nb + 1, `${tag} practice: leaving keeps the records`);
+    await startPractice(p);
+    await p.click('#quit'); await p.waitForTimeout(80);
+    ok(!(await cfOpen(p)) && await p.isVisible('#v-home'), `${tag} practice with 0 answers: 中断 without asking`);
     await startPractice(p); await answerCur(p);
     await p.click('#quit');
     ok(await cfOpen(p) && /^中断しますか/.test(await cfTitle(p)) && /記録されます/.test(await p.textContent('#cf-msg')) && (await p.textContent('#cf-yes')) === '中断してホームへ', `${tag} practice 中断 → 「ここまでの回答は記録されます」`);
@@ -185,11 +190,11 @@ const small = (p, root) => p.evaluate(root => {
     await startPractice(p);
     await p.click('#d-flag'); await p.click('#d-report-pre [data-rpk=typo]'); await p.fill('#d-report-pre textarea', '入力中');
     await p.click('#quit');
-    ok(await cfOpen(p) && /報告を送らずに進みますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '送らずに中断する', `${tag} unsent report + 中断 → dialog`);
+    ok(await cfOpen(p) && /報告を送らずに中断しますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '送らずに中断する', `${tag} unsent report + 中断 → dialog`);
     await p.click('#cf-no');
     ok(await p.inputValue('#d-report-pre textarea') === '入力中' && await p.isVisible('#v-drill'), `${tag} 報告に戻る keeps the input`);
     await p.click('#go-home');
-    ok(await cfOpen(p) && /報告を送らずに進みますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '送らずに移動する', `${tag} unsent report + logo → dialog`);
+    ok(await cfOpen(p) && /報告を送らずに移動しますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '送らずに移動する', `${tag} unsent report + logo → dialog`);
     await p.click('#cf-yes'); await p.waitForTimeout(100);
     ok(await p.isVisible('#v-home'), `${tag} 送らずに移動する → home`);
     ok(p.dialogs.length === 0 && p.errs.length === 0, `${tag} no alert/confirm, console clean ${p.dialogs.concat(p.errs).join(' | ')}`);
@@ -259,6 +264,7 @@ const small = (p, root) => p.evaluate(root => {
     await answerCur(p, true);
     const lv = await p.evaluate(() => { const c = document.querySelector('#cele-area .cele'), t = c && c.querySelector('b'), r = c.getBoundingClientRect(); return c && { text: t.textContent, lines: t.getClientRects().length, w: Math.round(r.width), right: r.right <= innerWidth, left: r.left >= 0, top: Math.round(r.top), bottom: Math.round(r.bottom), z: +getComputedStyle(c).zIndex, zDialog: +getComputedStyle(document.getElementById('cf')).zIndex }; });
     ok(lv && lv.zDialog > lv.z, `${tag} dialogs are above the celebration (z ${lv.zDialog} > ${lv.z})`);
+    if (w > 860) ok(lv.top >= await p.evaluate(() => document.querySelector('header').getBoundingClientRect().bottom), `${tag} PC: toast below the header nav ${JSON.stringify(lv)}`);
     if (w <= 560) ok(lv.top > 844 / 2 && lv.bottom <= 844 - 80, `${tag} phone: toast in the lower half, above the 次へ bar / tab bar ${JSON.stringify(lv)}`);
     ok(lv && /レベルアップ/.test(lv.text) && lv.lines === 1 && lv.left && lv.right && lv.w === Math.min(360, w - 32), `${tag} level-up toast: title on one line, ${Math.min(360, w - 32)}px wide ${JSON.stringify(lv)}`);
     if (w === 390 && sc === 'light') await p.screenshot({ path: `${OUT}/ux-m4-390-levelup.png`, fullPage: false });
@@ -270,12 +276,14 @@ const small = (p, root) => p.evaluate(root => {
       return { w: d.width, h: d.height, lines: Math.round(t.height / parseFloat(getComputedStyle(v).lineHeight)), top: Math.round(d.top - t.top) };
     });
     ok(dot.w === 14 && dot.h === 14 && dot.lines >= 2 && dot.top >= 0 && dot.top <= 16, `${tag} verdict dot stays a 14px circle beside the first line ${JSON.stringify(dot)}`);
-    /* M4：ノルマ達成（5問目）の演出 */
+    /* M4：ノルマ達成の演出。最初の10問では、結果画面（目標の入力欄）を離れてから出す */
     for (let i = 0; i < 3; i++) { await p.keyboard.press('Enter'); await answerCur(p, true); }
+    await p.keyboard.press('Enter'); await p.waitForSelector('#v-result:not([hidden])'); await p.waitForTimeout(200);
+    ok(await p.isVisible('#r-onb') && !(await p.$('#cele-area .cele')), `${tag} result with inputs: no toast over them`);
+    await p.click('#r-home'); await p.waitForTimeout(200);
     const gl = await p.evaluate(() => { const t = document.querySelector('#cele-area .cele b'); return t && { text: t.textContent, lines: t.getClientRects().length }; });
-    ok(gl && /ノルマ達成/.test(gl.text) && gl.lines === 1, `${tag} goal toast: title on one line ${JSON.stringify(gl)}`);
+    ok(gl && /ノルマ達成/.test(gl.text) && gl.lines === 1, `${tag} goal toast after leaving the result: title on one line ${JSON.stringify(gl)}`);
     /* M2：ライセンスカードの写真欄 */
-    await p.keyboard.press('Enter'); await p.waitForSelector('#v-result:not([hidden])');
     await p.click('[data-nav=mypage]'); await p.waitForTimeout(200);
     const ph = await p.evaluate(() => {
       const el = document.querySelector('#mp-lic .lic-photo'); if (!el) return null;
