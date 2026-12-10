@@ -12,7 +12,22 @@ exports.init = function (cfg) {
   const isMap = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const keysOk = (d, ks) => Object.keys(d).every(k => ks.includes(k)) && ks.every(k => k in d);
   const rec = r => isInt(r.score) && r.score >= 0 && r.score <= 600 && isInt(r.correct) && r.correct >= 0 && r.correct <= 20 && isNum(r.timeSec) && r.timeSec >= 0 && r.timeSec <= 5999 && isStr(r.at) && r.at.length <= 40;
-  const validPlayer = d => keysOk(d, ['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly', 'sessions', 'streakDays', 'lastPlayed', 'updatedAt'])
+  /* 毎日学習・ライセンスの追加項目（無くても通る）。日付はページの時計から±2日（ルールの request.time の代わり） */
+  const BASE = ['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly', 'sessions', 'streakDays', 'lastPlayed', 'updatedAt'];
+  const OPT = ['xp', 'level', 'dailyGoal', 'todayDate', 'todayCount', 'freezes', 'goalStreak', 'lastGoalDate', 'challenge', 'license', 'examLock'];
+  const isDay = x => isStr(x) && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  const nearNow = x => isDay(x) && Math.abs(Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) - Date.now()) <= 3 * 864e5;
+  const has = (d, k) => Object.prototype.hasOwnProperty.call(d, k);
+  const validLic = l => isMap(l) && Object.keys(l).every(k => ['g', 'at', 'xpBase'].includes(k)) && [0, 1, 2, 3, 4].includes(l.g) && (l.at === '' || isDay(l.at)) && isInt(l.xpBase) && l.xpBase >= 0;
+  const validDaily = d => (!has(d, 'xp') || (isInt(d.xp) && d.xp >= 0 && d.xp <= 1e7)) && (!has(d, 'level') || (isInt(d.level) && d.level >= 1 && d.level <= 999))
+    && (!has(d, 'dailyGoal') || [5, 10, 20].includes(d.dailyGoal)) && (!has(d, 'todayDate') || d.todayDate === '' || nearNow(d.todayDate))
+    && (!has(d, 'todayCount') || (isInt(d.todayCount) && d.todayCount >= 0 && d.todayCount <= 1000)) && (!has(d, 'freezes') || (isInt(d.freezes) && d.freezes >= 0 && d.freezes <= 2))
+    && (!has(d, 'goalStreak') || (isInt(d.goalStreak) && d.goalStreak >= 0 && d.goalStreak <= 10000)) && (!has(d, 'lastGoalDate') || d.lastGoalDate === '' || isDay(d.lastGoalDate))
+    && (!has(d, 'challenge') || d.challenge === null || (isMap(d.challenge) && isDay(d.challenge.date) && typeof d.challenge.correct === 'boolean' && isNum(d.challenge.timeSec) && d.challenge.timeSec >= 0 && d.challenge.timeSec <= 600))
+    && (!has(d, 'license') || (isMap(d.license) && keysOk(d.license, ['foil', 'epee', 'sabre']) && ['foil', 'epee', 'sabre'].every(w => validLic(d.license[w]))))
+    && (!has(d, 'examLock') || (isMap(d.examLock) && Object.keys(d.examLock).every(k => ['foil', 'epee', 'sabre'].includes(k) && isDay(d.examLock[k]))));
+  const licStep = (d, old) => !has(d, 'license') || ['foil', 'epee', 'sabre'].every(w => d.license[w].g <= ((old && old.license && old.license[w] && old.license[w].g) || 0) + 1);
+  const validPlayer = d => isMap(d) && BASE.every(k => has(d, k)) && Object.keys(d).every(k => BASE.includes(k) || OPT.includes(k)) && validDaily(d)
     && isStr(d.nickname) && d.nickname.length <= 20 && isInt(d.totalAnswered) && d.totalAnswered >= 0 && isInt(d.totalCorrect) && d.totalCorrect >= 0 && d.totalCorrect <= d.totalAnswered
     && isMap(d.catStats) && Object.keys(d.catStats).length <= 20
     && (d.best === null || (isMap(d.best) && keysOk(d.best, ['score', 'correct', 'timeSec', 'at']) && rec(d.best)))
@@ -57,11 +72,12 @@ exports.init = function (cfg) {
     isAdmin: () => { const u = fb.auth.currentUser; return !!u && docs.has('admins/' + u.uid); },
     dump: () => Object.fromEntries(docs),
     get: p => (docs.has(p) ? clone(docs.get(p)) : undefined),
-    readable: p => { const s = p.split('/'); if (s[0] === 'reports') return fb.isAdmin(); if (s[0] === 'privateStats') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'admins') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'videoQuestions') { const d = docs.get(p); return !!d && (d.status === 'published' || fb.isAdmin()); } return s[0] === 'players'; },
+    readable: p => { const s = p.split('/'); if (s[0] === 'challenges') return true; if (s[0] === 'reports') return fb.isAdmin(); if (s[0] === 'privateStats') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'admins') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'videoQuestions') { const d = docs.get(p); return !!d && (d.status === 'published' || fb.isAdmin()); } return s[0] === 'players'; },
     check(p, d) {
       const s = p.split('/'), me = fb.auth.currentUser && fb.auth.currentUser.uid;
       if (cfg.denyAll) return false;
-      if (s[0] === 'players' && s.length === 2) return me === s[1] && validPlayer(d);
+      if (s[0] === 'players' && s.length === 2) return me === s[1] && validPlayer(d) && licStep(d, docs.get(p));
+      if (s[0] === 'challenges' && s[2] === 'entries' && s.length === 4) return me === s[3] && !docs.has(p) && nearNow(s[1]) && isMap(d) && keysOk(d, ['correct', 'timeSec', 'nickname', 'at']) && typeof d.correct === 'boolean' && isNum(d.timeSec) && d.timeSec >= 0 && d.timeSec <= 600 && isStr(d.nickname) && [...d.nickname].length <= 20 && isStr(d.at);
       if (s[0] === 'players' && s[2] === 'sessions' && s.length === 4) return me === s[1] && !docs.has(p) && validSession(d);
       if (s[0] === 'privateStats' && s.length === 2) return me === s[1] && keysOk(d, ['perQuestion']) && isMap(d.perQuestion);
       if (s[0] === 'reports' && s.length === 2) { if (fb.failReports) return 'fail'; return !!me && !docs.has(p) && validReport(d, me); }

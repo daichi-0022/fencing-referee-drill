@@ -93,6 +93,28 @@ main{padding-block:24px 64px}
 .dlv .big{font-family:Oswald,sans-serif;font-size:44px;line-height:1;font-weight:600}
 .dlv .sk{font-family:Oswald,sans-serif;font-size:44px;line-height:1;font-weight:600}
 .chalres{margin:8px 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-weight:700}
+/* ライセンスカード（免許証のような体裁） */
+.licnote{font-size:12px;color:var(--mute);margin:4px 0}
+.lic{border-radius:16px;overflow:hidden;border:1px solid var(--line);margin-bottom:24px;background:linear-gradient(135deg,light-dark(#eef6f0,#10221a),light-dark(#f7f3e6,#211d10))}
+.lic .lh{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;background:var(--case);color:#fff;padding:10px 16px}
+.lic .lh b{font-size:17px}
+.lic .lh .no{margin-left:auto;font-family:Oswald,monospace;font-size:15px;letter-spacing:.04em;color:#f6b400}
+.lic .lb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;padding:14px 16px}
+.lic .ph{width:72px;height:90px;border-radius:8px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-family:Oswald,sans-serif;font-size:22px;font-weight:600;color:var(--ink);text-align:center;line-height:1.1}
+.lic .ph small{display:block;font-size:11px;color:var(--mute);font-family:"Noto Sans JP",sans-serif}
+.lic .info{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;align-content:start}
+.lic .info dt{color:var(--mute)}.lic .info dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.lic .ws{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lic .w{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.lic .w h4{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:6px}
+.lic .w .gr{font-size:18px;font-weight:700}
+.stars{color:#d29b00;letter-spacing:1px;font-size:15px;white-space:nowrap}.stars .off{color:var(--line)}
+.lic .w .st{font-size:12px;color:var(--mute);margin:0}
+.lic .w .btn{min-height:44px;font-size:14px;padding:0 10px}
+.lic .foot{grid-column:1/-1;font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
+.licm{font-family:Oswald,"Noto Sans JP",sans-serif;font-size:11px;color:var(--mute);margin-left:6px;white-space:nowrap}
+.licm b{color:#d29b00;font-weight:600}
+@media(max-width:700px){.lic .ws{grid-template-columns:minmax(0,1fr)}}
 /* 画面内の演出（ノルマ達成・レベルアップ） */
 .cele{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--case);color:#fff;border:2px solid var(--green);border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);pointer-events:none}
 .cele b{font-size:18px}
@@ -497,6 +519,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <span class="dmode" id="d-mode" hidden>ランク戦</span>
       <span class="count num" id="d-count"></span>
       <span class="dtime num" id="d-time" hidden></span>
+      <span class="licnote" id="d-licnote" hidden>アプリ内の認定です。公式の審判資格ではありません。</span>
       <div class="prog"><i id="d-prog"></i></div>
       <button class="linkbtn" type="button" id="quit">中断してホームへ</button>
     </div>
@@ -530,6 +553,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <div class="mid"><div class="pct num" id="r-pct"></div><div class="clock num" id="r-total"></div></div>
       <div class="side"><span class="lampb" style="background:var(--red);box-shadow:0 0 12px var(--red)"></span><b class="num" id="r-ng"></b><span>不正解</span></div>
     </div>
+    <p class="licnote" id="r-licnote" hidden>アプリ内の認定です。公式の審判資格ではありません。</p>
     <p class="rstatus" id="r-status" hidden></p>
     <div class="racts">
       <button class="btn main" type="button" id="retry">間違えた問題を解き直す</button>
@@ -561,6 +585,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     </div>
     <div class="vx-head"><h1 id="vq-title"></h1><span class="tag" id="vq-weapon"></span><button type="button" class="flagbtn" id="vq-flag" aria-expanded="false" hidden><svg class="flag" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 15V1.5M3 2h9l-2 3.5 2 3.5H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>報告</span></button></div>
     <p class="hint" id="vq-note" style="margin:-4px 0 12px"></p>
+    <p class="licnote" id="vq-licnote" hidden>昇格試験（実技）：アプリ内の認定です。公式の審判資格ではありません。</p>
     <div class="rp" id="vq-report-pre" hidden></div>
     <section class="vx-monitor" aria-label="映像">
       <div class="vx-screen">
@@ -597,6 +622,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     <div class="vx-actions">
       <button class="btn main" type="button" id="vq-grade" disabled>答え合わせ</button>
       <button class="btn" type="button" id="vq-retry" hidden>もう一度解く</button>
+      <button class="btn main" type="button" id="vq-exam-next" hidden>次へ</button>
       <span class="hint" id="vq-hint"></span>
     </div>
     <section class="vx-result" id="vq-result" hidden aria-live="polite">
@@ -637,6 +663,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
     </div>
     <p class="hint" id="mp-tip" hidden style="margin:-8px 0 16px"></p>
     <div class="dlv" id="mp-lv"></div>
+    <section class="lic" id="mp-lic" aria-label="主審ライセンス"></section>
     <div class="statrow" id="mp-stats"></div>
     <div class="mp">
       <section>
@@ -1377,7 +1404,7 @@ function finish(){
     $('r-h').textContent = wrong.length ? `間違えた問題（${wrong.length}）` : '全問正解';
     $('r-list').innerHTML = wrong.length ? wrong.map(item).join('') : '<li class="okq">すべて正しく判定できました。レベルを上げるか、別の武器で試してみましょう。</li>';
   }
-  $('retry').hidden = !wrong.length;
+  $('retry').hidden = !wrong.length; $('again').hidden = false; $('r-licnote').hidden = true;
   $('again').textContent = ranked ? 'もう一度ランク戦' : '同じ設定でもう一度';
   $('r-rank').hidden = !ranked;
   state.wrong = wrong.map(a => a.q);
@@ -1476,6 +1503,7 @@ $('ov').addEventListener('click', e => { if (e.target === $('ov')) closeCard(); 
 
 /* ---------- my page ---------- */
 function renderMypage(){
+  ready.then(() => { if (state.view === 'mypage' && VY.state === 'idle') loadYouTubeQuestions().then(() => { if (state.view === 'mypage') renderLicense(cleanPlayer(P)); }); });
   badge($('mp-badge'));
   const p = cleanPlayer(P), av = $('mp-avatar');
   av.hidden = !S.avatar; if (S.avatar) av.src = S.avatar;
@@ -1775,6 +1803,7 @@ async function saveVideoResult(id, pts){
   saveLocal(); return 'local';
 }
 $('vq-grade').addEventListener('click', () => {
+  if (VQ.exam) return examVideoGraded();
   VQ.graded = true;
   const q = VQ.q, A = q.answer, ck = vqCardKey(A.card), P = VQ.pick;
   const ok = { point: P.point === A.point, phrase: P.phrase === A.phrase, card: P.card === ck };
@@ -1908,11 +1937,233 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const t = e.target.closest('.rpform textarea'); if (t) t.closest('.rpform').querySelector('.cnt').textContent = `${t.value.length} / 500`; });
 
+
+/* ---------- 毎日学習：ホームの帯・演出・今日のチャレンジ・今日の復習 ---------- */
+function celebrate(e){
+  const area = $('cele-area'); if (!area) return;
+  let ic = '', title = '', sub = '';
+  if (e[0] === 'goal') { ic = '+20'; title = '今日のノルマ達成！'; sub = `連続 ${e[1]}日` + (e[2] ? '・お休みチケットを1枚もらいました' : ''); }
+  else if (e[0] === 'level') { ic = 'Lv ' + e[1]; title = 'レベルアップ！'; sub = `Lv ${e[1]} になりました`; }
+  else if (e[0] === 'license') { ic = '★'.repeat(Math.max(1, e[2])); title = `${WEAPON[e[1]]} ${GRADES[e[2]]}に昇格！`; sub = 'アプリ内の認定です。公式の審判資格ではありません。'; }
+  else return;
+  const t = document.createElement('div'); t.className = 'cele'; t.setAttribute('role', 'status');
+  t.innerHTML = `<span class="ic">${esc(ic)}</span><div><b>${esc(title)}</b><br><span>${esc(sub)}</span></div>`;
+  area.querySelectorAll('.cele').forEach(x => x.remove());
+  area.appendChild(t);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const c = document.createElement('div'); c.className = 'conf'; const cols = ['#d4202a', '#11883c', '#f6b400', '#f6f3e8'];
+    for (let i = 0; i < 18; i++) c.insertAdjacentHTML('beforeend', `<i style="left:${(i * 53) % 100}%;background:${cols[i % 4]};animation-delay:${(i % 6) * 0.08}s"></i>`);
+    area.appendChild(c); setTimeout(() => c.remove(), 2200);
+  }
+  setTimeout(() => t.remove(), 3500);
+}
+const ringSvg = (n, goal) => {
+  const r = 30, C = 2 * Math.PI * r, f = Math.min(1, n / goal);
+  return `<svg class="ring${f >= 1 ? ' done' : ''}" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle class="bg" cx="36" cy="36" r="${r}" fill="none" stroke-width="8"/><circle class="fg" cx="36" cy="36" r="${r}" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}" transform="rotate(-90 36 36)"/></svg>`;
+};
+/* 今日の1問：日付から決まる1問（全員同じ）。複数選択の問題は除く */
+const CH_POOL = qs.filter(q => !isMulti(q)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+const hashStr = s => { let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const challengeQ = ds => CH_POOL.length ? CH_POOL[hashStr('refdrill:' + (ds || today())) % CH_POOL.length] : null;
+const chalToday = () => { const t = today(); P = cleanPlayer(P); return P.challenge && P.challenge.date === t ? P.challenge : store.chal && store.chal.date === t ? store.chal : null; };
+function renderDaily(){
+  P = cleanPlayer(P); rollDay(P, new Date());
+  const n = P.todayCount, g = P.dailyGoal, done = n >= g, t = today();
+  $('dt-goal').innerHTML = `<h3>今日のノルマ</h3><div class="ringrow">${ringSvg(n, g)}<div><div class="big num">${Math.min(n, 999)}<small>/ ${g}問</small></div><p class="sub2">${done ? '達成しました' : `あと ${g - n}問`}</p></div></div>
+    <div class="goals" role="group" aria-label="1日の目標">${GOALS.map(x => `<button type="button" data-goal="${x}" aria-pressed="${x === g}">${x}問</button>`).join('')}</div>`;
+  const st = curStreak(P), fz = store.freezeNote && store.freezeNote.date === t ? store.freezeNote.n : 0;
+  $('dt-streak').innerHTML = `<h3>連続日数</h3><div class="big num">${st}<small>日</small></div>
+    <div class="tickets" aria-label="お休みチケット ${P.freezes}枚">お休みチケット <i class="${P.freezes > 0 ? 'on' : ''}"></i><i class="${P.freezes > 1 ? 'on' : ''}"></i> ${P.freezes}/2</div>
+    ${fz ? `<p class="fz">お休みチケットを${fz}枚使って、連続をつなぎました</p>` : `<p class="sub2">${P.lastGoalDate === t ? '今日のノルマ達成済み' : st ? '今日もノルマを達成して続けましょう' : 'ノルマを達成すると1日目'}</p>`}`;
+  const c = chalToday(), q = challengeQ(t);
+  $('dt-chal').innerHTML = `<h3>今日のチャレンジ</h3>` + (c
+    ? `<div class="big num" style="font-size:28px;color:${c.correct ? 'var(--green)' : 'var(--red)'}">${c.correct ? '正解' : '不正解'}</div><p class="sub2">${c.correct ? `${num(c.timeSec).toFixed(1)}秒` : 'また明日挑戦できます'}</p><button class="btn" type="button" data-go-chrank>ランキングを見る</button>`
+    : `<p class="sub2">今日の1問（全員同じ）。1日1回、速く正解するほど上位です。</p><button class="btn main" type="button" id="b-chal"${q ? '' : ' disabled'}>挑戦する</button>`);
+  const due = dueList().length;
+  $('dt-rev').innerHTML = `<h3>今日の復習</h3><div class="big num">${due}<small>問</small></div><p class="sub2">間違えた問題を 1日後 → 3日後 → 7日後 → 14日後に出します</p>
+    <button class="btn${due ? ' main' : ''}" type="button" id="b-review"${due ? '' : ' disabled'}>${due ? '復習する' : '今日の復習はありません'}</button>`;
+}
+$('v-home').addEventListener('click', e => {
+  const g = e.target.closest('[data-goal]');
+  if (g) { P = cleanPlayer(P); P.dailyGoal = +g.dataset.goal; store.goal = P.dailyGoal; save(); if (S.mode !== 'online') saveLocal(); if (P.todayCount >= P.dailyGoal) gain(0, 0); renderDaily(); return; }
+  if (e.target.closest('#b-chal')) return startChallenge();
+  if (e.target.closest('#b-review')) { const d = dueList(); if (d.length) startRun(shuffle(d), { mode: 'practice', retry: true, review: true, weapon: 'all', cats: ['all'], level: 'all' }); return; }
+  if (e.target.closest('[data-go-chrank]')) { tab = 'challenge'; document.querySelectorAll('#v-ranking [data-tab]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === 'challenge'))); go('ranking'); }
+});
+function startChallenge(){
+  if (chalToday()) return renderDaily();
+  const q = challengeQ(); if (!q) return;
+  startRun([q], { mode: 'challenge', weapon: 'all', cats: ['all'], level: 'all' });
+}
+/* 決定したら、その場で記録する（1日1回）。正解率は挑戦者全体から出す */
+async function finishChallenge(r, q, ok, picks){
+  const t = today(), timeSec = Math.min(600, Math.round((performance.now() - r.t0) / 100) / 10);
+  clearInterval(tick);
+  P = cleanPlayer(P); rollDay(P, new Date());
+  P.challenge = { date: t, correct: ok, timeSec }; store.chal = { date: t, correct: ok, timeSec }; save();
+  recordAnswers([{ q, ok }]);
+  gain(1, ok ? 40 : 2); // 正解 +10、チャレンジ正解 +30
+  const el = $('d-chal'); el.hidden = false; el.textContent = `${ok ? '正解' : '不正解'}（${timeSec.toFixed(1)}秒）。記録しています…`;
+  let stats = null;
+  if (S.mode === 'online') {
+    try {
+      if (S.A.challengeEntry) await S.A.challengeEntry(t, { correct: ok, timeSec, nickname: cleanPlayer(P).nickname, at: new Date().toISOString() });
+      P.updatedAt = new Date().toISOString(); await writeDoc(S.A.paths.player(), P); await writeDoc(S.A.paths.stats(), { perQuestion: PQ });
+    } catch (e) { saveLocal(); }
+    if (S.A.challengeEntries) { try { stats = await S.A.challengeEntries(t); } catch (e) {} }
+  } else saveLocal();
+  if (stats && stats.length) {
+    const c = stats.filter(x => x.correct === true).length;
+    el.textContent = `${ok ? '正解' : '不正解'}（${timeSec.toFixed(1)}秒）。今日の正解率 ${Math.round(c / stats.length * 100)}%（今日の挑戦者 ${stats.length}人中）`;
+  } else el.textContent = `${ok ? '正解' : '不正解'}（${timeSec.toFixed(1)}秒）。今日の正解率は、オンライン版で表示されます。`;
+}
+let CH_CACHE = { date: '', at: 0, rows: null };
+async function renderChallengeRanking(){
+  const tok = ++rkToken, note = $('rk-note'), list = $('rk-list'), meBar = $('rk-me'), t = today();
+  badge($('rk-badge')); document.querySelector('#v-ranking .tabs').hidden = false;
+  if (!(S.A && S.A.challengeEntries)) { note.hidden = false; note.textContent = '今日のチャレンジのランキングは、オンライン版で表示されます。'; list.innerHTML = ''; meBar.hidden = true; return; }
+  note.hidden = true;
+  if (!(CH_CACHE.date === t && Date.now() - CH_CACHE.at < 20000 && CH_CACHE.rows)) {
+    list.innerHTML = '<p class="empty">読み込んでいます</p>';
+    try { CH_CACHE = { date: t, at: Date.now(), rows: await S.A.challengeEntries(t) }; } catch (e) { if (tok === rkToken) { note.hidden = false; note.textContent = 'チャレンジのランキングを読み込めませんでした。'; } return; }
+  }
+  if (tok !== rkToken) return;
+  const all = CH_CACHE.rows || [], rows = all.filter(x => x.correct === true).sort((a, b) => num(a.timeSec) - num(b.timeSec));
+  rows.forEach((r, i) => { r.rank = i && num(r.timeSec) === num(rows[i - 1].timeSec) ? rows[i - 1].rank : i + 1; });
+  const pd = id => (S.pmap[id] || {});
+  list.innerHTML = `<div class="rhead" role="presentation"><span>順位</span><span>名前</span><span>タイム</span><span>結果</span><span class="t"></span></div>`
+    + (rows.length ? rows.map(r => `<button type="button" role="listitem" class="rrow${r.id === S.uid ? ' me' : ''}" data-id="${esc(r.id)}"><span class="n num${r.rank <= 3 ? ' top3' : ''}">${r.rank}</span><span class="nm">${esc(String(r.nickname || '').slice(0, 20) || ANON)}<span class="lvt">${esc(lvLabel(pd(r.id)))}</span>${r.id === S.uid ? '<span class="you">あなた</span>' : ''}</span><span class="v num">${num(r.timeSec).toFixed(1)}秒</span><span class="v">正解</span><span class="v t"></span></button>`).join('')
+      : `<p class="empty">今日の正解者はまだいません。</p>`);
+  const mine = rows.find(r => r.id === S.uid), mineAny = all.find(r => r.id === S.uid);
+  meBar.hidden = !S.uid;
+  meBar.innerHTML = mine ? `<span>今日のチャレンジ</span><b class="rk num">${mine.rank}<small>位 / 正解 ${rows.length}人</small></b><span>挑戦者 ${all.length}人・正解率 ${Math.round(rows.length / all.length * 100)}%</span>`
+    : mineAny ? `<span>今日は不正解でした（挑戦者 ${all.length}人・正解率 ${all.length ? Math.round(rows.length / all.length * 100) : 0}%）。また明日。</span>`
+    : `<span>今日の1問に挑戦すると、ここに順位が出ます。</span><button class="btn main" type="button" data-go-chal style="min-height:40px">挑戦する</button>`;
+}
+$('rk-me').addEventListener('click', e => { if (e.target.closest('[data-go-chal]')) startChallenge(); });
+function renderLevelCard(p){
+  const lv = levelOf(p.xp), a = xpNeed(lv), b = xpNeed(lv + 1), f = Math.min(1, (p.xp - a) / (b - a));
+  $('mp-lv').innerHTML = `<div class="big num">Lv ${lv}</div><div><div class="xpbar" role="img" aria-label="次のレベルまで ${b - p.xp}XP"><i style="width:${(f * 100).toFixed(1)}%"></i></div><p class="hint" style="margin:6px 0 0">経験値 ${p.xp}XP・あと ${b - p.xp}XP で Lv ${lv + 1}</p></div>
+    <div class="sk">${curStreak(p)}<small style="font-size:14px;font-family:'Noto Sans JP',sans-serif;color:var(--mute)">日</small></div><div><b>連続日数（ノルマ達成）</b><p class="hint" style="margin:4px 0 0">今日 ${p.todayDate === today() ? p.todayCount : 0} / ${p.dailyGoal}問・お休みチケット ${p.freezes}/2枚</p></div>`;
+  renderLicense(p);
+}
+
+/* ---------- ライセンス制（種目ごとの等級と昇格試験） ---------- */
+const GRADES = ['仮免許', '3級', '2級', '1級', 'マスター'];
+const LIC_W = ['foil', 'epee', 'sabre'];
+const EXAM_XP = [200, 500, 1000, 2000]; // 次の等級の試験を受けるのに必要な、その種目の経験値（前回の昇格から）
+const VIDEO_MIN = 10; // 1級・マスターの試験に必要な、その種目の公開済み映像問題の数
+function cleanLicense(l){
+  const o = {}; l = l && typeof l === 'object' ? l : {};
+  LIC_W.forEach(w => { const x = l[w] && typeof l[w] === 'object' ? l[w] : {}; o[w] = { g: [0, 1, 2, 3, 4].includes(x.g) ? x.g : 0, at: isDayStr(x.at) ? x.at : '', xpBase: Math.max(0, Math.floor(num(x.xpBase))) }; });
+  return o;
+}
+function cleanLock(e){ const o = {}; e = e && typeof e === 'object' ? e : {}; LIC_W.forEach(w => { if (isDayStr(e[w])) o[w] = e[w]; }); return o; }
+const stars = g => `<span class="stars" aria-label="${GRADES[g]}">${'★'.repeat(g)}<span class="off">${'★'.repeat(4 - g)}</span></span>`;
+const licMini = d => { const L = cleanLicense(d && d.license); return `<span class="licm" aria-label="ライセンス">${LIC_W.map(w => `${'FES'[LIC_W.indexOf(w)]}<b>${'★'.repeat(L[w].g) || '–'}</b>`).join(' ')}</span>`; };
+/* その種目の経験値：weapon がその種目か all の文章問題で、正解 10・不正解 2（問題ごとの記録から計算） */
+const weaponXp = w => qs.reduce((s, q) => { const r = PQ[q.id]; return r && (q.weapon === w || q.weapon === 'all') ? s + r.c * 10 + (r.n - r.c) * 2 : s; }, 0);
+const weaponVideos = w => videos().filter(v => v.weapon === w);
+function examState(p, w){
+  const L = p.license[w], g = L.g;
+  if (g >= 4) return { kind: 'max' };
+  const need = EXAM_XP[g], have = weaponXp(w) - L.xpBase;
+  if (g + 1 >= 3) { const nv = weaponVideos(w).length; if (nv < VIDEO_MIN) return { kind: 'novideo', short: VIDEO_MIN - nv, need, have }; }
+  if (p.examLock[w] && p.examLock[w] >= today()) return { kind: 'locked', need, have };
+  if (have < need) return { kind: 'xp', need, have };
+  return { kind: 'ready', need, have };
+}
+const licNo = uid => { const h = hashStr('lic:' + (uid || 'local')) % 1000000; return String(h).padStart(6, '0'); };
+function renderLicense(p){
+  const L = p.license, ats = LIC_W.map(w => L[w].at).filter(Boolean).sort();
+  const issued = ats[0] || '', updated = ats[ats.length - 1] || '';
+  const year = (issued || today()).slice(0, 4);
+  $('mp-lic').innerHTML = `<div class="lh"><b>主審ライセンス</b><span class="licnote" style="color:#cfccc3;margin:0">アプリ内の認定です。公式の審判資格ではありません。</span><span class="no">RD-${year}-${licNo(S.uid)}</span></div>
+    <div class="lb"><div class="ph">Lv<br>${levelOf(p.xp)}<small>総合</small></div>
+      <dl class="info"><dt>氏名</dt><dd>${esc(p.nickname || ANON)}</dd><dt>交付日</dt><dd>${esc(issued || '（仮免許）')}</dd><dt>更新日</dt><dd>${esc(updated || '–')}</dd><dt>総合</dt><dd>Lv ${levelOf(p.xp)}・${p.xp}XP</dd></dl>
+      <div class="ws">${LIC_W.map(w => {
+        const g = L[w].g, e = examState(p, w);
+        const st = e.kind === 'max' ? '最高等級です'
+          : e.kind === 'novideo' ? `${GRADES[g + 1]}の試験は準備中（映像問題がそろうと解禁）。あと ${e.short}問`
+          : e.kind === 'locked' ? '不合格のため、明日から再受験できます'
+          : e.kind === 'xp' ? `${GRADES[g + 1]}の昇格試験まで あと ${e.need - e.have}XP（${WEAPON[w]}の問題で貯まります）`
+          : `${GRADES[g + 1]}の昇格試験を受けられます`;
+        const bar = e.need ? `<div class="xpbar"><i style="width:${Math.min(100, Math.max(0, e.have / e.need * 100)).toFixed(0)}%"></i></div>` : '';
+        return `<div class="w" data-w="${w}"><h4><span>${WEAPON[w]}</span>${stars(g)}</h4><div class="gr">${GRADES[g]}</div>${bar}<p class="st">${st}</p>${e.kind === 'ready' ? `<button class="btn main" type="button" data-exam="${w}">${GRADES[g + 1]}の昇格試験を受ける</button>` : ''}</div>`;
+      }).join('')}</div>
+      <p class="foot">昇格試験：その種目の問題から10問（途中では正誤を出しません）。8問以上正解で合格。1級・マスターは文章問題8問と映像問題（実技）2問で、文章7問以上かつ映像1問以上の正解で合格。不合格のときは翌日まで再受験できません。</p></div>`;
+}
+$('mp-lic').addEventListener('click', e => { const b = e.target.closest('[data-exam]'); if (b) startExam(b.dataset.w); });
+/* 昇格試験 */
+function startExam(w){
+  P = cleanPlayer(P); const e = examState(P, w); if (e.kind !== 'ready') return renderMypage();
+  const target = P.license[w].g + 1, withVideo = target >= 3;
+  const pool2 = shuffle(qs.filter(q => q.weapon === w || q.weapon === 'all'));
+  const vids = withVideo ? shuffle(weaponVideos(w).slice()).slice(0, 2) : [];
+  startRun(pool2.slice(0, withVideo ? 8 : 10), { mode: 'exam', weapon: w, cats: ['all'], level: 'all', target, vids, examLabel: `${WEAPON[w]} ${GRADES[target]} 昇格試験` });
+  $('d-licnote').hidden = false;
+}
+function finishExam(r){
+  clearInterval(tick); $('d-licnote').hidden = true;
+  const ex = { w: r.meta.weapon, target: r.meta.target, text: r.answers, vids: r.meta.vids, vres: [], i: 0 };
+  if (ex.vids.length) { state.exam = ex; state.run = null; runExamVideo(); } else examResult(ex);
+}
+function runExamVideo(){
+  const ex = state.exam, v = ex.vids[ex.i];
+  VQ.mode = 'exam'; document.querySelectorAll('[data-vmode]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.vmode === 'exam')));
+  VQ.exam = ex; openVideo(v.id);
+  $('vq-back').hidden = true; document.querySelector('.vx-mode').hidden = true; $('vq-licnote').hidden = false; $('vq-flag').hidden = true;
+  $('vq-note').textContent = `${ex.vids.length}問中 ${ex.i + 1}問目（実技）：等速で1回だけ再生します。正誤は試験のあとにまとめて表示します。`;
+}
+function examVideoGraded(){
+  const ex = state.exam, q = VQ.q, A = q.answer, P2 = VQ.pick;
+  const ok = P2.point === A.point && P2.phrase === A.phrase && P2.card === vqCardKey(A.card);
+  ex.vres.push({ q, ok, pick: { ...P2 } });
+  VQ.graded = true; vqLock();
+  $('vq-hint').textContent = '回答を記録しました。'; $('vq-grade').disabled = true;
+  $('vq-exam-next').hidden = false; $('vq-exam-next').textContent = ex.i + 1 < ex.vids.length ? '次の映像問題へ' : '結果を見る'; $('vq-exam-next').focus();
+}
+$('vq-exam-next').addEventListener('click', () => {
+  const ex = state.exam; if (!ex) return;
+  $('vq-exam-next').hidden = true;
+  if (++ex.i < ex.vids.length) return runExamVideo();
+  endExamVideo(); examResult(ex);
+});
+function endExamVideo(){ VQ.exam = null; vqLeave(); $('vq-back').hidden = false; document.querySelector('.vx-mode').hidden = false; $('vq-licnote').hidden = true; }
+async function examResult(ex){
+  const tOk = ex.text.filter(a => a.ok).length, vOk = ex.vres.filter(a => a.ok).length, withVideo = ex.vids.length > 0;
+  const pass = withVideo ? tOk >= 7 && vOk >= 1 : tOk >= 8;
+  recordAnswers(ex.text);
+  P = cleanPlayer(P); rollDay(P, new Date());
+  const w = ex.w;
+  if (pass) { P.license[w] = { g: ex.target, at: today(), xpBase: weaponXp(w) }; delete P.examLock[w]; }
+  else P.examLock[w] = today();
+  gain(0, tOk * 10 + (ex.text.length - tOk) * 2 + vOk * 10);
+  if (pass) celebrate(['license', w, ex.target]);
+  state.exam = null;
+  /* 結果画面（結果ビューを使う） */
+  $('r-ok').textContent = tOk + vOk; $('r-ng').textContent = ex.text.length + ex.vres.length - tOk - vOk;
+  $('r-pct').textContent = pass ? '合格' : '不合格';
+  $('r-total').textContent = withVideo ? `文章 ${tOk}/${ex.text.length}・映像 ${vOk}/${ex.vres.length}` : `${ex.text.length}問中 ${tOk}問正解（8問以上で合格）`;
+  $('r-licnote').hidden = false;
+  $('r-h').textContent = `${WEAPON[w]} ${GRADES[ex.target]} 昇格試験：${pass ? '合格' : '不合格（明日から再受験できます）'}`;
+  const item = a => `<li class="${a.ok ? 'okq' : ''}"><p class="q"><span class="mk ${a.ok ? 'o' : 'x'}">${a.ok ? '正解' : '不正解'}</span>${esc(a.q.scenario)}</p><p class="a">あなた：${esc(pickText(a.q, picksOf(a)))}　正解：<b>${esc(pickText(a.q, answerSet(a.q)))}</b></p><p class="e">${esc(a.q.explanation)}${a.q.rule ? `（規則 ${esc(a.q.rule)}）` : ''}</p></li>`;
+  const vitem = a => `<li class="${a.ok ? 'okq' : ''}"><p class="q"><span class="mk ${a.ok ? 'o' : 'x'}">${a.ok ? '正解' : '不正解'}</span>映像問題（実技）：${esc(a.q.title || a.q.id)}</p><p class="a">あなた：${esc(vqLabel(vqPoints(a.q.weapon), a.pick.point))}／${esc(vqLabel(vqPhrases(a.q.weapon), a.pick.phrase))}／${esc(vqCardLabel(a.pick.card))}　正解：<b>${esc(vqLabel(vqPoints(a.q.weapon), a.q.answer.point))}／${esc(vqLabel(vqPhrases(a.q.weapon), a.q.answer.phrase))}／${esc(vqCardLabel(vqCardKey(a.q.answer.card)))}</b></p><p class="e">${esc(a.q.explanation)}</p></li>`;
+  $('r-list').innerHTML = ex.text.map(item).join('') + ex.vres.map(vitem).join('');
+  $('retry').hidden = true; $('again').hidden = true; $('r-rank').hidden = true;
+  show('result');
+  const st = $('r-status'); st.hidden = false; st.textContent = '保存しています';
+  let res = 'local';
+  if (S.mode === 'online') { try { P.updatedAt = new Date().toISOString(); await writeDoc(S.A.paths.player(), P); await writeDoc(S.A.paths.stats(), { perQuestion: PQ }); res = 'online'; } catch (e) { saveLocal(); res = 'fail'; } }
+  else saveLocal();
+  st.textContent = res === 'online' ? '記録を保存しました。' : 'この端末に保存しました。';
+}
 /* ---------- nav ---------- */
 const RENDER = { home: renderHome, video: renderVideoList, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards };
 function go(v){
   if (state.view === 'drill' && state.run) { clearInterval(tick); state.run = null; }
-  if (state.view === 'vq') vqLeave();
+  if (state.view === 'vq') { if (VQ.exam) { endExamVideo(); state.exam = null; } vqLeave(); }
+  if (state.view === 'drill' && $('d-licnote')) $('d-licnote').hidden = true;
   show(v); RENDER[v] && RENDER[v]();
 }
 function refreshView(){ const f = RENDER[state.view]; if (f) f(); }
@@ -1920,7 +2171,8 @@ document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click',
 $('go-home').addEventListener('click', () => go('home'));
 
 show('home'); renderHome(); renderGloss(); renderCards();
-boot().catch(() => { if (S.mode === 'connecting') goLocal(S.reason || 'nodb'); }).finally(() => { if (S.mode === 'connecting') goLocal('nodb'); bootDone(); refreshView(); maybeAskNickname(); });
+syncDaily();
+boot().catch(() => { if (S.mode === 'connecting') goLocal(S.reason || 'nodb'); }).finally(() => { if (S.mode === 'connecting') goLocal('nodb'); syncDaily(); bootDone(); refreshView(); maybeAskNickname(); });
 }
 }
 </script>
