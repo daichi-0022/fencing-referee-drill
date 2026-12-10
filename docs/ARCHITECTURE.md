@@ -39,7 +39,7 @@
 
 | 部品 | 目印・主な関数 | 内容 |
 |---|---|---|
-| 画面の切り替え | `const VIEWS`、`show()`、`go()`、`RENDER` | `<section id="v-◯◯">` を `hidden` で出し分ける |
+| 画面の切り替え | `const VIEWS`、`NAV_OF`、`show()`、`go()`、`RENDER` | `<section id="v-◯◯">` を `hidden` で出し分ける。`NAV_OF` は「どの画面のとき、どのタブを今いる場所にするか」の対応 |
 | 端末の保存 | `/* ---------- local storage` | localStorage `refdrill.v1` の `store`。`PQ`（問題ごとの記録）、`P`（自分のカード）、`HIST`（履歴） |
 | 保存先 adapter | `/* ---------- storage adapters`、`claudeAdapter()`、`firebaseAdapter()` | 下の「3つの保存先」を参照 |
 | 書き込みキュー | `writeDoc()`、`setOnce()` | ドキュメントごとに書き込みを1本にする。新しい内容が来たら、待っている古い内容と差し替える。失敗したら1回だけ再試行する |
@@ -48,35 +48,42 @@
 | 毎日学習（計算） | `/* ---------- 毎日学習：日付・ノルマ`、`rollDay()`、`gain()`、`syncDaily()` | ノルマ、連続日数（`goalStreak`）、お休みチケット、経験値・レベル（`xpNeed(n)=50·(n−1)·n`） |
 | 間隔反復 | `recordAnswers()`、`SRS_NEXT`、`dueList()` | 間違えたら1日後。正解するたびに3→7→14日後。14日後も正解なら卒業 |
 | 保存（1回分） | `persist()` | セッション → カード → privateStats の順に書く |
-| ホーム・フィルター | `/* ---------- home`、`/* ---------- filters` | |
+| ホーム・フィルター | `/* ---------- home`、`/* ---------- filters`、`renderHome()` | フィルターは「種目やカテゴリを選んで練習」の折りたたみ（`#h-custom`）の中 |
 | ドリル | `/* ---------- drill`、`startRun()`、`select()`/`decide()`、`answer()`、`next()`、`finish()` | モードは `practice`・`ranked`・`challenge`・`exam`。選んでから「決定」で答える |
+| 中断と確認 | `runLoss()`、`ask()`/`closeAsk()`、`askLeave()`、`unsentReport()`、`endRun()`、`quit()` | 記録を失う操作（ランク戦・昇格試験・決定前のチャレンジの中断や移動）と、送っていない報告があるときは、画面内のダイアログ（`#cf`）で確かめる。出している間は背景を `inert` にする。練習は中断・移動しても答えた分を記録する（「中断する」だけ確認を出す）。決定前のチャレンジを中断すると、その日の挑戦は使ったことにする（`abortChallenge()`。不正解として `players.challenge` とローカルに残し、challenges の entry は作らない） |
 | ピスト図 | `/* ---------- piste figure` | `diagram` を SVG で描く |
-| 結果 | `/* ---------- result` | |
+| 結果 | `/* ---------- result`、`showOnboarding()` | 最初の練習の結果画面でだけ、1日の目標とニックネーム（オンラインでニックネーム未設定のとき）を聞く（`#r-onb`） |
 | ランキング | `/* ---------- ranking`、`startRanking()`、`renderRanking()`、`openCard()` | 購読は1回だけ。各行に Lv と3種目の等級（`licMini()`）を出す |
-| マイページ | `/* ---------- my page`、`renderMypage()` | レベル、免許証カード（`#mp-lic`）、苦手、履歴 |
-| 用語集・カード表 | `/* ---------- glossary`、`/* ---------- cards` | |
+| マイページ | `/* ---------- my page`、`renderMypage()` | 目次（主審ライセンス・学習の記録・大会記録・設定）、レベル、免許証カード（`#mp-lic`）、学習の記録（`#mp-rec`）、設定（`#mp-set`：ニックネーム・1日の目標・端末の記録のリセット） |
+| 用語集・カード表 | `/* ---------- glossary`、`/* ---------- cards` | タブ「資料」の中。上部の切り替え（`[data-lib]`）で行き来し、最後に開いた方を `store.lib` に覚える |
 | 映像問題 | `/* ---------- 映像問題`、`fromFirestore()`、`videos()`、`openVideo()`、`saveVideoResult()` | [VIDEO.md](VIDEO.md) |
 | プレーヤー | `/* ---------- プレーヤーの共通部品`、`mp4Player()`、YouTube 版 | mp4 と YouTube で同じ API（`play/pause/seek/time/dur/rate/range/destroy`） |
 | 報告パネル | `/* ---------- 問題の報告`、`reportSlot()`、`canReport()` | Firebase 版のときだけ送れる（`A.report`） |
-| 毎日学習（画面） | `/* ---------- 毎日学習：ホームの帯`、`renderDaily()`、`celebrate()`、`challengeQ()`、`finishChallenge()`、`renderChallengeRanking()` | ホームの4つのタイル、演出（`prefers-reduced-motion` では止める）、今日の1問、今日の復習 |
-| ライセンス | `/* ---------- ライセンス制`、`GRADES`、`EXAM_XP`、`weaponXp()`、`examState()`、`renderLicense()`、`startExam()`、`examResult()` | 種目ごとの等級と昇格試験。1級・マスターは映像2問を含む |
-| 成績 | `/* ---------- 成績`、`/* ---------- 入力・編集`、`renderResults()`、`openResEdit()`、`parseBout()`、`boutErr()`、`lineChart()` | 本人だけが見る大会記録。グラフは手書きの SVG |
-| ナビ | `/* ---------- nav` | |
+| 毎日学習（画面） | `/* ---------- 毎日学習：ホームの帯`、`celebrate()`、`challengeQ()`、`finishChallenge()`、`renderChallengeRanking()` | 演出（`prefers-reduced-motion` では止める。スマホでは画面の下側に出す）、今日の1問 |
+| ホーム（今日の練習） | `/* ---------- ホーム（DESIGN.md 11）`、`homeState()`、`todayList()`、`renderToday()`、`renderMore()`、`renderWeakCats()`、`setGoal()` | 今日のカードの主ボタンは `homeState()` が決める（初回 `first`・ノルマの途中 `today`・達成してチャレンジ未挑戦 `chal`・どちらも済み `more`）。今日の練習は、今日の復習（`dueList()`）を先に、残りを未回答と苦手から。ほかの練習（昇格試験のお知らせ・今日のチャレンジ・ランク戦。ランク戦は初回は出さない）、苦手なカテゴリ（10問以上で、正答率 100% 未満の下位3つ） |
+| ライセンス | `/* ---------- ライセンス制`、`GRADES`、`EXAM_XP`、`weaponXp()`、`examState()`、`examReady()`、`renderLicense()`、`openExamIntro()`、`startExam()`、`examResult()` | 種目ごとの等級と昇格試験。1級・マスターは映像2問を含む。始める前に説明のダイアログ（`#ex`）を挟む。映像（実技）の途中は「中断する」（`#vq-quit`） |
+| 成績（大会記録） | `/* ---------- 成績`、`/* ---------- 入力・編集`、`renderResults()`、`openResEdit()`、`parseBout()`、`boutErr()`、`lineChart()` | 本人だけが見る大会記録。マイページの目次から開く。グラフは手書きの SVG |
+| ナビ | `/* ---------- nav`、`go()`、`syncChrome()` | 5項目（`home`・`video`・`ranking`・`library`・`mypage`）。`syncChrome()` は、ヘッダーのチップ（Lv と保存状態）、マイページのタブの金の点（昇格試験を受けられるとき）、練習中に `body.drilling` でナビを隠す処理をまとめて行う。`go()` は新しい画面の h1 にフォーカスを移す |
 
 ### 画面（`VIEWS`）
 
-| view | ナビ | 内容 |
+ナビ（`<nav>` の中の `[data-nav]`）は5項目です。`library` は画面ではなく、`go('library')` で `glossary` か `cards`（最後に開いた方）に移ります。
+
+| view | 今いるタブ | 内容 |
 |---|---|---|
-| `home` | ドリル | 毎日学習の帯（ノルマ・連続日数・今日のチャレンジ・今日の復習）、フィルター、開始ボタン、ランク戦 |
-| `drill` / `result` | ドリル | 出題と結果。チャレンジと試験もこの2画面を使う |
-| `video` / `vq` | 映像問題 | 一覧と出題 |
+| `home` | ホーム | 今日の練習のカード（`#home-today`）、ほかの練習（`#home-more`）、種目やカテゴリを選んで練習（折りたたみ `#h-custom` の中のフィルター `#filters`）、苦手なカテゴリ（`#home-weak`） |
+| `drill` / `result` | ホーム | 出題と結果。チャレンジと試験もこの2画面を使う |
+| `video` / `vq` | 映像 | 一覧と出題（画面の見出しは「映像問題」） |
 | `ranking` | ランキング | 今週・歴代・累計・今日のチャレンジ |
-| `mypage` | マイページ | ニックネーム、レベル、ライセンス、苦手、履歴 |
-| `results` / `resedit` | 成績 | 一覧・グラフ、入力・編集 |
-| `glossary` / `cards` | 用語集 / カード表 | |
+| `glossary` / `cards` | 資料 | 用語集とカード表。上部の切り替えで行き来する |
+| `mypage` | マイページ | 目次、レベル、ライセンス、学習の記録、設定 |
+| `results` / `resedit` | マイページ | 大会記録（成績）の一覧・グラフ、入力・編集 |
 | `error` | — | `data.js` が読めないとき |
 
-390px 幅ではナビを4列×2段にします。
+- **スマホ（860px 以下）**：ナビは画面の下に固定したタブバー（高さ `--tabbar-h` = 60px ＋ safe-area、アイコンと文字）。ヘッダーはロゴとチップだけで高さ 56px。`body` の下の余白をタブバーの分あける。
+- **PC（861px 以上）**：ナビはヘッダーの横並び（文字だけ）。
+- **練習中**（`drill`、昇格試験の映像、映像問題の本番モードで答え合わせの前）は `body.drilling` でナビを隠す。移動は「中断する」とロゴから行い、記録を失うときは確認を出す。
+- 起動直後のニックネームのダイアログはない。最初の練習の結果画面で聞く。
 
 ## 3つの保存先
 
@@ -118,7 +125,7 @@ Firebase 版にだけ次のものがあります。
 ## 守っている制約
 
 - **エスケープ**：利用者や他人が入れた文字列（ニックネーム、報告、成績、映像問題の文言など）は、必ず `esc()` を通してから `innerHTML` に入れる。他人のカードは `cleanPlayer()` で型・範囲・制御文字（双方向制御を含む）を丸めてから使う
-- **ダイアログを使わない**：`alert`・`confirm`・`prompt` は使わない。削除などの確認は画面の中で出す
+- **ダイアログを使わない**：`alert`・`confirm`・`prompt` は使わない。削除などの確認は画面の中で出す（中断の確認は `ask()` の `#cf`、昇格試験の説明は `#ex`）
 - **書き込みは区切りでだけ行う**：1問ごとには書かない。途中の進み具合は localStorage に置く。書くのは次の区切りだけで、`writeDoc()` で同じドキュメントへの書き込みは1本にまとめる
   - ドリルを終えたとき、または中断したとき
   - 今日のチャレンジ、昇格試験、映像問題の答え合わせを終えたとき
