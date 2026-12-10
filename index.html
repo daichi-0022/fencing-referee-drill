@@ -362,7 +362,8 @@ main{padding-block:24px 64px}
 .rrow{min-height:52px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-size:15px;width:100%}
 .rrow:hover{background:var(--panel)}
 .rrow .n{font-size:22px;font-weight:600}
-.rrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.rrow .nm{display:flex;align-items:baseline;min-width:0;font-weight:500}.rrow .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.rrow .nmx{flex:none;white-space:nowrap}
+@media(max-width:560px){.rrow .nm{flex-wrap:wrap}.rrow .nmt{flex:1 1 100%}.rrow .nmx .lvt{margin-left:0}}
 .rrow .v{white-space:nowrap}
 .rrow.me{background:color-mix(in srgb,var(--green) 12%,var(--bg));box-shadow:inset 4px 0 0 var(--green)}
 .rrow .you{font-size:12px;font-weight:700;color:var(--green);margin-left:6px}
@@ -1561,7 +1562,7 @@ async function renderRanking(){
   const nameOf = (id, d) => d.nickname || ps[id] || ANON;
   const h = HEAD[tab];
   list.innerHTML = `<div class="rhead" role="presentation"><span>順位</span><span>名前</span><span>${h[0]}</span><span>${h[1]}</span><span class="t">${h[2]}</span></div>`
-    + (rows.length ? rows.map(r => `<button type="button" role="listitem" class="rrow${r.p.id === S.uid ? ' me' : ''}" data-id="${esc(r.p.id)}"><span class="n num${r.rank <= 3 ? ' top3' : ''}">${r.rank}</span><span class="nm">${esc(nameOf(r.p.id, r.p.d))}<span class="lvt">${esc(lvLabel(r.p.d))}</span>${licMini(r.p.d)}${r.p.id === S.uid ? '<span class="you">あなた</span>' : ''}</span><span class="v num">${esc(r.v[0])}</span><span class="v num">${esc(r.v[1])}</span><span class="v num t">${esc(r.v[2])}</span></button>`).join('')
+    + (rows.length ? rows.map(r => `<button type="button" role="listitem" class="rrow${r.p.id === S.uid ? ' me' : ''}" data-id="${esc(r.p.id)}"><span class="n num${r.rank <= 3 ? ' top3' : ''}">${r.rank}</span><span class="nm"><span class="nmt">${esc(nameOf(r.p.id, r.p.d))}</span><span class="nmx"><span class="lvt">${esc(lvLabel(r.p.d))}</span>${licMini(r.p.d)}${r.p.id === S.uid ? '<span class="you">あなた</span>' : ''}</span></span><span class="v num">${esc(r.v[0])}</span><span class="v num">${esc(r.v[1])}</span><span class="v num t">${esc(r.v[2])}</span></button>`).join('')
       : `<p class="empty">${S.rkLoaded ? (tab === 'weekly' ? '今週のランク戦の記録はまだありません。' : 'まだ記録がありません。') : '読み込んでいます'}</p>`);
   const mine = rows.find(r => r.p.id === S.uid);
   if (S.uid && !S.ro) {

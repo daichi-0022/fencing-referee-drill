@@ -186,6 +186,45 @@ const full = uid => ({ ...base(uid), youtubeId: 'dQw4w9WgXcQ', in: 1.2, out: 4.5
   await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 0), examLock: { sabre: 'tomorrow' } }))), 'examLock: date format');
   await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 0), examLock: { kendo: day(0) } }))), 'examLock: weapon keys only');
 
+  /* ---------- 成績（results/{uid}/events/{eventId}）：本人だけ ---------- */
+  {
+    const me = env.authenticatedContext('resU').firestore(), other = env.authenticatedContext('resV').firestore();
+    const ev = (patch = {}) => ({ name: '冬季オープン', date: '2026-12-06', weapon: 'foil', category: 'general', kind: 'ind', rank: 12, entrants: 40, ftl: 'https://www.fencingtimelive.com/events/results/ABC', memo: '優先権の判定で迷った', pool: 'V\t5\t3\t山田\nD\t2\t5\t\n', de: '32\tV\t15\t12\t高橋\nSF\tD\t14\t15\t伊藤\n', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...patch });
+    const full = (de) => Array.from({ length: 30 }, (_, i) => (de ? '64\t' : '') + `V\t45\t44\t${'あ'.repeat(30)}\n`).join('');
+    await ok(assertSucceeds(setDoc(doc(me, 'results/resU/events/e1'), ev())), 'results: owner creates an event');
+    await ok(assertSucceeds(setDoc(doc(me, 'results/resU/events/e1'), ev({ rank: 8 }))), 'results: owner updates');
+    await ok(assertSucceeds(getDoc(doc(me, 'results/resU/events/e1'))), 'results: owner reads');
+    await ok(assertSucceeds(getDocs(collection(me, 'results/resU/events'))), 'results: owner lists');
+    await ok(assertFails(getDoc(doc(other, 'results/resU/events/e1'))), 'results: others cannot read');
+    await ok(assertFails(getDocs(collection(other, 'results/resU/events'))), 'results: others cannot list');
+    await ok(assertFails(getDoc(doc(guest, 'results/resU/events/e1'))), 'results: signed-out cannot read');
+    await ok(assertFails(setDoc(doc(other, 'results/resU/events/e2'), ev())), 'results: others cannot write');
+    await ok(assertFails(deleteDoc(doc(other, 'results/resU/events/e1'))), 'results: others cannot delete');
+    await ok(assertSucceeds(setDoc(doc(me, 'results/resU/events/e3'), ev({ rank: null, entrants: null, ftl: '', memo: '', pool: '', de: '' }))), 'results: optional values empty ok');
+    await ok(assertSucceeds(setDoc(doc(me, 'results/resU/events/e4'), ev({ pool: full(false), de: full(true), memo: 'あ'.repeat(1000), name: 'あ'.repeat(60) }))), 'results: 30 pool + 30 DE + max lengths ok');
+    const bad = (m, patch) => ok(assertFails(setDoc(doc(me, 'results/resU/events/bad'), ev(patch))), 'results validate: ' + m);
+    await bad('31 pool bouts', { pool: full(false) + 'V\t5\t3\t\n' });
+    await bad('pool line format', { pool: 'V\t5\t3\n' });
+    await bad('pool V/D', { pool: 'W\t5\t3\t\n' });
+    await bad('opponent name > 30', { pool: `V\t5\t3\t${'あ'.repeat(31)}\n` });
+    await bad('DE round', { de: '12\tV\t15\t3\t\n' });
+    await bad('pool not string', { pool: [{ vd: 'V' }] });
+    await bad('name empty', { name: '' });
+    await bad('name > 60', { name: 'あ'.repeat(61) });
+    await bad('memo > 1000', { memo: 'あ'.repeat(1001) });
+    await bad('date format', { date: '2026/12/06' });
+    await bad('weapon', { weapon: 'kendo' });
+    await bad('category', { category: 'pro' });
+    await bad('kind', { kind: 'pair' });
+    await bad('rank 0', { rank: 0 });
+    await bad('rank not int', { rank: 1.5 });
+    await bad('entrants too big', { entrants: 10000 });
+    await bad('ftl http', { ftl: 'http://example.com' });
+    await bad('ftl javascript:', { ftl: 'javascript:alert(1)' });
+    await bad('unknown key', { extra: 1 });
+    await ok(assertSucceeds(deleteDoc(doc(me, 'results/resU/events/e1'))), 'results: owner deletes');
+  }
+
   /* 既存のルールが変わっていないこと */
   await ok(assertSucceeds(setDoc(doc(user, 'privateStats/anonUser'), { perQuestion: { 'v:x': { n: 1, c: 0, last: 50, b: 50 } } })), 'existing: privateStats owner write');
   await ok(assertFails(getDoc(doc(admin, 'privateStats/anonUser'))), 'existing: privateStats not readable by admins');

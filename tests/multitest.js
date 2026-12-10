@@ -51,7 +51,7 @@ const scen = p => p.textContent('#d-scen');
     const tag = `${w}-${sc}`;
     const p = await open(b, w, sc);
     /* フィルタ：「模擬試験のみ」のチェックだけ（出典セレクトは無い） */
-    ok(!(await p.isHidden('#f-mock-field')) && (await p.$('select')) === null, `${tag} mock checkbox only`);
+    ok(!(await p.isHidden('#f-mock-field')) && (await p.$('#v-home select')) === null, `${tag} mock checkbox only`);
     await p.check('#f-mock', { force: true }); await p.check('input[name=count][value=all]', { force: true }); await p.waitForTimeout(50);
     const mockN = await p.evaluate(() => window.REF_DATA.questions.filter(q => q.source).length);
     ok((await p.textContent('#start')).includes(`（${mockN}問）`), `${tag} 模擬試験のみ → ${mockN}問: ` + await p.textContent('#start'));

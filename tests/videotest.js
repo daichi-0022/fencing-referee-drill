@@ -37,7 +37,7 @@ const viewed = p => p.waitForFunction(() => !document.getElementById('vq-s1').cl
     const p = await open(b, w, sc);
     /* ナビ6項目 */
     const nav = await p.$$eval('nav button', bs => bs.map(x => { const r = x.getBoundingClientRect(); return [x.textContent, Math.round(r.top), r.right <= document.documentElement.clientWidth, x.scrollWidth <= x.clientWidth + 1]; }));
-    ok(nav.length === 6 && nav.every(n => n[2] && n[3]) && new Set(nav.map(n => n[1])).size <= 2, `${tag} nav: 6 items, ${new Set(nav.map(n => n[1])).size} row(s), no clipping`);
+    ok(nav.length === 7 && nav.every(n => n[2] && n[3]) && new Set(nav.map(n => n[1])).size <= 2, `${tag} nav: 7 items, ${new Set(nav.map(n => n[1])).size} row(s), no clipping`);
     await p.click('[data-nav=video]'); await p.waitForTimeout(200);
     ok((await p.$$('#vl-list .vx-item')).length === VD.length && /未挑戦/.test(await p.textContent('#vl-list')), `${tag} list: ${VD.length} item(s), 未挑戦`);
     ok(await p.$eval('#vl-list img', i => i.getAttribute('src')) === Q.poster && await p.evaluate(() => !document.getElementById('vq-v').getAttribute('src') && document.querySelectorAll('video[src]').length === 0), `${tag} list shows poster, no video loaded`);
