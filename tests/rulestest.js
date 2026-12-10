@@ -127,6 +127,65 @@ const full = uid => ({ ...base(uid), youtubeId: 'dQw4w9WgXcQ', in: 1.2, out: 4.5
   await ok(assertFails(deleteDoc(doc(user, 'reports/r-video'))), 'reports: user cannot delete');
   await ok(assertSucceeds(deleteDoc(doc(admin, 'reports/r-video'))), 'reports: admin can delete');
 
+  /* 毎日学習：players の追加項目と challenges */
+  const day = off => { const d = new Date(Date.now() + off * 864e5); return d.toISOString().slice(0, 10); };
+  const card = extra => ({ nickname: 'a', totalAnswered: 10, totalCorrect: 5, catStats: {}, best: null, weekly: null, sessions: 1, streakDays: 3, lastPlayed: day(0), updatedAt: new Date().toISOString(), ...extra });
+  const daily = { xp: 1234, level: 5, dailyGoal: 10, todayDate: day(0), todayCount: 7, freezes: 1, goalStreak: 3, lastGoalDate: day(-1), challenge: { date: day(0), correct: true, timeSec: 12.3 } };
+  await ok(assertSucceeds(setDoc(doc(user, 'players/anonUser'), card({}))), 'players: old shape (no daily fields) still ok');
+  await ok(assertSucceeds(setDoc(doc(user, 'players/anonUser'), card(daily))), 'players: daily fields ok');
+  await ok(assertSucceeds(setDoc(doc(user, 'players/anonUser'), card({ ...daily, challenge: null, lastGoalDate: '', todayDate: day(-1) }))), 'players: challenge null / lastGoalDate empty / todayDate yesterday ok');
+  await ok(assertSucceeds(setDoc(doc(user, 'players/anonUser'), card({ ...daily, lastGoalDate: day(-40), challenge: { date: day(-30), correct: false, timeSec: 600 } }))), 'players: old lastGoalDate / old challenge ok');
+  const pbad = (m, extra) => ok(assertFails(setDoc(doc(user, 'players/anonUser'), card({ ...daily, ...extra }))), 'players validate: ' + m);
+  await pbad('xp range', { xp: 10000001 });
+  await pbad('xp int', { xp: 1.5 });
+  await pbad('level range', { level: 0 });
+  await pbad('dailyGoal value', { dailyGoal: 7 });
+  await pbad('todayDate too old (> 2 days)', { todayDate: day(-5) });
+  await pbad('todayDate in the future (> 2 days)', { todayDate: day(5) });
+  await pbad('todayDate format', { todayDate: '2026/12/10' });
+  await pbad('todayCount range', { todayCount: 1001 });
+  await pbad('freezes max 2', { freezes: 3 });
+  await pbad('goalStreak range', { goalStreak: 10001 });
+  await pbad('lastGoalDate format', { lastGoalDate: '2026-12' });
+  await pbad('challenge timeSec <= 600', { challenge: { date: day(0), correct: true, timeSec: 601 } });
+  await pbad('challenge shape', { challenge: { date: day(0), correct: 'yes', timeSec: 1 } });
+  await pbad('challenge date format', { challenge: { date: '12/10', correct: true, timeSec: 1 } });
+  await pbad('unknown field', { gems: 100 });
+  const ent = extra => ({ correct: true, timeSec: 8.5, nickname: '見習い', at: new Date().toISOString(), ...extra });
+  await ok(assertSucceeds(setDoc(doc(user, `challenges/${day(0)}/entries/anonUser`), ent({}))), 'challenges: create own entry');
+  await ok(assertFails(setDoc(doc(user, `challenges/${day(0)}/entries/anonUser`), ent({ timeSec: 3 }))), 'challenges: only once (no update)');
+  await ok(assertFails(deleteDoc(doc(user, `challenges/${day(0)}/entries/anonUser`))), 'challenges: no delete');
+  await ok(assertFails(setDoc(doc(user, `challenges/${day(0)}/entries/someoneElse`), ent({}))), 'challenges: only own uid');
+  await ok(assertFails(setDoc(doc(guest, `challenges/${day(0)}/entries/anonUser`), ent({}))), 'challenges: signed out cannot create');
+  await ok(assertFails(setDoc(doc(admin, `challenges/${day(-5)}/entries/adminA`), ent({}))), 'challenges: date too old');
+  await ok(assertFails(setDoc(doc(admin, `challenges/${day(5)}/entries/adminA`), ent({}))), 'challenges: date in the future');
+  await ok(assertFails(setDoc(doc(admin, 'challenges/2026-1-1/entries/adminA'), ent({}))), 'challenges: date format');
+  await ok(assertFails(setDoc(doc(admin, `challenges/${day(0)}/entries/adminA`), ent({ timeSec: 601 }))), 'challenges: timeSec <= 600');
+  await ok(assertFails(setDoc(doc(admin, `challenges/${day(0)}/entries/adminA`), ent({ extra: 1 }))), 'challenges: hasOnly');
+  await ok(assertFails(setDoc(doc(admin, `challenges/${day(0)}/entries/adminA`), { correct: true, timeSec: 1, at: 'x' })), 'challenges: all fields required');
+  await ok(assertSucceeds(setDoc(doc(admin, `challenges/${day(-1)}/entries/adminA`), ent({ correct: false, timeSec: 600, nickname: '' }))), 'challenges: yesterday (time zone) ok');
+  await ok(assertSucceeds(getDocs(collection(guest, `challenges/${day(0)}/entries`))), 'challenges: anyone can read');
+
+  /* ライセンス：飛び級とありえない値を止める */
+  const lic = (f, e, sb) => ({ foil: { g: f, at: day(0), xpBase: 100 }, epee: { g: e, at: '', xpBase: 0 }, sabre: { g: sb, at: '', xpBase: 0 } });
+  const lp = extra => card({ ...daily, ...extra });
+  const licU = env.authenticatedContext('licU').firestore(), licU2 = env.authenticatedContext('licU2').firestore();
+  await ok(assertSucceeds(setDoc(doc(licU, 'players/licU'), lp({ license: lic(1, 0, 0) }))), 'license: create with 3級 (one step from 仮免許)');
+  await ok(assertFails(setDoc(doc(licU2, 'players/licU2'), lp({ license: lic(2, 0, 0) }))), 'license: create with 2級 denied (skip)');
+  await ok(assertSucceeds(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 0) }))), 'license: +1 per weapon ok');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(4, 1, 0) }))), 'license: skipping grades denied (2級→マスター)');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 2) }))), 'license: skipping on another weapon denied');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(5, 1, 0) }))), 'license: g <= 4');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: { foil: { g: 2, at: day(0), xpBase: 0 }, epee: { g: 1, at: '', xpBase: 0 } } }))), 'license: all three weapons required');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: { ...lic(2, 1, 0), foil: { g: 2, at: '2026/1/1', xpBase: 0 } } }))), 'license: date format');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: { ...lic(2, 1, 0), foil: { g: 2, at: day(0), xpBase: -1 } } }))), 'license: xpBase >= 0');
+  await ok(assertSucceeds(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 0), examLock: { sabre: day(0) } }))), 'examLock ok');
+  const rec = { score: 600, correct: 20, timeSec: 99.5, at: new Date().toISOString() };
+  const cs = Object.fromEntries(['row-foil', 'row-sabre', 'epee', 'target', 'penalties', 'bout', 'commands', 'equipment', 'video'].map(k => [k, { n: 10, c: 5 }]));
+  await ok(assertSucceeds(setDoc(doc(licU, 'players/licU'), lp({ license: lic(3, 2, 1), examLock: { foil: day(0), epee: day(-1), sabre: day(0) }, catStats: cs, best: rec, weekly: { week: '2026-W50', ...rec } }))), 'heaviest card (all fields) stays under the rules evaluation limit');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 0), examLock: { sabre: 'tomorrow' } }))), 'examLock: date format');
+  await ok(assertFails(setDoc(doc(licU, 'players/licU'), lp({ license: lic(2, 1, 0), examLock: { kendo: day(0) } }))), 'examLock: weapon keys only');
+
   /* 既存のルールが変わっていないこと */
   await ok(assertSucceeds(setDoc(doc(user, 'privateStats/anonUser'), { perQuestion: { 'v:x': { n: 1, c: 0, last: 50, b: 50 } } })), 'existing: privateStats owner write');
   await ok(assertFails(getDoc(doc(admin, 'privateStats/anonUser'))), 'existing: privateStats not readable by admins');

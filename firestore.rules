@@ -25,25 +25,27 @@ service cloud.firestore {
     function validBest(r) {
       return r == null || (r is map
         && r.keys().hasOnly(['score', 'correct', 'timeSec', 'at'])
-        && r.keys().hasAll(['score', 'correct', 'timeSec', 'at'])
         && validRecValues(r));
     }
     function validWeekly(r) {
       return r == null || (r is map
         && r.keys().hasOnly(['week', 'score', 'correct', 'timeSec', 'at'])
-        && r.keys().hasAll(['week', 'score', 'correct', 'timeSec', 'at'])
         && r.week is string && r.week.size() <= 10
         && validRecValues(r));
     }
 
     // 毎日学習（ノルマ・連続日数・チャレンジ）の日付 "YYYY-MM-DD"。端末の日付を使うので、サーバーの時刻から±2日を超えるものは拒否する
+    // （ルールの評価回数の上限 1000 に収めるため、時刻との比較は todayDate とチャレンジの記録だけにし、ほかは形式だけを確かめる）
     function isDay(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function dayTs(s) { return timestamp.date(int(s[0:4]), int(s[5:7]), int(s[8:10])); }
-    function notFuture(s) { return isDay(s) && dayTs(s) <= request.time + duration.value(2, 'd'); }
-    function nearNow(s) { return notFuture(s) && dayTs(s) >= request.time - duration.value(2, 'd'); }
+    function nearNow(s) {
+      let ok = isDay(s);
+      let t = ok ? dayTs(s) : request.time;
+      return ok && t <= request.time + duration.value(2, 'd') && t >= request.time - duration.value(2, 'd');
+    }
     function validChallenge(c) {
       return c == null || (c is map && c.keys().hasOnly(['date', 'correct', 'timeSec'])
-        && notFuture(c.date) && c.correct is bool && c.timeSec is number && c.timeSec >= 0 && c.timeSec <= 600);
+        && isDay(c.date) && c.correct is bool && c.timeSec is number && c.timeSec >= 0 && c.timeSec <= 600);
     }
     // 追加の項目（毎日学習）は、無くても通る（以前からのドキュメントを移行できるように）
     function validDaily(d) {
@@ -54,16 +56,45 @@ service cloud.firestore {
         && (!('todayCount' in d) || (d.todayCount is int && d.todayCount >= 0 && d.todayCount <= 1000))
         && (!('freezes' in d) || (d.freezes is int && d.freezes >= 0 && d.freezes <= 2))
         && (!('goalStreak' in d) || (d.goalStreak is int && d.goalStreak >= 0 && d.goalStreak <= 10000))
-        && (!('lastGoalDate' in d) || d.lastGoalDate == '' || notFuture(d.lastGoalDate))
-        && (!('challenge' in d) || validChallenge(d.challenge));
+        && (!('lastGoalDate' in d) || d.lastGoalDate == '' || isDay(d.lastGoalDate))
+        && (!('challenge' in d) || validChallenge(d.challenge))
+        && (!('examLock' in d) || validExamLock(d.examLock));
+    }
+
+    // ライセンス（種目ごとの等級 g：0=仮免許 1=3級 2=2級 3=1級 4=マスター）。飛び級（前の値 +2 以上）とありえない値を止める
+    function validLic(l) {
+      return l.keys().hasOnly(['g', 'at', 'xpBase'])
+        && l.g in [0, 1, 2, 3, 4]
+        && (l.at == '' || isDay(l.at))
+        && l.xpBase is int && l.xpBase >= 0;
+    }
+    function licenseOk(d, old) {
+      return !('license' in d) || licenseStep(d.license, old != null && ('license' in old) ? old.license : null);
+    }
+    function licenseStep(L, O) {
+      let pf = O == null ? 0 : O.foil.g;
+      let pe = O == null ? 0 : O.epee.g;
+      let ps = O == null ? 0 : O.sabre.g;
+      return L is map && L.keys().hasOnly(['foil', 'epee', 'sabre'])
+        && validLic(L.foil) && validLic(L.epee) && validLic(L.sabre)
+        && L.foil.g <= pf + 1 && L.epee.g <= pe + 1 && L.sabre.g <= ps + 1;
+    }
+    function validExamLock(e) {
+      return e is map && e.keys().hasOnly(['foil', 'epee', 'sabre'])
+        && (!('foil' in e) || isDay(e.foil)) && (!('epee' in e) || isDay(e.epee)) && (!('sabre' in e) || isDay(e.sabre));
+    }
+
+    // let で一度だけ読み出してから検査する（評価回数の上限 1000 に収めるため）
+    function playerWrite(old) {
+      let d = request.resource.data;
+      return validPlayer(d) && licenseOk(d, old);
     }
 
     function validPlayer(d) {
       return d.keys().hasOnly(['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly',
                                'sessions', 'streakDays', 'lastPlayed', 'updatedAt',
-                               'xp', 'level', 'dailyGoal', 'todayDate', 'todayCount', 'freezes', 'goalStreak', 'lastGoalDate', 'challenge'])
-        && d.keys().hasAll(['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly',
-                            'sessions', 'streakDays', 'lastPlayed', 'updatedAt'])
+                               'xp', 'level', 'dailyGoal', 'todayDate', 'todayCount', 'freezes', 'goalStreak', 'lastGoalDate', 'challenge',
+                               'license', 'examLock'])
         && d.nickname is string && d.nickname.size() <= 20
         && d.totalAnswered is int && d.totalAnswered >= 0 && d.totalAnswered <= 1000000
         && d.totalCorrect is int && d.totalCorrect >= 0 && d.totalCorrect <= d.totalAnswered
@@ -94,7 +125,8 @@ service cloud.firestore {
 
     match /players/{uid} {
       allow read: if true;
-      allow create, update: if isOwner(uid) && validPlayer(request.resource.data);
+      allow create: if isOwner(uid) && playerWrite(null);
+      allow update: if isOwner(uid) && playerWrite(resource.data);
       allow delete: if false;
 
       match /sessions/{sid} {

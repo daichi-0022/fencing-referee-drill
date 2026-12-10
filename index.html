@@ -65,6 +65,47 @@ main{padding-block:24px 64px}
 .meter .lamp.g{background:var(--green);box-shadow:0 0 10px color-mix(in srgb,var(--green) 60%,transparent)}
 .meter .lamp.w{background:var(--lamp-white);box-shadow:0 0 10px rgba(255,255,240,.4)}
 .meter b{font-size:clamp(30px,4vw,44px);line-height:1;font-weight:600;color:#fff}
+/* 毎日学習の帯（ノルマ・連続日数・今日のチャレンジ・今日の復習） */
+.daily{padding-block:16px 4px}
+.dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dtile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:150px;background:var(--bg)}
+.dtile h3{font-size:14px;color:var(--mute);font-weight:700;margin:0;display:flex;align-items:center;gap:6px}
+.dtile .big{font-family:Oswald,"Noto Sans JP",sans-serif;font-size:40px;line-height:1;font-weight:600}
+.dtile .big small{font-family:"Noto Sans JP",sans-serif;font-size:14px;color:var(--mute);font-weight:500;margin-left:4px}
+.dtile .sub2{font-size:13px;color:var(--mute);margin:0}
+.dtile .btn{min-height:44px;font-size:15px;padding:0 14px;margin-top:auto}
+.ringrow{display:flex;align-items:center;gap:12px}
+.ring{flex:none}
+.ring .bg{stroke:var(--panel)}.ring .fg{stroke:var(--green);transition:stroke-dashoffset .6s ease}
+.ring.done .fg{stroke:var(--green)}
+.goals{display:flex;gap:4px;flex-wrap:wrap}
+.goals button{min-height:32px;min-width:44px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:13px;padding:0 8px}
+.goals button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.tickets{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}
+.tickets i{width:16px;height:12px;border-radius:3px;border:1.5px solid var(--mute);display:inline-block}
+.tickets i.on{background:#3b82f6;border-color:#3b82f6}
+.fz{font-size:13px;color:#2563eb;font-weight:700;margin:0}
+.lvchip{display:inline-flex;align-items:center;gap:6px;font-family:Oswald,"Noto Sans JP",sans-serif;font-weight:600;font-size:15px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--panel);white-space:nowrap}
+.xpbar{height:8px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--green)}
+.lvt{font-family:Oswald,sans-serif;font-size:12px;color:var(--mute);margin-left:6px;font-weight:500}
+.dlv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.dlv .big{font-family:Oswald,sans-serif;font-size:44px;line-height:1;font-weight:600}
+.dlv .sk{font-family:Oswald,sans-serif;font-size:44px;line-height:1;font-weight:600}
+.chalres{margin:8px 0;padding:10px 12px;border-radius:8px;background:var(--panel);font-weight:700}
+/* 画面内の演出（ノルマ達成・レベルアップ） */
+.cele{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--case);color:#fff;border:2px solid var(--green);border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);pointer-events:none}
+.cele b{font-size:18px}
+.cele span{font-size:14px;color:#cfccc3}
+.cele .ic{font-family:Oswald,sans-serif;font-size:26px;color:#f6b400}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}
+.conf i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px}
+@media(prefers-reduced-motion:no-preference){.cele{animation:celePop .35s ease-out}.conf i{animation:fall 1.6s ease-in forwards}}
+@keyframes celePop{from{transform:translate(-50%,-12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}}
+@media(max-width:900px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.dtile{min-height:0;padding:10px 12px}.dtile .big{font-size:32px}.ring{width:56px;height:56px}}
 .meter span{font-size:13px;color:#aaa69c}
 /* home grid */
 .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 48px;padding-top:28px}
@@ -402,6 +443,14 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 </section>
 
 <section id="v-home" hidden>
+  <section class="daily wrap" aria-label="毎日の学習">
+    <div class="inner dgrid">
+      <div class="dtile" id="dt-goal"></div>
+      <div class="dtile" id="dt-streak"></div>
+      <div class="dtile" id="dt-chal"></div>
+      <div class="dtile" id="dt-rev"></div>
+    </div>
+  </section>
   <div class="board wrap">
     <div class="inner">
       <div>
@@ -465,6 +514,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
           <div class="rp" id="d-report"></div>
           <p id="d-exp"></p>
           <p class="rule" id="d-rule"></p>
+          <p class="chalres" id="d-chal" hidden aria-live="polite"></p>
           <div class="fbrow"><span class="keys">Enter で次へ</span><button class="btn main" id="next" type="button">次へ</button></div>
         </div>
         <p class="keys" id="d-keys" style="margin:14px 0 0">キーボード：1〜4 で回答</p>
@@ -566,6 +616,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <button type="button" role="tab" data-tab="weekly" aria-selected="true">今週のベスト</button>
       <button type="button" role="tab" data-tab="best" aria-selected="false">歴代ベスト</button>
       <button type="button" role="tab" data-tab="total" aria-selected="false">累計正解数</button>
+      <button type="button" role="tab" data-tab="challenge" aria-selected="false">今日のチャレンジ</button>
     </div>
     <div class="mybar" id="rk-me" hidden></div>
     <div class="rlist" id="rk-list" role="list"></div>
@@ -585,6 +636,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       </form>
     </div>
     <p class="hint" id="mp-tip" hidden style="margin:-8px 0 16px"></p>
+    <div class="dlv" id="mp-lv"></div>
     <div class="statrow" id="mp-stats"></div>
     <div class="mp">
       <section>
@@ -640,6 +692,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
   </main>
 </section>
 
+<div id="cele-area" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="video-data.js"></script>
 <script>
@@ -686,7 +739,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } c
 /* 映像問題の記録は perQuestion のキー "v:<id>" に {n: 回数, c: 満点の回数, last: 最後の点数, b: 最高点} で入れる */
 const normPQ = o => { const r = {}; for (const [k, v] of Object.entries(o || {})) { if (!v || typeof v !== 'object') continue; const n = 'n' in v ? num(v.n) : num(v.c) + num(v.w);
   if (k.startsWith('v:')) { const pt = x => Math.min(100, Math.max(0, num(x))); r[k] = { n, c: Math.min(num(v.c), n), last: v.last == null ? null : pt(v.last), b: pt(v.b ?? v.last) }; continue; }
-  r[k] = { n, c: Math.min(num(v.c), n), last: v.last === true ? true : v.last === false ? false : null }; } return r; };
+  r[k] = { n, c: Math.min(num(v.c), n), last: v.last === true ? true : v.last === false ? false : null };
+  if (typeof v.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.due) && [1, 3, 7, 14].includes(v.iv)) { r[k].due = v.due; r[k].iv = v.iv; } } return r; };
 
 /* in-memory state; source is localStorage or db */
 let PQ = normPQ(store.stats);          // perQuestion
@@ -809,15 +863,19 @@ function cleanPlayer(d){
   const cs = {}; if (d.catStats && typeof d.catStats === 'object') for (const [k, v] of Object.entries(d.catStats)) if (v && typeof v === 'object' && cats.some(c => c.id === k)) { const n = lim(v.n, 999999); cs[k] = { n, c: lim(v.c, n) }; }
   const wk = rec(d.weekly); if (wk) wk.week = String((d.weekly && d.weekly.week) || '').slice(0, 10);
   const ta = lim(d.totalAnswered, 999999);
-  return { nickname: typeof d.nickname === 'string' ? d.nickname.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 20) : '', totalAnswered: ta, totalCorrect: lim(d.totalCorrect, ta), catStats: cs, best: rec(d.best), weekly: wk, sessions: lim(d.sessions, 999999), streakDays: lim(d.streakDays, 9999), lastPlayed: String(d.lastPlayed || '').slice(0, 10), updatedAt: String(d.updatedAt || '').slice(0, 40) };
+  const int = (x, max) => Math.floor(lim(x, max)), isD = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  const xp = int(d.xp, 10000000), ch = d.challenge && typeof d.challenge === 'object' && isD(d.challenge.date) ? { date: d.challenge.date, correct: d.challenge.correct === true, timeSec: Math.round(lim(d.challenge.timeSec, 600) * 10) / 10 } : null;
+  return { nickname: typeof d.nickname === 'string' ? d.nickname.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 20) : '', totalAnswered: ta, totalCorrect: lim(d.totalCorrect, ta), catStats: cs, best: rec(d.best), weekly: wk, sessions: lim(d.sessions, 999999), streakDays: int(d.streakDays, 9999), lastPlayed: String(d.lastPlayed || '').slice(0, 10), updatedAt: String(d.updatedAt || '').slice(0, 40),
+    xp, level: levelOf(xp), dailyGoal: GOALS.includes(d.dailyGoal) ? d.dailyGoal : 10, todayDate: isD(d.todayDate) ? d.todayDate : '', todayCount: int(d.todayCount, 1000),
+    freezes: int(d.freezes, 2), goalStreak: int(d.goalStreak, 10000), lastGoalDate: isD(d.lastGoalDate) ? d.lastGoalDate : '', challenge: ch,
+    license: cleanLicense(d.license), examLock: cleanLock(d.examLock) };
 }
 function nextPlayer(prev, sess, answers, now){
   const p = cleanPlayer(prev);
   p.totalAnswered += sess.total; p.totalCorrect += sess.correct; p.sessions += 1;
   answers.forEach(a => { const c = a.q.category; const s = p.catStats[c] || (p.catStats[c] = { n: 0, c: 0 }); s.n++; if (a.ok) s.c++; });
-  const today = dayStr(now), y = new Date(now); y.setDate(y.getDate() - 1);
-  p.streakDays = p.lastPlayed === today ? Math.max(1, p.streakDays) : p.lastPlayed === dayStr(y) ? p.streakDays + 1 : 1;
-  p.lastPlayed = today;
+  p.lastPlayed = dayStr(now);
+  rollDay(p, now); p.streakDays = p.goalStreak; // 連続日数は「ノルマを達成した日」で数える（goalStreak）
   if (sess.mode === 'ranked') {
     const rec = { score: sess.score, correct: sess.correct, timeSec: sess.timeSec, at: sess.at }, wk = isoWeek(now);
     if (better(rec, p.best)) p.best = rec;
@@ -826,7 +884,52 @@ function nextPlayer(prev, sess, answers, now){
   p.updatedAt = now.toISOString();
   return p;
 }
-const curStreak = p => { if (!p.lastPlayed) return 0; const now = new Date(), y = new Date(); y.setDate(y.getDate() - 1); return p.lastPlayed === dayStr(now) || p.lastPlayed === dayStr(y) ? p.streakDays : 0; };
+/* ---------- 毎日学習：日付・ノルマ・連続日数・経験値 ---------- */
+const GOALS = [5, 10, 20];
+const isDayStr = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+const today = () => dayStr(new Date());
+const addDays = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); return dayStr(new Date(y, m - 1, d + n)); };
+const daysBetween = (a, b) => { const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 864e5); };
+/* Lv n に必要な累計経験値（Lv1=0、Lv2=100、Lv3=300 …）。曲線はここだけで決める */
+const xpNeed = n => 50 * (n - 1) * n;
+const levelOf = xp => { let n = 1; while (n < 999 && xpNeed(n + 1) <= xp) n++; return n; };
+/* 表示用のラベル。今は Lv の数字だけ（ライセンス制を足すときはここを拡張する） */
+const lvLabel = p => `Lv ${levelOf(num(p && p.xp))}`;
+/* 連続日数（ノルマを達成した日で数える）。今日か昨日に達成していれば続いている */
+const curStreak = p => { const t = today(); return p.lastGoalDate && (p.lastGoalDate === t || p.lastGoalDate === addDays(t, -1)) ? p.goalStreak : 0; };
+/* 日付が変わったら今日の数を 0 に戻す。休んだ日はお休みチケットで埋める（足りなければ連続が途切れる） */
+function rollDay(p, now){
+  const t = dayStr(now || new Date());
+  if (p.todayDate !== t) { p.todayDate = t; p.todayCount = 0; }
+  if (p.goalStreak > 0 && p.lastGoalDate) {
+    const gap = daysBetween(p.lastGoalDate, t) - 1; // ノルマを達成できなかった日数（今日は含めない）
+    if (gap > 0) {
+      if (gap <= p.freezes) { p.freezes -= gap; p.lastGoalDate = addDays(t, -1); store.freezeNote = { date: t, n: gap }; save(); }
+      else p.goalStreak = 0;
+    }
+  }
+  p.streakDays = p.goalStreak;
+  return p;
+}
+/* 1問ごと（または区切りごと）に、今日の数と経験値を足す。ノルマ達成・レベルアップはその場で演出する */
+function gain(n, xp){
+  P = cleanPlayer(P); rollDay(P, new Date());
+  const lv0 = levelOf(P.xp), ev = [];
+  P.todayCount = Math.min(1000, P.todayCount + n); P.xp = Math.min(10000000, P.xp + Math.max(0, Math.floor(xp)));
+  if (P.todayCount >= P.dailyGoal && P.lastGoalDate !== P.todayDate) {
+    P.goalStreak = P.lastGoalDate === addDays(P.todayDate, -1) ? P.goalStreak + 1 : 1;
+    P.lastGoalDate = P.todayDate; P.xp = Math.min(10000000, P.xp + 20);
+    let ticket = false;
+    if (P.goalStreak % 7 === 0 && P.freezes < 2) { P.freezes++; ticket = true; }
+    ev.push(['goal', P.goalStreak, ticket]);
+  }
+  P.level = levelOf(P.xp); P.streakDays = P.goalStreak;
+  if (P.level > lv0) ev.push(['level', P.level]);
+  store.daily = { date: P.todayDate, count: P.todayCount }; save();
+  if (S.mode !== 'online') saveLocal();
+  ev.forEach(e => celebrate(e));
+  return ev;
+}
 function mergePlayer(r, l){
   if (!r) return cleanPlayer(l);
   const a = cleanPlayer(r), b = cleanPlayer(l);
