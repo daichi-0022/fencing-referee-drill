@@ -818,6 +818,9 @@ async function firebaseAdapter(cfg){
     return () => uns.forEach(u => u());
   };
   A.names = async () => ({});
+  /* 今日の1問チャレンジ（challenges/{日付}/entries/{uid}）。作成は1回だけ */
+  A.challengeEntry = (date, body) => withTimeout(fs.setDoc(fs.doc(db, `challenges/${date}/entries/${uid}`), body), 10000);
+  A.challengeEntries = async date => (await withTimeout(fs.getDocs(fs.query(fs.collection(db, `challenges/${date}/entries`), fs.limit(1000))))).docs.map(d => ({ id: d.id, ...d.data() }));
   /* 映像問題（作問ツール admin.html で公開されたもの）。ルールで許されるのは status == 'published' の絞り込みだけ */
   A.videoQuestions = async () => (await fs.getDocs(fs.query(fs.collection(db, 'videoQuestions'), fs.where('status', '==', 'published'), fs.limit(200)))).docs.map(d => ({ id: d.id, data: d.data() }));
   /* 問題の報告（reports/{自動ID}）。ルールで作成だけが許されている */
@@ -947,6 +950,16 @@ const hasLocal = () => Object.keys(normPQ(store.stats)).length > 0 || (store.his
 /* ---------- boot: pick the adapter ---------- */
 let bootDone; const ready = new Promise(r => { bootDone = r; });
 const goLocal = (reason, ro) => { S.mode = 'local'; S.reason = reason; if (ro) S.ro = true; };
+/* 端末に持っている今日の途中経過と目標を、読み込んだプレイヤーカードに重ねる */
+function syncDaily(){
+  P = cleanPlayer(P);
+  if (GOALS.includes(store.goal)) P.dailyGoal = store.goal;
+  rollDay(P, new Date());
+  const d = store.daily;
+  if (d && d.date === P.todayDate && num(d.count) > P.todayCount) P.todayCount = Math.min(1000, Math.floor(num(d.count)));
+  if (store.chal && store.chal.date === P.todayDate && !(P.challenge && P.challenge.date === P.todayDate)) P.challenge = { date: store.chal.date, correct: !!store.chal.correct, timeSec: num(store.chal.timeSec) };
+  if (P.todayCount >= P.dailyGoal && P.lastGoalDate !== P.todayDate) gain(0, 0);
+}
 async function boot(){
   let A = await claudeAdapter().catch(() => null);
   if (!A) {
@@ -1007,10 +1020,23 @@ function startRanking(){
 
 /* persist one finished session */
 function saveLocal(){ store.stats = PQ; store.player = P; store.history = HIST.slice(0, 100); save(); }
+/* 問題ごとの記録と、間隔反復（間違えたら1日後、正解するたびに 3日後 → 7日後 → 14日後、14日後も正解なら卒業） */
+const SRS_NEXT = { 1: 3, 3: 7, 7: 14 };
+function recordAnswers(answers){
+  const t = today();
+  answers.forEach(a => {
+    const s = PQ[a.q.id] || { n: 0, c: 0, last: null };
+    s.n++; if (a.ok) s.c++; s.last = a.ok;
+    if (!a.ok) { s.iv = 1; s.due = addDays(t, 1); }
+    else if (s.iv) { const nx = SRS_NEXT[s.iv]; if (nx) { s.iv = nx; s.due = addDays(t, nx); } else { delete s.iv; delete s.due; } }
+    PQ[a.q.id] = s;
+  });
+}
+const dueList = () => { const t = today(); return qs.filter(q => PQ[q.id] && PQ[q.id].due && PQ[q.id].due <= t); };
 async function persist(sess, answers){
   await ready;
   const now = new Date(sess.at), sid = 's' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 7);
-  answers.forEach(a => { const s = PQ[a.q.id] || { n: 0, c: 0, last: null }; s.n++; if (a.ok) s.c++; s.last = a.ok; PQ[a.q.id] = s; });
+  recordAnswers(answers);
   P = nextPlayer(P, sess, answers, now);
   HIST.unshift({ id: sid, ...sess });
   if (S.mode !== 'online') { saveLocal(); return S.ro ? 'ro' : 'local'; }
@@ -1094,6 +1120,7 @@ function catBars(getter){
 const pqByCat = id => { let t = 0, k = 0; qs.forEach(q => { if (q.category === id && PQ[q.id]) { t += PQ[q.id].n; k += PQ[q.id].c; } }); return { t, k }; };
 const meter = (c, v, l) => `<div class="meter"><i class="lamp ${c}"></i><b class="num">${v}</b><span>${esc(l)}</span></div>`;
 function renderHome(){
+  renderDaily();
   let tot = 0, ok = 0, answered = 0, weak = 0;
   qs.forEach(q => { const s = PQ[q.id]; if (s) { tot += s.n; ok += s.c; answered++; } if (isWeak(q.id)) weak++; });
   $('bars').innerHTML = catBars(pqByCat);
@@ -1123,11 +1150,12 @@ function startRun(list, meta){
   if (!list.length) return;
   state.run = { list, i: 0, answers: [], meta, t0: performance.now(), tEnd: 0 };
   RP_DONE.clear();
-  const ranked = meta.mode === 'ranked';
-  $('d-mode').hidden = !ranked; $('d-time').hidden = !ranked;
-  $('quit').textContent = ranked ? '中断する（記録されません）' : '中断してホームへ';
+  const ranked = meta.mode === 'ranked', timed = ranked || meta.mode === 'challenge' || meta.mode === 'exam';
+  $('d-mode').hidden = !timed; $('d-time').hidden = !timed;
+  $('d-mode').textContent = meta.mode === 'challenge' ? '今日のチャレンジ' : meta.mode === 'exam' ? meta.examLabel : 'ランク戦';
+  $('quit').textContent = ranked || meta.mode === 'exam' ? '中断する（記録されません）' : meta.mode === 'challenge' ? '中断する（今日はもう挑戦できません）' : '中断してホームへ';
   clearInterval(tick);
-  if (ranked) { const up = () => { if (state.run) $('d-time').textContent = fmtTime(Math.floor((performance.now() - state.run.t0) / 100) / 10).replace(/\.\d$/, ''); }; up(); tick = setInterval(up, 500); }
+  if (timed) { const up = () => { if (state.run) $('d-time').textContent = fmtTime(Math.floor((performance.now() - state.run.t0) / 100) / 10).replace(/\.\d$/, ''); }; up(); tick = setInterval(up, 500); }
   show('drill'); renderQ();
 }
 const practiceMeta = () => ({ mode: 'practice', weapon: F.weapon, cats: F.cats.length === cats.length ? ['all'] : [...F.cats], level: F.level });
@@ -1180,7 +1208,7 @@ function answer(i){
   const picks = Array.isArray(i) ? i : [i]; // 決定（decide）からだけ呼ぶ
   if (!picks.length || picks.some(x => x < 0 || x >= q.choices.length)) return;
   r.done = true;
-  const correct = answerSet(q), ranked = r.meta.mode === 'ranked';
+  const correct = answerSet(q), ranked = r.meta.mode === 'ranked' || r.meta.mode === 'exam'; // 昇格試験も途中では正誤を出さない
   const ok = picks.length === correct.length && picks.every(x => correct.includes(x));
   r.answers.push({ q, pick: multi ? picks : picks[0], ok });
   if (r.i + 1 === r.list.length) r.tEnd = performance.now();
@@ -1189,7 +1217,7 @@ function answer(i){
   if (ranked) {
     $('d-choices').querySelectorAll('.choice').forEach((b, j) => { b.disabled = true; b.removeAttribute('aria-pressed'); if (picks.includes(j)) b.classList.add('picked'); });
     v.className = 'verdict'; v.lastElementChild.textContent = `${picks.map(x => x + 1).join('・')} を選びました`;
-    $('d-exp').textContent = '正誤と解説は、20問を終えたあとにまとめて表示します。';
+    $('d-exp').textContent = r.meta.mode === 'exam' ? '正誤と解説は、試験を終えたあとにまとめて表示します。' : '正誤と解説は、20問を終えたあとにまとめて表示します。';
     $('d-rule').hidden = true;
   } else {
     $('d-choices').querySelectorAll('.choice').forEach((b, j) => {
@@ -1211,7 +1239,11 @@ function answer(i){
   }
   if (ranked) reportSlot($('d-report'), null);
   updateFlag('d');
-  $('next').textContent = r.i + 1 < r.list.length ? '次へ' : '結果を見る';
+  $('d-chal').hidden = true;
+  if (r.meta.mode === 'challenge') finishChallenge(r, q, ok, picks);
+  else if (r.meta.mode === 'exam') gain(1, 0); // 試験の経験値は結果でまとめて
+  else gain(1, r.meta.mode === 'ranked' ? 0 : ok ? 10 : 2); // ランク戦は終わったときに得点の1/10
+  $('next').textContent = r.i + 1 < r.list.length ? '次へ' : r.meta.mode === 'challenge' ? 'ホームへ' : '結果を見る';
   $('d-fb').hidden = false; $('d-keys').hidden = true;
   $('d-prog').style.width = ((r.i + 1) / r.list.length * 100) + '%';
   $('next').focus({ preventScroll: true });
@@ -1219,7 +1251,10 @@ function answer(i){
 }
 function next(){
   const r = state.run; if (!r || !r.done) return;
-  if (++r.i < r.list.length) { renderQ(); window.scrollTo(0, 0); } else finish();
+  if (++r.i < r.list.length) { renderQ(); window.scrollTo(0, 0); }
+  else if (r.meta.mode === 'challenge') { state.run = null; clearInterval(tick); go('home'); }
+  else if (r.meta.mode === 'exam') finishExam(r);
+  else finish();
 }
 $('d-choices').addEventListener('click', e => { const b = e.target.closest('.choice'); if (!b || !state.run) return; select(+b.dataset.i); });
 $('d-submit').addEventListener('click', decide);
@@ -1327,6 +1362,7 @@ let lastList = [], lastMeta = null;
 function finish(){
   const r = state.run; clearInterval(tick);
   const sess = makeSession(r), ranked = r.meta.mode === 'ranked', n = r.answers.length, ok = sess.correct;
+  if (ranked) gain(0, Math.floor(sess.score / 10));
   lastList = r.list; lastMeta = r.meta;
   $('r-ok').textContent = ok; $('r-ng').textContent = n - ok;
   $('r-pct').textContent = ranked ? `${sess.score}点` : (n ? Math.round(ok / n * 100) : 0) + '%';
@@ -1382,6 +1418,7 @@ function rankRows(){
 }
 const HEAD = { weekly: ['スコア', '正解', 'タイム'], best: ['スコア', '正解', 'タイム'], total: ['累計正解', '回答数', '正答率'] };
 async function renderRanking(){
+  if (tab === 'challenge') return renderChallengeRanking();
   const tok = ++rkToken;
   badge($('rk-badge'));
   const note = $('rk-note'), list = $('rk-list'), meBar = $('rk-me');
@@ -1393,8 +1430,8 @@ async function renderRanking(){
   else if (S.reason === 'timeout') msg = '保存先に接続できないため、今回の結果はこの端末にだけ保存されます。';
   if (S.rkErr) msg = (msg ? msg + ' ' : '') + S.rkErr;
   note.hidden = !msg; note.textContent = msg;
-  if (!S.A) { list.innerHTML = ''; meBar.hidden = true; document.querySelector('.tabs').hidden = true; return; }
-  document.querySelector('.tabs').hidden = false;
+  if (!S.A) { list.innerHTML = ''; meBar.hidden = true; document.querySelector('#v-ranking .tabs').hidden = true; return; }
+  document.querySelector('#v-ranking .tabs').hidden = false;
   const rows = rankRows();
   const ids = rows.map(r => r.p.id);
   let ps = {};
@@ -1403,7 +1440,7 @@ async function renderRanking(){
   const nameOf = (id, d) => d.nickname || ps[id] || ANON;
   const h = HEAD[tab];
   list.innerHTML = `<div class="rhead" role="presentation"><span>順位</span><span>名前</span><span>${h[0]}</span><span>${h[1]}</span><span class="t">${h[2]}</span></div>`
-    + (rows.length ? rows.map(r => `<button type="button" role="listitem" class="rrow${r.p.id === S.uid ? ' me' : ''}" data-id="${esc(r.p.id)}"><span class="n num${r.rank <= 3 ? ' top3' : ''}">${r.rank}</span><span class="nm">${esc(nameOf(r.p.id, r.p.d))}${r.p.id === S.uid ? '<span class="you">あなた</span>' : ''}</span><span class="v num">${esc(r.v[0])}</span><span class="v num">${esc(r.v[1])}</span><span class="v num t">${esc(r.v[2])}</span></button>`).join('')
+    + (rows.length ? rows.map(r => `<button type="button" role="listitem" class="rrow${r.p.id === S.uid ? ' me' : ''}" data-id="${esc(r.p.id)}"><span class="n num${r.rank <= 3 ? ' top3' : ''}">${r.rank}</span><span class="nm">${esc(nameOf(r.p.id, r.p.d))}<span class="lvt">${esc(lvLabel(r.p.d))}</span>${licMini(r.p.d)}${r.p.id === S.uid ? '<span class="you">あなた</span>' : ''}</span><span class="v num">${esc(r.v[0])}</span><span class="v num">${esc(r.v[1])}</span><span class="v num t">${esc(r.v[2])}</span></button>`).join('')
       : `<p class="empty">${S.rkLoaded ? (tab === 'weekly' ? '今週のランク戦の記録はまだありません。' : 'まだ記録がありません。') : '読み込んでいます'}</p>`);
   const mine = rows.find(r => r.p.id === S.uid);
   if (S.uid && !S.ro) {
@@ -1423,11 +1460,11 @@ async function openCard(id){
   let name = p.d.nickname;
   if (!name && S.A) name = (await S.A.names([id]))[id];
   const d = p.d;
-  $('ov-name').textContent = (name || ANON) + (id === S.uid ? '（あなた）' : '');
+  $('ov-name').textContent = (name || ANON) + (id === S.uid ? '（あなた）' : '') + '　' + lvLabel(p.d);
   const acc = d.totalAnswered ? Math.round(d.totalCorrect / d.totalAnswered * 100) + '%' : '–';
   const wk = d.weekly && d.weekly.week === isoWeek(new Date()) ? d.weekly : null;
   const cell = (v, l) => `<div><b class="num">${esc(v)}</b><span>${esc(l)}</span></div>`;
-  $('ov-body').innerHTML = `<div class="mini">${cell(d.best ? d.best.score : '–', '歴代ベスト')}${cell(wk ? wk.score : '–', '今週のベスト')}${cell(d.best ? fmtTime(d.best.timeSec) : '–', 'ベストのタイム')}${cell(d.totalAnswered, '累計回答')}${cell(acc, '正答率')}${cell(curStreak(d) + '日', '連続学習')}</div>`
+  $('ov-body').innerHTML = `<div class="mini">${cell(d.best ? d.best.score : '–', '歴代ベスト')}${cell(wk ? wk.score : '–', '今週のベスト')}${cell(d.best ? fmtTime(d.best.timeSec) : '–', 'ベストのタイム')}${cell(d.totalAnswered, '累計回答')}${cell(acc, '正答率')}${cell(curStreak(d) + '日', '連続日数')}</div>`
     + `<h3 class="sub" style="font-size:16px">カテゴリ別の正答率</h3><div class="bars">${catBars(c => ({ t: (d.catStats[c] || {}).n || 0, k: (d.catStats[c] || {}).c || 0 }))}</div>`
     + `<p class="hint" style="margin:14px 0 0">セッション ${esc(d.sessions)}回 ・ 最終プレイ ${esc(d.lastPlayed || '–')}（読み取り専用）</p>`;
   lastFocus = document.activeElement;
@@ -1450,7 +1487,8 @@ function renderMypage(){
   $('nick-save').disabled = S.mode === 'connecting';
   const acc = p.totalAnswered ? Math.round(p.totalCorrect / p.totalAnswered * 100) + '%' : '–';
   const wk = p.weekly && p.weekly.week === isoWeek(new Date()) ? p.weekly : null;
-  $('mp-stats').innerHTML = meter('w', p.totalAnswered, '累計の回答数') + meter('g', acc, '正答率') + meter('w', curStreak(p) + '<small style="font-size:.45em;color:#aaa69c">日</small>', '連続学習日数')
+  renderLevelCard(p);
+  $('mp-stats').innerHTML = meter('w', p.totalAnswered, '累計の回答数') + meter('g', acc, '正答率') + meter('w', curStreak(p) + '<small style="font-size:.45em;color:#aaa69c">日</small>', '連続日数（ノルマ達成）')
     + meter('g', p.best ? p.best.score : '–', 'ランク戦ベスト') + meter('g', wk ? wk.score : '–', '今週のベスト') + meter('w', p.sessions, 'セッション数');
   $('mp-bars').innerHTML = catBars(c => ({ t: (p.catStats[c] || {}).n || 0, k: (p.catStats[c] || {}).c || 0 }));
   const hs = HIST.slice(0, 20);
@@ -1469,7 +1507,7 @@ $('mp-review').addEventListener('click', () => startRun(shuffle(qs.filter(q => i
 const cleanNick = v => String(v || '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 20);
 async function saveNickname(v, msg){
   await ready;
-  P = cleanPlayer(P); P.nickname = cleanNick(v);
+  P = cleanPlayer(P); rollDay(P, new Date()); P.nickname = cleanNick(v);
   if (S.mode === 'online') {
     msg.textContent = '保存しています';
     try { P.updatedAt = new Date().toISOString(); await writeDoc(S.A.paths.player(), P); msg.textContent = '保存しました'; return true; }
@@ -1732,7 +1770,8 @@ async function saveVideoResult(id, pts){
   await ready;
   const k = 'v:' + id, r = PQ[k] || { n: 0, c: 0, last: null, b: 0 };
   r.n++; if (pts === 100) r.c++; r.last = pts; r.b = Math.max(r.b || 0, pts); PQ[k] = r;
-  if (S.mode === 'online') { try { await writeDoc(S.A.paths.stats(), { perQuestion: PQ }); return 'online'; } catch (e) { saveLocal(); return 'local'; } }
+  gain(1, pts === 100 ? 10 : 2);
+  if (S.mode === 'online') { try { await writeDoc(S.A.paths.stats(), { perQuestion: PQ }); if (S.kind === 'firebase' || S.kind === 'claude') { P.updatedAt = new Date().toISOString(); await writeDoc(S.A.paths.player(), P); } return 'online'; } catch (e) { saveLocal(); return 'local'; } }
   saveLocal(); return 'local';
 }
 $('vq-grade').addEventListener('click', () => {
