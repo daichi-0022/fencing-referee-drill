@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const fb = require('./fbfake.js');
 const yt = require('./ytfake.js');
+const ui = require('./ui.js');
 const ROOT = path.resolve(__dirname, '..');
 const URL = 'file://' + path.join(ROOT, 'index.html');
 const OUT = path.join(__dirname, 't'); fs.mkdirSync(OUT, { recursive: true });
@@ -46,7 +47,7 @@ async function answerCur(p, right = true) {
   return q;
 }
 async function startPractice(p, n = 5) {
-  await p.click('[data-nav=home]');
+  await p.click('[data-nav=home]'); await ui.openCustom(p);
   await p.check(`input[name=count][value="${n}"]`, { force: true });
   await p.click('#start'); await p.waitForTimeout(80);
 }
@@ -124,82 +125,89 @@ const small = (p, root) => p.evaluate(root => {
     await p.context().close();
   }
 
-  /* ---------- 2. 記録を失う操作の確認（H2） ---------- */
+  /* ---------- 2. 記録を失う操作の確認（H2）。練習中はナビを隠すので、移動はロゴと「中断する」から ---------- */
   for (const [w, sc] of [[390, 'light'], [1280, 'dark']]) {
     const tag = `H2 ${w}-${sc}`;
-    const p = await open(b, { w, sc, state: { 'players/uxU': baseCard() } });
+    const p = await open(b, { w, sc, state: { 'players/uxU': baseCard({ totalAnswered: 30, totalCorrect: 20 }) } });
     /* ランク戦の「中断する」 */
     await p.click('#start-ranked'); await p.waitForTimeout(80);
+    ok(await p.isHidden('nav') && await p.isVisible('#go-home'), `${tag} ranked: nav hidden while answering (logo stays)`);
     await answerCur(p); await p.keyboard.press('Enter'); await answerCur(p); await p.keyboard.press('Enter');
     const c1 = await p.textContent('#d-count');
     await p.click('#quit');
-    const dlg = await p.evaluate(() => ({ role: document.querySelector('#cf .ovp').getAttribute('role'), modal: document.querySelector('#cf .ovp').getAttribute('aria-modal'), focus: document.activeElement && document.activeElement.id, yes: document.getElementById('cf-yes').textContent }));
-    ok(await cfOpen(p) && /ランク戦を中断しますか/.test(await cfTitle(p)) && dlg.role === 'alertdialog' && dlg.modal === 'true' && dlg.focus === 'cf-no' && /記録されません/.test(dlg.yes), `${tag} ranked 中断 → in-page dialog (focus on 続ける) ${JSON.stringify(dlg)}`);
+    const dlg = await p.evaluate(() => ({ role: document.querySelector('#cf .ovp').getAttribute('role'), modal: document.querySelector('#cf .ovp').getAttribute('aria-modal'), focus: document.activeElement && document.activeElement.id, yes: document.getElementById('cf-yes').textContent, wb: getComputedStyle(document.getElementById('cf-yes')).wordBreak,
+      inert: ['header', '#v-drill'].every(s => document.querySelector(s).inert), cfInert: document.getElementById('cf').inert }));
+    ok(await cfOpen(p) && /ランク戦を中断しますか/.test(await cfTitle(p)) && /記録されず/.test(await p.textContent('#cf-msg')) && dlg.role === 'alertdialog' && dlg.modal === 'true' && dlg.focus === 'cf-no' && dlg.yes === '中断する' && dlg.wb === 'keep-all', `${tag} ranked 中断 → in-page dialog (focus on 続ける, short label, keep-all) ${JSON.stringify(dlg)}`);
+    ok(dlg.inert && !dlg.cfInert, `${tag} background is inert while the dialog is open`);
+    const btnLines = await p.evaluate(() => [...document.querySelectorAll('#cf .btn')].every(b => b.getBoundingClientRect().height < 60));
+    ok(btnLines, `${tag} dialog buttons are one line`);
     if (w === 390) await p.screenshot({ path: `${OUT}/ux-h2-390-ranked.png`, fullPage: false });
     await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.waitForTimeout(50); // Enter は「続ける」を押す。数字キーはドリルに届かない
     ok(!(await cfOpen(p)) && await p.isVisible('#v-drill') && (await p.textContent('#d-count')) === c1 && await p.$$eval('#d-choices .choice[aria-pressed=true]', x => x.length) === 0, `${tag} keys while the dialog is open do not move the drill; Enter = 続ける`);
+    ok(await p.evaluate(() => !document.querySelector('header').inert && !document.getElementById('v-drill').inert), `${tag} inert removed after closing`);
     await p.click('#quit'); await p.keyboard.press('Escape');
     ok(!(await cfOpen(p)) && await p.isVisible('#v-drill'), `${tag} Escape = 続ける`);
-    /* 解答中のナビ移動 */
-    await p.click('[data-nav=glossary]');
-    ok(await cfOpen(p) && /ランク戦を中断して移動しますか/.test(await cfTitle(p)) && await p.isVisible('#v-drill'), `${tag} nav during ranked → dialog`);
+    await p.click('#go-home');
+    ok(await cfOpen(p) && /ランク戦を中断して移動しますか/.test(await cfTitle(p)), `${tag} logo during ranked → dialog`);
     await p.click('#cf-no');
     ok(await p.isVisible('#v-drill') && (await p.textContent('#d-count')) === c1, `${tag} 続ける → still answering`);
-    await p.click('#go-home');
-    ok(await cfOpen(p), `${tag} logo during ranked → dialog`);
-    await p.click('#cf-yes'); await p.waitForTimeout(150);
+    await p.click('#go-home'); await p.click('#cf-yes'); await p.waitForTimeout(150);
     let st = await dump(p);
-    ok(await p.isVisible('#v-home') && !Object.keys(st).some(k => k.startsWith('players/uxU/sessions/')), `${tag} 中断して移動する → home, nothing recorded`);
-    await p.click('#start-ranked'); await p.click('#quit'); await p.click('#cf-yes'); await p.waitForTimeout(80);
-    ok(await p.isVisible('#v-home') && !(await cfOpen(p)), `${tag} ranked 中断する → home`);
+    ok(await p.isVisible('#v-home') && await p.isVisible('nav') && !Object.keys(st).some(k => k.startsWith('players/uxU/sessions/')), `${tag} 中断して移動する → home (nav back), nothing recorded`);
 
-    /* 今日のチャレンジ：決定前は確認、決定後（記録済み）は確認なし */
+    /* 今日のチャレンジ：中断したら、その日の挑戦は使ったことにする（不正解扱い。entry は作らない） */
     await p.click('#b-chal'); await p.waitForTimeout(80);
+    ok(/今日はもう挑戦できません/.test(await p.textContent('#quit')), `${tag} challenge: link says 今日はもう挑戦できません`);
     await p.click('#quit');
-    ok(await cfOpen(p) && /今日のチャレンジを中断しますか/.test(await cfTitle(p)), `${tag} challenge 中断 → dialog`);
-    await p.click('#cf-no');
-    await p.click('[data-nav=ranking]');
-    ok(await cfOpen(p) && /今日のチャレンジを中断して移動しますか/.test(await cfTitle(p)), `${tag} nav during challenge → dialog`);
-    await p.click('#cf-yes'); await p.waitForTimeout(150);
-    ok(await p.isVisible('#v-ranking') && !(await dump(p))[`challenges/${D1}/entries/uxU`], `${tag} challenge abandoned: no entry written`);
-    await p.click('[data-nav=home]'); await p.click('#b-chal'); await p.waitForTimeout(80);
-    await answerCur(p); await p.waitForTimeout(300);
-    await p.click('[data-nav=mypage]'); await p.waitForTimeout(150);
-    ok(!(await cfOpen(p)) && await p.isVisible('#v-mypage'), `${tag} challenge already decided → nav without asking`);
+    ok(await cfOpen(p) && /今日のチャレンジを中断しますか/.test(await cfTitle(p)) && /中断すると、今日はもう挑戦できません/.test(await p.textContent('#cf-msg')), `${tag} challenge 中断 → dialog with the same wording`);
+    await p.click('#cf-yes'); await p.waitForTimeout(250);
+    st = await dump(p);
+    const ch = st['players/uxU'].challenge;
+    ok(await p.isVisible('#v-home') && await p.$('#b-chal') === null && /中断/.test(await p.textContent('#hm-chal')) && ch && ch.date === D1 && ch.correct === false && !st[`challenges/${D1}/entries/uxU`], `${tag} challenge aborted: used for today, not correct, no entry ${JSON.stringify(ch)}`);
 
-    /* 練習：途中のナビ移動は確認しない。答えた分は記録してから移動する（記録を失わない） */
-    await startPractice(p);
-    await p.click('[data-nav=cards]'); await p.waitForTimeout(80);
-    ok(!(await cfOpen(p)) && await p.isVisible('#v-cards'), `${tag} practice with 0 answers → nav without asking`);
+    /* 練習：「中断する」は確認（答えた分は記録される）。ロゴでの移動は確認せず、答えた分を記録する */
     await startPractice(p);
     const qa = await answerCur(p); await p.keyboard.press('Enter'); const qb = await answerCur(p, false);
     const nBefore = async id => ((((await dump(p))['privateStats/uxU'] || {}).perQuestion || {})[id] || { n: 0 }).n;
     const na = await nBefore(qa.id), nb = await nBefore(qb.id);
-    await p.click('[data-nav=mypage]');
-    ok(!(await cfOpen(p)) && await p.isVisible('#v-mypage'), `${tag} practice with answers → nav without asking`);
+    await p.click('#go-home');
+    ok(!(await cfOpen(p)) && await p.isVisible('#v-home'), `${tag} practice: logo → home without asking`);
     await p.waitForFunction(id => { const d = globalThis.__fb.dump(); return Object.keys(d).some(k => k.startsWith('players/uxU/sessions/')) && d['privateStats/uxU'] && d['privateStats/uxU'].perQuestion[id]; }, qb.id, { timeout: 5000 }).catch(() => {});
     st = await dump(p);
     const sess = Object.keys(st).filter(k => k.startsWith('players/uxU/sessions/')).map(k => st[k]);
-    ok(sess.length === 1 && sess[0].total === 2 && sess[0].mode === 'practice' && st['privateStats/uxU'].perQuestion[qa.id].n === na + 1 && st['privateStats/uxU'].perQuestion[qb.id].n === nb + 1, `${tag} practice nav keeps the records (session of 2 + per-question records saved)`);
-    /* 練習の「中断してホームへ」は今までどおり確認なし */
+    ok(sess.length === 1 && sess[0].total === 2 && st['privateStats/uxU'].perQuestion[qa.id].n === na + 1 && st['privateStats/uxU'].perQuestion[qb.id].n === nb + 1, `${tag} practice: leaving keeps the records`);
     await startPractice(p); await answerCur(p);
-    await p.click('#quit'); await p.waitForTimeout(100);
-    ok(!(await cfOpen(p)) && await p.isVisible('#v-home'), `${tag} practice 中断してホームへ → no dialog (saved as before)`);
+    await p.click('#quit');
+    ok(await cfOpen(p) && /^中断しますか/.test(await cfTitle(p)) && /記録されます/.test(await p.textContent('#cf-msg')) && (await p.textContent('#cf-yes')) === '中断してホームへ', `${tag} practice 中断 → 「ここまでの回答は記録されます」`);
+    await p.click('#cf-yes'); await p.waitForTimeout(100);
+    ok(await p.isVisible('#v-home'), `${tag} 中断してホームへ → home`);
+    /* 報告に入力したまま「中断する」・ロゴ → 確認（QA 指摘） */
+    await startPractice(p);
+    await p.click('#d-flag'); await p.click('#d-report-pre [data-rpk=typo]'); await p.fill('#d-report-pre textarea', '入力中');
+    await p.click('#quit');
+    ok(await cfOpen(p) && /報告を送らずに進みますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '送らずに中断する', `${tag} unsent report + 中断 → dialog`);
+    await p.click('#cf-no');
+    ok(await p.inputValue('#d-report-pre textarea') === '入力中' && await p.isVisible('#v-drill'), `${tag} 報告に戻る keeps the input`);
+    await p.click('#go-home');
+    ok(await cfOpen(p) && /報告を送らずに進みますか/.test(await cfTitle(p)) && (await p.textContent('#cf-yes')) === '送らずに移動する', `${tag} unsent report + logo → dialog`);
+    await p.click('#cf-yes'); await p.waitForTimeout(100);
+    ok(await p.isVisible('#v-home'), `${tag} 送らずに移動する → home`);
     ok(p.dialogs.length === 0 && p.errs.length === 0, `${tag} no alert/confirm, console clean ${p.dialogs.concat(p.errs).join(' | ')}`);
     await p.context().close();
   }
 
-  /* 昇格試験（文章）：「中断する」とナビ移動 */
+  /* 昇格試験（文章）：開始前の説明 →「中断する」とロゴでの移動 */
   const foilQs = DATA.questions.filter(q => q.weapon === 'foil' || q.weapon === 'all');
   const pq = (list, c) => Object.fromEntries(list.slice(0, c).map(q => [q.id, { n: 1, c: 1, last: true }]));
   {
     const tag = 'H2 exam 390-light';
     const p = await open(b, { uid: 'exU', state: { 'players/exU': baseCard({ xp: 3000 }), 'privateStats/exU': { perQuestion: pq(foilQs.filter(q => q.weapon === 'foil'), 20) } } });
     await p.click('[data-nav=mypage]'); await p.waitForSelector('[data-exam=foil]', { timeout: 6000 });
-    await p.click('[data-exam=foil]'); await p.waitForTimeout(80);
+    await p.click('[data-exam=foil]');
+    await p.click('#ex-go'); await p.waitForTimeout(80);
     await answerCur(p); await p.keyboard.press('Enter');
-    await p.click('[data-nav=glossary]');
-    ok(await cfOpen(p) && /昇格試験を中断して移動しますか/.test(await cfTitle(p)) && /合否も出ません/.test(await p.textContent('#cf-msg')), `${tag} nav during the exam → dialog`);
+    await p.click('#go-home');
+    ok(await cfOpen(p) && /昇格試験を中断して移動しますか/.test(await cfTitle(p)) && /合否も出ません/.test(await p.textContent('#cf-msg')), `${tag} logo during the exam → dialog`);
     await p.click('#cf-no');
     ok(await p.isVisible('#v-drill') && /昇格試験/.test(await p.textContent('#d-mode')), `${tag} 続ける → exam continues`);
     await p.click('#quit');
@@ -210,7 +218,7 @@ const small = (p, root) => p.evaluate(root => {
     ok(p.dialogs.length === 0 && p.errs.length === 0, `${tag} console clean ${p.dialogs.concat(p.errs).join(' | ')}`);
     await p.context().close();
   }
-  /* 昇格試験（1級の実技＝映像問題）の途中のナビ移動 */
+  /* 昇格試験（1級の実技＝映像問題）：「中断する」リンクとロゴ */
   {
     const tag = 'H2 exam-video 390-dark';
     const vq = i => ({ youtubeId: ('Vid' + String(i).padStart(8, '0')).slice(0, 11), in: 1, out: 3, fps: 30, weapon: 'foil', lamps: { left: 'white', right: 'green' }, answer: { point: 'right', phrase: 'pal-r', card: 'none' }, marks: '', title: '実技' + i, explanation: '解説', rule: '', consent: true, status: 'published', createdBy: 'gAdmin', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' });
@@ -219,19 +227,24 @@ const small = (p, root) => p.evaluate(root => {
     const p = await open(b, { uid: 'exV', state, sc: 'dark' });
     await p.click('[data-nav=mypage]'); await p.waitForSelector('[data-exam=foil]', { timeout: 6000 });
     await p.click('[data-exam=foil]');
+    ok(await p.isVisible('#ex') && /映像問題（実技）2問/.test(await p.textContent('#ex-list')) && /公式の審判資格ではありません/.test(await p.textContent('#ex')), `${tag} exam intro (問題数・合格ライン・注記)`);
+    await p.click('#ex-go');
     while (await p.isVisible('#v-drill')) { await answerCur(p); await p.keyboard.press('Enter'); await p.waitForTimeout(30); }
     await p.waitForSelector('#v-vq:not([hidden])');
-    await p.click('[data-nav=ranking]');
-    ok(await cfOpen(p) && /昇格試験を中断して移動しますか/.test(await cfTitle(p)) && await p.isVisible('#v-vq'), `${tag} nav during the video part → dialog`);
+    ok(await p.isHidden('nav') && await p.isVisible('#vq-quit') && /中断する/.test(await p.textContent('#vq-quit')), `${tag} video part: nav hidden, 中断 link shown`);
+    await p.click('#vq-quit');
+    ok(await cfOpen(p) && /昇格試験を中断しますか/.test(await cfTitle(p)) && await p.isVisible('#v-vq'), `${tag} 中断 during the video part → dialog`);
     await p.click('#cf-no');
     ok(await p.isVisible('#v-vq') && await p.isHidden('#vq-back'), `${tag} 続ける → still in the exam video`);
-    await p.click('[data-nav=ranking]'); await p.click('#cf-yes'); await p.waitForTimeout(150);
+    await p.click('#go-home');
+    ok(await cfOpen(p) && /昇格試験を中断して移動しますか/.test(await cfTitle(p)), `${tag} logo during the video part → dialog`);
+    await p.click('#cf-yes'); await p.waitForTimeout(150);
     const c = (await dump(p))['players/exV'];
-    ok(await p.isVisible('#v-ranking') && c.license.foil.g === 2 && !(c.examLock && c.examLock.foil), `${tag} 中断して移動する → ranking, no result written`);
+    ok(await p.isVisible('#v-home') && c.license.foil.g === 2 && !(c.examLock && c.examLock.foil), `${tag} 中断して移動する → home, no result written`);
     await p.click('[data-nav=video]'); await p.waitForTimeout(200); await p.click('#vl-list .vx-item');
-    ok(!(await p.isHidden('#vq-back')) && await p.isHidden('#vq-licnote'), `${tag} later video questions are normal (exam mode cleared)`);
-    await p.click('[data-nav=home]'); await p.waitForTimeout(80);
-    ok(!(await cfOpen(p)) && await p.isVisible('#v-home'), `${tag} normal video question → nav without asking`);
+    ok(!(await p.isHidden('#vq-back')) && await p.isHidden('#vq-licnote') && await p.isHidden('#vq-quit'), `${tag} later video questions are normal (exam mode cleared)`);
+    await p.click('#vq-back'); await p.waitForTimeout(80);
+    ok(!(await cfOpen(p)) && await p.isVisible('#v-video'), `${tag} normal video question → back without asking`);
     ok(p.dialogs.length === 0 && p.errs.length === 0, `${tag} console clean ${p.dialogs.concat(p.errs).join(' | ')}`);
     await p.context().close();
   }
@@ -240,11 +253,13 @@ const small = (p, root) => p.evaluate(root => {
   for (const [w, sc] of [[390, 'light'], [390, 'dark'], [1280, 'light']]) {
     const tag = `M ${w}-${sc}`;
     const p = await open(b, { w, sc, state: { 'players/uxU': baseCard({ xp: 95 }) } });
-    await p.click('#dt-goal [data-goal="5"]');
+    await p.click('[data-nav=mypage]'); await p.click('#mp-goal [data-goal="5"]');
     /* M4：Lv2 に上がる（95 → 105 XP）演出。見出しが途中で折れない */
     await startPractice(p);
     await answerCur(p, true);
-    const lv = await p.evaluate(() => { const c = document.querySelector('#cele-area .cele'), t = c && c.querySelector('b'); return c && { text: t.textContent, lines: t.getClientRects().length, w: Math.round(c.getBoundingClientRect().width), right: c.getBoundingClientRect().right <= innerWidth, left: c.getBoundingClientRect().left >= 0 }; });
+    const lv = await p.evaluate(() => { const c = document.querySelector('#cele-area .cele'), t = c && c.querySelector('b'), r = c.getBoundingClientRect(); return c && { text: t.textContent, lines: t.getClientRects().length, w: Math.round(r.width), right: r.right <= innerWidth, left: r.left >= 0, top: Math.round(r.top), bottom: Math.round(r.bottom), z: +getComputedStyle(c).zIndex, zDialog: +getComputedStyle(document.getElementById('cf')).zIndex }; });
+    ok(lv && lv.zDialog > lv.z, `${tag} dialogs are above the celebration (z ${lv.zDialog} > ${lv.z})`);
+    if (w <= 560) ok(lv.top > 844 / 2 && lv.bottom <= 844 - 80, `${tag} phone: toast in the lower half, above the 次へ bar / tab bar ${JSON.stringify(lv)}`);
     ok(lv && /レベルアップ/.test(lv.text) && lv.lines === 1 && lv.left && lv.right && lv.w === Math.min(360, w - 32), `${tag} level-up toast: title on one line, ${Math.min(360, w - 32)}px wide ${JSON.stringify(lv)}`);
     if (w === 390 && sc === 'light') await p.screenshot({ path: `${OUT}/ux-m4-390-levelup.png`, fullPage: false });
     /* M1：正誤の印は文が何行になっても 14px の丸 */
@@ -277,9 +292,12 @@ const small = (p, root) => p.evaluate(root => {
   /* ---------- 5. 押しやすさと見やすさ（M6・M7・M8） ---------- */
   for (const [w, sc] of [[390, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
     const tag = `A ${w}-${sc}`;
-    const p = await open(b, { w, sc, state: { 'players/uxU': baseCard({ xp: 400, freezes: 1, license: { foil: { g: 2, at: D1, xpBase: 0 }, epee: { g: 1, at: D1, xpBase: 0 }, sabre: { g: 0, at: '', xpBase: 0 } } }) } });
+    const p = await open(b, { w, sc, state: { 'players/uxU': baseCard({ xp: 400, freezes: 1, totalAnswered: 30, totalCorrect: 20, license: { foil: { g: 2, at: D1, xpBase: 0 }, epee: { g: 1, at: D1, xpBase: 0 }, sabre: { g: 0, at: '', xpBase: 0 } } }) } });
     /* M6：44px 以上 */
-    const g = await p.$$eval('#dt-goal [data-goal]', bs => bs.map(x => Math.round(x.getBoundingClientRect().height)));
+    await p.click('[data-nav=mypage]');
+    const g = await p.$$eval('#mp-goal [data-goal]', bs => bs.map(x => Math.round(x.getBoundingClientRect().height)));
+    ok(await p.$$eval('#mp-goal [data-goal]', bs => new Set(bs.map(x => Math.round(x.getBoundingClientRect().top))).size === 1), `${tag} goal toggles on one row`);
+    await p.click('[data-nav=home]');
     ok(g.length === 3 && g.every(h => h >= 44), `${tag} goal toggles ≥44px (${g})`);
     let s = await small(p, 'header'); ok(!s.length, `${tag} header/nav: all ≥44px ${s.join(', ')}`);
     s = await small(p, '#v-home'); ok(!s.length, `${tag} home: all ≥44px ${s.join(', ')}`);
@@ -292,9 +310,9 @@ const small = (p, root) => p.evaluate(root => {
     const ta = await p.evaluate(`(() => { const C = ${CONTRAST}; const t = document.querySelector('#d-report-pre textarea'), cs = getComputedStyle(t), f = getComputedStyle(t.closest('.rpform')); return { bg: C(cs.borderTopColor, cs.backgroundColor), panel: C(cs.borderTopColor, f.backgroundColor) }; })()`);
     ok(ta.bg >= 3 && ta.panel >= 3, `${tag} report textarea border ≥3:1 (vs field ${ta.bg.toFixed(2)}, vs form ${ta.panel.toFixed(2)})`);
     await p.click('#d-flag');
-    await p.click('#quit');
+    await ui.quitRun(p);
     /* 成績の入力：−／＋ は 44×44、スマホでもはみ出さない */
-    await p.click('[data-nav=results]'); await p.waitForTimeout(150); await p.click('#rs-add');
+    await ui.goResults(p); await p.waitForTimeout(150); await p.click('#rs-add');
     await p.fill('#re-name', 'UX杯'); await p.fill('#re-pq', 'V5-3 山田　D2-5 佐藤'); await p.press('#re-pq', 'Enter');
     await p.selectOption('#re-dround', '16'); await p.fill('#re-dq', 'D12-15 鈴木'); await p.click('#re-dadd');
     const sc2 = await p.$$eval('#re-pool .sc button', bs => bs.map(x => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
@@ -315,17 +333,16 @@ const small = (p, root) => p.evaluate(root => {
     const col = await p.evaluate(`(() => {
       const C = ${CONTRAST}, root = getComputedStyle(document.documentElement);
       const st = document.querySelector('#mp-lic .w .stars'), stc = getComputedStyle(st).color, wbg = getComputedStyle(st.closest('.w')).backgroundColor;
-      const tile = document.getElementById('dt-streak'); const fz = document.createElement('p'); fz.className = 'fz'; fz.textContent = 'x'; tile.appendChild(fz);
+      const tile = document.getElementById('home-today'); const fz = document.createElement('p'); fz.className = 'fz'; fz.textContent = 'x'; tile.appendChild(fz);
       const fzc = getComputedStyle(fz).color, tbg = getComputedStyle(tile).backgroundColor; fz.remove();
-      const ti = document.createElement('i'); ti.className = 'on'; const tk = document.createElement('div'); tk.className = 'tickets'; tk.appendChild(ti); tile.appendChild(tk);
-      const tic = getComputedStyle(ti).backgroundColor; tk.remove();
+      const ti = tile.querySelector('.tk i.on'), tic = ti ? getComputedStyle(ti).backgroundColor : 'rgb(0,0,0)';
       const lm = document.createElement('span'); lm.className = 'licm'; lm.innerHTML = '<b>★</b>'; document.body.appendChild(lm); const lmc = getComputedStyle(lm.querySelector('b')).color; lm.remove();
       return { gold: root.getPropertyValue('--gold').trim(), ticket: root.getPropertyValue('--ticket').trim(), strong: root.getPropertyValue('--line-strong').trim(),
-        stars: C(stc, wbg), starsIsGold: stc === lmc, fz: C(fzc, tbg), ticketLamp: C(tic, tbg), fzIsTicket: fzc === tic };
+        stars: C(stc, wbg), starsIsGold: stc === lmc, fz: C(fzc, tbg), ticketLamp: C(tic, tbg), fzIsTicket: fzc === tic, hasTicket: !!ti };
     })()`);
     ok(/light-dark/.test(col.gold) && /light-dark/.test(col.ticket) && /light-dark/.test(col.strong), `${tag} tokens --gold / --ticket / --line-strong defined with light-dark()`);
     ok(col.stars >= 4.5 && col.starsIsGold, `${tag} license ★ (gold) ≥4.5:1 (${col.stars.toFixed(2)}), ranking ★ uses the same token`);
-    ok(col.fz >= 4.5 && col.ticketLamp >= 3 && col.fzIsTicket, `${tag} ticket blue: text ${col.fz.toFixed(2)}:1, lamp ${col.ticketLamp.toFixed(2)}:1`);
+    ok(col.hasTicket && col.fz >= 4.5 && col.ticketLamp >= 3 && col.fzIsTicket, `${tag} ticket blue on today's card: text ${col.fz.toFixed(2)}:1, lamp ${col.ticketLamp.toFixed(2)}:1`);
     s = await small(p, '#v-mypage'); ok(!s.length, `${tag} mypage: all ≥44px ${s.join(', ')}`);
     await p.click('[data-nav=ranking]'); await p.waitForTimeout(250);
     s = await small(p, '#v-ranking'); ok(!s.length, `${tag} ranking: all ≥44px ${s.join(', ')}`);

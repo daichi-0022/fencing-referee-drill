@@ -1,5 +1,6 @@
 const { chromium } = require('playwright');
 const { init, modules } = require('./fbfake.js');
+const ui = require('./ui.js');
 const OUT = __dirname + '/t';
 const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 const CONFIG = { apiKey: 'test', authDomain: 'demo.firebaseapp.com', projectId: 'demo-referee', appId: '1:1:web:1' };
@@ -27,7 +28,7 @@ async function open(b, cfg, w, scheme, sdk = 'ok') {
   return p;
 }
 async function playRanked(p, pick) {
-  await p.click('[data-nav=home]'); await p.click('#start-ranked'); await p.waitForTimeout(100);
+  await ui.startRanked(p); await p.waitForTimeout(100);
   for (let i = 0; i < 20; i++) { const multi = await p.isVisible('#d-multi'); await p.keyboard.press(String(pick(i))); await p.waitForTimeout(25); await p.keyboard.press('Enter'); /* 選んでから決定、もう一度 Enter で次へ */ await p.keyboard.press('Enter'); await p.waitForTimeout(15); }
   await p.waitForSelector('#v-result:not([hidden])');
   await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent));
@@ -41,10 +42,15 @@ const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.doc
   let p = await open(b, { config: CONFIG, uid: 'fbUserA1', state: {} }, 1280, 'light');
   ok(p.requested.length === 3 && p.requested.every(u => u.includes('/firebasejs/10.12.2/')), 'SDK modules loaded from gstatic 10.12.2 (' + p.requested.length + ')');
   ok(await p.evaluate(() => globalThis.__fb.signIns) === 1, 'anonymous sign-in called once');
-  ok(!(await p.isHidden('#nk')), 'nickname prompt shown on first visit');
+  /* ニックネームは起動時には聞かず、最初の10問の結果画面で聞く（DESIGN.md 11.6） */
+  ok(await p.isHidden('#r-onb') && await p.isVisible('#home-go') && /まず10問/.test(await p.textContent('#home-go')), 'first visit: no nickname dialog, home shows まず10問やってみる');
+  await p.click('#home-go'); await p.waitForTimeout(80);
+  for (let i = 0; i < 10; i++) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.waitForTimeout(20); }
+  await p.waitForSelector('#v-result:not([hidden])');
+  ok(await p.isVisible('#r-onb') && await p.isVisible('#r-goal [data-goal="10"][aria-pressed=true]') && await p.isVisible('#r-nick-in'), 'first result: asks the daily goal and the ranking name');
   await p.screenshot({ path: `${OUT}/fb-1280-light-nickprompt.png` });
-  await p.fill('#nk-in', 'ミナミ'); await p.click('#nk-form button[type=submit]'); await p.waitForTimeout(200);
-  ok(await p.isHidden('#nk'), 'nickname prompt closes after save');
+  await p.fill('#r-nick-in', 'ミナミ'); await p.click('#r-nick-form button[type=submit]'); await p.waitForTimeout(300);
+  ok(/保存しました/.test(await p.textContent('#r-nick-msg')) && await p.isHidden('#r-nick-form'), 'nickname saved from the result screen');
   let st = await p.evaluate(() => globalThis.__fb.dump());
   ok(st['players/fbUserA1'] && st['players/fbUserA1'].nickname === 'ミナミ', 'nickname written to players/{uid}');
   await playRanked(p, i => (i % 3) + 1);
@@ -64,7 +70,6 @@ const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.doc
   /* 2. ユーザー2（390 ダーク）：ニックネームは「あとで」→ 名無しの主審で参加 */
   st['players/fbIntruder'] = { nickname: '<script>x</script>', totalAnswered: 3, totalCorrect: 2, catStats: {}, best: { score: 600, correct: 20, timeSec: 1, at: '' }, weekly: null, sessions: 1, streakDays: 1, lastPlayed: '', updatedAt: '' };
   p = await open(b, { config: CONFIG, uid: 'fbUserB2', state: st }, 390, 'dark');
-  await p.click('#nk-later');
   await playRanked(p, () => 1);
   await p.click('[data-nav=ranking]'); await p.waitForTimeout(300);
   let rows = await p.$$eval('#rk-list .rrow .nm', e => e.map(x => x.textContent));
@@ -104,7 +109,6 @@ const hscroll = async (p, n) => { const sw = await p.evaluate(() => document.doc
   await p.context().close();
 
   p = await open(b, { config: CONFIG, uid: 'fbUserC3', state: {}, denyAll: true }, 390, 'light');
-  await p.click('#nk-later');
   await playRanked(p, () => 1);
   ok(/書き込みが拒否|ランキングには登録されません|閲覧のみ/.test(await p.textContent('#r-status')), 'write denied: result status');
   await p.click('[data-nav=ranking]'); await p.waitForTimeout(150);

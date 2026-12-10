@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const fb = require('./fbfake.js');
 const fake = require('./fake.js');
+const ui = require('./ui.js');
 const ROOT = path.resolve(__dirname, '..');
 const URL = 'file://' + path.join(ROOT, 'index.html');
 const OUT = path.join(__dirname, 't'); fs.mkdirSync(OUT, { recursive: true });
@@ -38,7 +39,7 @@ const overflow = p => p.evaluate(() => { const W = document.documentElement.clie
 
 /* 大会を1つ入力して保存する */
 async function addEvent(p, ev) {
-  await p.click('[data-nav=results]'); await p.waitForTimeout(100);
+  await ui.goResults(p); await p.waitForTimeout(100);
   if (ev.edit == null) await p.click('#rs-add');
   await p.fill('#re-name', ev.name);
   await p.fill('#re-date', ev.date);
@@ -83,7 +84,7 @@ async function addEvent(p, ev) {
   for (const [w, sc] of [[390, 'light'], [1280, 'dark']]) {
     const tag = `${w}-${sc}`;
     let p = await openFb(b, { w, sc });
-    await p.click('[data-nav=results]'); await p.waitForTimeout(150);
+    await ui.goResults(p); await p.waitForTimeout(150);
     ok(/まだ大会の記録がありません/.test(await p.textContent('#rs-body')), `${tag} empty state prompt`);
     await p.screenshot({ path: `${OUT}/results-${tag}-empty.png` });
     const w0 = await p.evaluate(() => globalThis.__fb.writes.filter(x => x.startsWith('results/')).length);
@@ -150,7 +151,7 @@ async function addEvent(p, ev) {
     /* 関連ドリル */
     await p.click('[data-rs-drill]'); await p.waitForTimeout(150);
     ok(await p.isVisible('#v-drill'), `${tag} related drill starts`);
-    await p.click('[data-nav=results]'); await p.waitForTimeout(150);
+    await ui.quitRun(p); await ui.goResults(p); await p.waitForTimeout(150);
 
     /* 編集 */
     await p.click('#rs-ev li:first-child [data-rs-edit]');
@@ -173,7 +174,7 @@ async function addEvent(p, ev) {
     /* 再読み込み後も残る */
     await p.context().close();
     p = await openFb(b, { w, sc, state: st });
-    await p.click('[data-nav=results]'); await p.waitForTimeout(200);
+    await ui.goResults(p); await p.waitForTimeout(200);
     ok((await p.$$('#rs-ev li')).length === 2, `${tag} events load from Firestore`);
     await p.context().close();
   }
@@ -210,7 +211,7 @@ async function addEvent(p, ev) {
     ok(p.errs.length === 0, `claude: no console errors ${p.errs.join(' | ')}`);
     await p.context().close();
     p = await openClaude(b, { uid: 'cV', state: st });
-    await p.click('[data-nav=results]'); await p.waitForTimeout(200);
+    await ui.goResults(p); await p.waitForTimeout(200);
     ok(/まだ大会の記録がありません/.test(await p.textContent('#rs-body')), 'claude: another user does not see it');
     await p.context().close();
   }
@@ -224,10 +225,10 @@ async function addEvent(p, ev) {
     ok(/この端末にだけ保存/.test(await p.textContent('#rs-note')), 'local: says it is saved on this device');
     await p.reload(); await p.waitForTimeout(500);
     if (!(await p.isHidden('#nk'))) await p.click('#nk-later');
-    await p.click('[data-nav=results]'); await p.waitForTimeout(150);
+    await ui.goResults(p); await p.waitForTimeout(150);
     ok(/地区予選/.test(await p.textContent('#rs-body')), 'local: survives reload');
-    const navTop = await p.$$eval('nav button', bs => new Set(bs.map(x => Math.round(x.getBoundingClientRect().top))).size);
-    ok(navTop === 2, 'nav: 7 items in 2 rows at 390');
+    const nav = await p.$$eval('nav button', bs => ({ n: bs.length, rows: new Set(bs.map(x => Math.round(x.getBoundingClientRect().top))).size, bottom: Math.round(bs[0].getBoundingClientRect().bottom) === innerHeight, cur: (bs.find(x => x.getAttribute('aria-current') === 'page') || {}).dataset.nav }));
+    ok(nav.n === 5 && nav.rows === 1 && nav.bottom && nav.cur === 'mypage', 'nav: 5 tabs in one row at the bottom (390), 大会記録 is under マイページ ' + JSON.stringify(nav));
     await p.context().close();
   }
 

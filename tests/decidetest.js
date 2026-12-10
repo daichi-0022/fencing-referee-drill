@@ -2,6 +2,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const fake = require('./fake.js');
+const ui = require('./ui.js');
 const URL = 'file://' + path.resolve(__dirname, '../index.html');
 const OUT = __dirname + '/t';
 require('fs').mkdirSync(OUT, { recursive: true });
@@ -28,7 +29,7 @@ const hs = async (p, n) => { const sw = await p.evaluate(() => document.document
     const tag = `${w}-${sc}`;
     const p = await open(b, w, sc);
     /* 練習：択一の問題だけに絞る（multi は1問なので、最初の択一問題まで進める） */
-    await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start'); await p.waitForTimeout(100);
+    await ui.openCustom(p); await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start'); await p.waitForTimeout(100);
     while (await p.isVisible('#d-multi')) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); }
     ok(await p.isDisabled('#d-submit') && (await p.textContent('#d-submit')).trim() === '決定', `${tag} 決定 disabled before choosing`);
     await p.keyboard.press('Enter'); await p.waitForTimeout(50);
@@ -61,10 +62,10 @@ const hs = async (p, n) => { const sw = await p.evaluate(() => document.document
       await p.keyboard.press('2'); await p.keyboard.press('1');
       ok(await p.isHidden('#d-fb') && (await pressed(p)).startsWith('1'), `${tag} retry run: select & re-select`);
       await p.click('#d-submit'); ok(!(await p.isHidden('#d-fb')), `${tag} retry run: 決定 judges`);
-      await p.click('#quit');
+      await ui.quitRun(p);
     }
     /* ランク戦：20問を完走。決定後は正誤を出さず、選んだ番号だけ */
-    await p.click('[data-nav=home]'); await p.click('#start-ranked'); await p.waitForTimeout(100);
+    await ui.startRanked(p); await p.waitForTimeout(100);
     let n = 0, shownOk = false, msgOk = true;
     while (await p.isVisible('#v-drill') && n < 25) {
       n++;
@@ -98,7 +99,7 @@ const hs = async (p, n) => { const sw = await p.evaluate(() => document.document
       }, L[0]);
       const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
       await p.goto(URL); await p.waitForTimeout(400);
-      await p.click('#start'); await p.waitForTimeout(150);
+      await ui.openCustom(p); await p.click('#start'); await p.waitForTimeout(150);
       const inView = id => p.evaluate(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }, id);
       const tall = await p.evaluate(() => document.querySelector('.cbody').getBoundingClientRect().bottom > innerHeight);
       await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(50);

@@ -1,6 +1,7 @@
 // 独立QA（第2版）
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const fake = require('./fake.js');
+const ui = require('./ui.js');
 const URL = process.env.QA_URL || 'file://' + require('path').resolve(__dirname, '../index.html');
 const OUT = __dirname + '/qa2/';
 require('fs').mkdirSync(OUT, { recursive: true });
@@ -46,7 +47,7 @@ async function open(b, cfg, w, scheme, theme) {
 }
 const settle = p => p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent), null, { timeout: 15000 });
 async function playRanked(p, pick) {
-  await p.click('[data-nav=home]'); await p.click('#start-ranked');
+  await ui.startRanked(p);
   let n = 0;
   while (await p.isVisible('#v-drill')) {
     const nch = await p.$$eval('#d-choices .choice', x => x.length), multi = await p.isVisible('#d-multi');
@@ -74,6 +75,7 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
     log(tag, await p.evaluate(() => [document.compatMode, document.characterSet, getComputedStyle(document.body).backgroundColor].join(' ')));
     await overflow(p, tag + ' home');
     await p.screenshot({ path: OUT + tag + '-home.png', fullPage: true });
+    await ui.openCustom(p);
     for (const n of ['weapon', 'level']) await p.check(`input[name=${n}][value=all]`, { force: true });
     await p.check('input[name=count][value=all]', { force: true });
     const st = await p.textContent('#start'); if (!st.includes(`（${NQ}問）`)) P(tag + ' start ' + st);
@@ -106,8 +108,9 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
     log(tag, 'ranked', await p.textContent('#r-pct'), await p.textContent('#r-total'), '|', await p.textContent('#r-status'));
     await overflow(p, tag + ' ranked-result');
     await p.screenshot({ path: OUT + tag + '-ranked.png', fullPage: false });
-    for (const v of ['ranking', 'mypage', 'glossary', 'cards']) {
-      await p.click(`[data-nav=${v}]`); await p.waitForTimeout(150);
+    for (const v of ['ranking', 'mypage', 'glossary', 'cards', 'results']) {
+      if (v === 'glossary' || v === 'cards') await ui.goLib(p, v); else if (v === 'results') await ui.goResults(p); else await p.click(`[data-nav=${v}]`);
+      await p.waitForTimeout(150);
       if (v === 'glossary') { await p.fill('#g-q', 'パラード'); const c = await p.locator('#g-list > div').count(); if (!c) P(tag + ' gloss search 0'); await p.fill('#g-q', ''); const all = await p.locator('#g-list > div').count(); log(tag, 'gloss all', all, 'パラード', c); }
       if (v === 'cards') { const c = await p.locator('#pen article').count(); log(tag, 'cards', c); }
       if (v === 'ranking') log(tag, 'rk-note', await p.textContent('#rk-note'));
@@ -150,7 +153,7 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
     const tot = await rows(p, 'total');
     if (!(tot[0].includes('C先週'))) P('total order wrong ' + JSON.stringify(tot));
     // 連続日数（ノルマ達成日で数える）：昨日まで3日 → 今日ノルマ（5問）を達成して4
-    await p.click('[data-nav=home]'); await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start');
+    await ui.startCustom(p, '5');
     while (await p.isVisible('#v-drill')) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); }
     await settle(p);
     let me = (await p.evaluate(() => window.__fake.dump()))['players/u_me'];

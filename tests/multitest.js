@@ -2,6 +2,7 @@
 // data.js の読み込み時に window.REF_DATA へテスト用の問題を注入する（data.js 自体は変更しない）
 const { chromium } = require('playwright');
 const fake = require('./fake.js');
+const ui = require('./ui.js');
 const OUT = __dirname + '/t';
 const URL = 'file://' + require('path').resolve(__dirname, '../index.html');
 require('fs').mkdirSync(OUT, { recursive: true });
@@ -51,15 +52,16 @@ const scen = p => p.textContent('#d-scen');
     const tag = `${w}-${sc}`;
     const p = await open(b, w, sc);
     /* フィルタ：「模擬試験のみ」のチェックだけ（出典セレクトは無い） */
+    await ui.openCustom(p);
     ok(!(await p.isHidden('#f-mock-field')) && (await p.$('#v-home select')) === null, `${tag} mock checkbox only`);
-    await p.check('#f-mock', { force: true }); await p.check('input[name=count][value=all]', { force: true }); await p.waitForTimeout(50);
+    await ui.openCustom(p); await p.check('#f-mock', { force: true }); await p.check('input[name=count][value=all]', { force: true }); await p.waitForTimeout(50);
     const mockN = await p.evaluate(() => window.REF_DATA.questions.filter(q => q.source).length);
     ok((await p.textContent('#start')).includes(`（${mockN}問）`), `${tag} 模擬試験のみ → ${mockN}問: ` + await p.textContent('#start'));
     if (w === 390 && sc === 'light') await p.screenshot({ path: `${OUT}/mq-${tag}-home.png`, fullPage: true });
     /* カテゴリで1問に絞って開始する */
     const startCat = async cat => {
-      if (await p.isVisible('#v-drill')) await p.click('#quit');
-      await p.click('[data-nav=home]');
+      if (await p.isVisible('#v-drill')) await ui.quitRun(p);
+      await p.click('[data-nav=home]'); await ui.openCustom(p);
       await p.evaluate(c => { document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === c; }); document.getElementById('f-mock').checked = true; document.getElementById('filters').dispatchEvent(new Event('change')); }, cat);
       await p.click('#start'); await p.waitForTimeout(150);
     };
@@ -102,7 +104,7 @@ const scen = p => p.textContent('#d-scen');
   /* 3択・2択の配置（奇数は1列） */
   {
     const p = await open(b, 1280, 'light');
-    await p.evaluate(() => { document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === 'zt-c3'; }); document.getElementById('f-mock').checked = true; document.getElementById('filters').dispatchEvent(new Event('change')); }); await p.click('#start'); await p.waitForTimeout(150);
+    await p.evaluate(() => { document.querySelectorAll('[name=cat]').forEach(i => { i.checked = i.value === 'zt-c3'; }); document.getElementById('f-mock').checked = true; document.getElementById('filters').dispatchEvent(new Event('change')); }); await ui.openCustom(p); await p.click('#start'); await p.waitForTimeout(150);
     ok(await p.$eval('#d-choices', e => e.classList.contains('one')), '3 choices: single column');
     ok(await p.$eval('#fig', e => !e.classList.contains('compact') && e.getBoundingClientRect().height > 200), 'diagram question keeps the large figure');
     await p.screenshot({ path: `${OUT}/mq-1280-3choice.png` });
@@ -112,7 +114,7 @@ const scen = p => p.textContent('#d-scen');
   /* ランク戦：multi を含む20問、得点は level 重み、上限600 */
   for (const cfg of [{ mode: 'none' }, { mode: 'ok', uid: 'u_alice', names: { u_alice: 'Alice' }, state: {} }]) {
     const p = await open(b, 390, 'light', { manyMulti: true }, cfg);
-    await p.click('#start-ranked'); let n = 0, multiSeen = 0;
+    await ui.startRanked(p); let n = 0, multiSeen = 0;
     while (await p.isVisible('#v-drill') && n < 30) {
       n++;
       if (await p.isVisible('#d-multi')) { multiSeen++; ok(await p.isHidden('#d-fb'), 'ranked multi waits for submit'); await p.keyboard.press('2'); await p.keyboard.press('Enter'); await p.waitForTimeout(30); ok(/選びました/.test(await p.textContent('#d-verdict')) && !(await p.$('#d-choices .ctag')), 'ranked multi: no correctness shown'); }
@@ -135,7 +137,7 @@ const scen = p => p.textContent('#d-scen');
   /* 実データ（注入なし）：全問を1周して崩れ・エラーがないか */
   {
     const p = await open(b, 390, 'dark', { real: true });
-    await p.check('input[name=count][value=all]', { force: true }); await p.click('#start');
+    await ui.openCustom(p); await p.check('input[name=count][value=all]', { force: true }); await p.click('#start');
     let n = 0, multi = 0, maxCh = 0, srcN = 0;
     while (await p.isVisible('#v-drill') && n < 400) {
       n++;

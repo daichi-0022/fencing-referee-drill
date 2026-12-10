@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), vm = require('vm');
 const fb = require('./fbfake.js');
 const yt = require('./ytfake.js');
+const ui = require('./ui.js');
 const ROOT = path.resolve(__dirname, '..');
 const URL = 'file://' + path.join(ROOT, 'index.html');
 const OUT = path.join(__dirname, 't'); fs.mkdirSync(OUT, { recursive: true });
@@ -42,15 +43,15 @@ async function answerCur(p, right) {
   return q;
 }
 async function practice(p, n, right = true) {
-  await p.click('[data-nav=home]');
-  await p.check(`input[name=count][value="${n}"]`, { force: true }).catch(async () => { await p.check('input[name=count][value="5"]', { force: true }); });
-  await p.click('#start'); await p.waitForTimeout(80);
+  await ui.startCustom(p, String(n)); await p.waitForTimeout(80);
   const qsAns = [];
   while (await p.isVisible('#v-drill')) { qsAns.push(await answerCur(p, typeof right === 'function' ? right(qsAns.length) : right)); await p.keyboard.press('Enter'); await p.waitForTimeout(30); }
   await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent), null, { timeout: 8000 });
   return qsAns;
 }
 const tileText = (p, id) => p.textContent('#' + id);
+const todayText = p => p.textContent('#home-today');
+const finishRun = async (p, right = () => true) => { let i = 0; while (await p.isVisible('#v-drill')) { await answerCur(p, right(i++)); await p.keyboard.press('Enter'); await p.waitForTimeout(30); } await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent), null, { timeout: 8000 }); };
 
 (async () => {
   const b = await chromium.launch();
@@ -60,14 +61,17 @@ const tileText = (p, id) => p.textContent('#' + id);
   for (const [w, sc] of [[390, 'light'], [1280, 'dark']]) {
     const tag = `${w}-${sc}`;
     let p = await open(b, { day: D1, w, sc, state: { 'players/dU': { nickname: 'デイリー', totalAnswered: 0, totalCorrect: 0, catStats: {}, best: null, weekly: null, sessions: 0, streakDays: 0, lastPlayed: '', updatedAt: '', xp: 95 } } });
-    const band = await p.$$eval('.dgrid .dtile', ts => ts.map(t => Math.round(t.getBoundingClientRect().top)));
-    ok(band.length === 4 && (w < 600 ? new Set(band).size === 2 : new Set(band).size === 1), `${tag} home band: 4 tiles (${w < 600 ? '2x2' : '1 row'})`);
-    ok(/0\s*\/\s*10問/.test(await tileText(p, 'dt-goal')), `${tag} goal default 10, progress 0`);
-    await p.click('#dt-goal [data-goal="5"]');
-    ok(/0\s*\/\s*5問/.test(await tileText(p, 'dt-goal')), `${tag} goal changed to 5`);
+    /* 初回：今日のカードは「まず10問やってみる」。ランク戦は出さない */
+    ok(/まず10問やってみる/.test(await p.textContent('#home-go')) && await p.isHidden('#hm-ranked') && !(await p.$('.dgrid')), `${tag} home: first-time card, no ranked, no 4-tile band`);
+    /* 1日の目標はマイページの設定（初期値 10問）で変える */
+    await p.click('[data-nav=mypage]'); await p.waitForTimeout(150);
+    ok(await p.getAttribute('#mp-goal [data-goal="10"]', 'aria-pressed') === 'true', `${tag} goal default 10 (mypage settings)`);
+    await p.click('#mp-goal [data-goal="5"]');
+    ok(await p.getAttribute('#mp-goal [data-goal="5"]', 'aria-pressed') === 'true' && /今は 5問/.test(await p.textContent('#mpi-set')), `${tag} goal changed to 5`);
+    await p.click('[data-nav=home]');
     await p.screenshot({ path: `${OUT}/daily-${tag}-home.png`, fullPage: false });
     /* 1問目の正解で xp 95 → 105：Lv2 */
-    await p.click('#start'); await p.waitForTimeout(80);
+    await p.click('#home-go'); await p.waitForTimeout(80);
     await answerCur(p, true);
     ok(/レベルアップ/.test(await p.textContent('#cele-area')), `${tag} level up celebration (95 → 105 XP)`);
     await p.keyboard.press('Enter');
@@ -81,13 +85,14 @@ const tileText = (p, id) => p.textContent('#' + id);
     let c = await card(p);
     ok(c.todayDate === D1 && c.todayCount === 10 && c.dailyGoal === 5 && c.goalStreak === 1 && c.lastGoalDate === D1 && c.streakDays === 1, `${tag} card: today ${c.todayCount}, goal ${c.dailyGoal}, streak ${c.goalStreak}`);
     ok(c.xp === 95 + 10 * 10 + 20 && c.level === levelOf(c.xp), `${tag} xp: 10 correct + goal bonus (${c.xp}, Lv ${c.level})`);
+    ok(await p.isVisible('#r-onb') && await p.getAttribute('#r-goal [data-goal="5"]', 'aria-pressed') === 'true', `${tag} first result: asks the daily goal (5 selected)`);
     await p.click('[data-nav=home]');
-    ok(/1\s*日/.test(await tileText(p, 'dt-streak')), `${tag} streak 1 shown`);
+    ok(/連続\s*1\s*日/.test(await todayText(p)) && /今日のチャレンジに挑戦/.test(await p.textContent('#home-go')) && await p.isHidden('#hm-chal'), `${tag} streak 1 shown; goal done → main button is today's challenge`);
     const st1 = await dump(p); await p.context().close();
 
     /* 翌日：今日の数は 0 から。続けて達成すると 2日 */
     p = await open(b, { day: D2, w, sc, state: st1 });
-    ok(/0\s*\/\s*5問/.test(await tileText(p, 'dt-goal')) && /1\s*日/.test(await tileText(p, 'dt-streak')), `${tag} next day: count reset, streak kept (yesterday)`);
+    ok(/0\s*\/\s*5問/.test(await todayText(p)) && /連続\s*1\s*日/.test(await todayText(p)) && /今日の練習を始める（5問）/.test(await p.textContent('#home-go')), `${tag} next day: count reset, streak kept (yesterday), 今日の練習（5問）`);
     await practice(p, 5, true);
     c = await card(p);
     ok(c.goalStreak === 2 && c.lastGoalDate === D2 && c.todayCount === 5, `${tag} day 2 streak 2`);
@@ -95,7 +100,7 @@ const tileText = (p, id) => p.textContent('#' + id);
 
     /* 1日空けて、チケットなし → 連続が途切れる */
     p = await open(b, { day: '2026-12-13', w, sc, state: st2 });
-    ok(/^\s*連続日数\s*0\s*日/.test(await tileText(p, 'dt-streak')), `${tag} missed a day without tickets → streak 0`);
+    ok(/連続\s*0\s*日/.test(await todayText(p)), `${tag} missed a day without tickets → streak 0`);
     await practice(p, 5, true);
     ok((await card(p)).goalStreak === 1, `${tag} restarts at 1`);
     ok(p.errs.length === 0, `${tag} console clean ` + p.errs.join(' | '));
@@ -112,8 +117,8 @@ const tileText = (p, id) => p.textContent('#' + id);
     const st = await dump(p); await p.context().close();
     /* D2 を休んで D3 に開く → チケットを1枚使って連続がつながる */
     p = await open(b, { day: D3, state: st });
-    const t = await tileText(p, 'dt-streak');
-    ok(/7\s*日/.test(t) && /お休みチケットを1枚使って/.test(t) && /0\/2/.test(t), `missed day covered by a ticket: ${t.replace(/\s+/g, ' ')}`);
+    const t = await todayText(p);
+    ok(/連続\s*7\s*日/.test(t) && /お休みチケットを1枚使って/.test(t) && await p.getAttribute('#home-today .tk', 'aria-label') === 'お休みチケット 0枚', `missed day covered by a ticket: ${t.replace(/\s+/g, ' ')}`);
     await practice(p, 5, true);
     c = await card(p);
     ok(c.goalStreak === 8 && c.freezes === 0 && c.lastGoalDate === D3, `streak continues to 8, ticket used (${c.freezes})`);
@@ -138,7 +143,7 @@ const tileText = (p, id) => p.textContent('#' + id);
       const res = await p.textContent('#d-chal');
       ok(/正解率 \d+%（今日の挑戦者 \d+人中）/.test(res), `${uid}: result with rate: ${res}`);
       await p.keyboard.press('Enter'); await p.waitForTimeout(100);
-      ok(await p.isVisible('#v-home') && await p.$('#b-chal') === null && new RegExp(right ? '正解' : '不正解').test(await tileText(p, 'dt-chal')), `${uid}: only once a day (tile shows the result)`);
+      ok(await p.isVisible('#v-home') && await p.$('#b-chal') === null && new RegExp(right ? '正解' : '不正解').test(await tileText(p, 'hm-chal')), `${uid}: only once a day (card shows the result)`);
       state = await dump(p);
       const e = state[`challenges/${D1}/entries/${uid}`];
       ok(e && e.correct === right && e.timeSec >= 0 && e.timeSec <= 600, `${uid}: entry written ${JSON.stringify(e)}`);
@@ -170,20 +175,21 @@ const tileText = (p, id) => p.textContent('#' + id);
     let st = await dump(p);
     let r = st['privateStats/sU'].perQuestion[wrongId];
     ok(r.iv === 1 && r.due === D2, `wrong answer → due tomorrow (${JSON.stringify(r)})`);
-    ok(/0\s*問/.test(await p.evaluate(() => { document.querySelector('[data-nav=home]').click(); return document.getElementById('dt-rev').textContent; })), 'not due today');
+    await p.click('[data-nav=home]');
+    ok(!/復習/.test(await todayText(p)), 'not due today (no review in today\'s practice)');
     await p.context().close();
     p = await open(b, { day: D2, uid: 'sU', state: st });
-    ok(/1\s*問/.test(await tileText(p, 'dt-rev')), 'next day: 今日の復習 1問');
-    await p.click('#b-review'); await p.waitForTimeout(80);
-    ok((await p.textContent('#d-scen')) === qsAns[0].scenario, 'review starts with the due question');
-    await answerCur(p, true); await p.keyboard.press('Enter');
-    await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent), null, { timeout: 8000 });
+    ok(/復習 1問 ＋ 新しい問題 9問/.test(await todayText(p)) && /今日の練習を始める（10問）/.test(await p.textContent('#home-go')), 'next day: 今日の練習 = 復習 1問 ＋ 新しい問題 9問');
+    await p.click('#home-go'); await p.waitForTimeout(80);
+    ok((await p.textContent('#d-scen')) === qsAns[0].scenario, 'today\'s practice starts with the due question');
+    await finishRun(p);
     st = await dump(p); r = st['privateStats/sU'].perQuestion[wrongId];
     ok(r.iv === 3 && r.due === '2026-12-14', `correct in review → 3 days later (${JSON.stringify(r)})`);
     await p.context().close();
     p = await open(b, { day: D5, uid: 'sU', state: st });
-    await p.click('#b-review'); await answerCur(p, false); await p.keyboard.press('Enter');
-    await p.waitForFunction(() => !/保存しています/.test(document.getElementById('r-status').textContent), null, { timeout: 8000 });
+    await p.click('#home-go'); await p.waitForTimeout(80);
+    ok((await p.textContent('#d-scen')) === qsAns[0].scenario, 'D5: the due question comes first');
+    await finishRun(p, i => i !== 0);
     st = await dump(p); r = st['privateStats/sU'].perQuestion[wrongId];
     ok(r.iv === 1 && r.due === '2026-12-15', `wrong again → back to 1 day (${JSON.stringify(r)})`);
     await p.context().close();
@@ -203,7 +209,7 @@ const tileText = (p, id) => p.textContent('#' + id);
     ok(/アプリ内の認定です。公式の審判資格ではありません/.test(lic) && /RD-2026-\d{6}/.test(lic) && /仮免許/.test(lic), 'license card: disclaimer, number, 仮免許');
     ok(await p.$('[data-exam=foil]') !== null && await p.$('[data-exam=epee]') === null && /あと \d+XP/.test(await p.textContent('[data-w=epee]')), 'foil can take the 3級 exam, epee needs more XP');
     await p.screenshot({ path: `${OUT}/license-1280-light.png`, fullPage: false });
-    await p.click('[data-exam=foil]'); await p.waitForTimeout(80);
+    await p.click('[data-exam=foil]'); await p.click('#ex-go'); await p.waitForTimeout(80);
     ok(/フルーレ 3級 昇格試験/.test(await p.textContent('#d-mode')) && /公式の審判資格ではありません/.test(await p.textContent('#v-drill')), 'exam screen with disclaimer');
     let n = 0;
     while (await p.isVisible('#v-drill')) { const q = await answerCur(p, n !== 0 && n !== 1); ok(!(await p.$('#d-choices .choice.ok')), `exam q${n + 1}: correctness hidden`); n++; await p.keyboard.press('Enter'); await p.waitForTimeout(30); }
@@ -220,7 +226,7 @@ const tileText = (p, id) => p.textContent('#' + id);
     state['privateStats/lU'].perQuestion = { ...state['privateStats/lU'].perQuestion, ...pq(DATA.questions.filter(q => q.weapon === 'epee'), 20) };
     p = await open(b, { day: D1, uid: 'lU', state });
     await p.click('[data-nav=mypage]'); await p.waitForTimeout(200);
-    await p.click('[data-exam=epee]'); n = 0;
+    await p.click('[data-exam=epee]'); await p.click('#ex-go'); n = 0;
     while (await p.isVisible('#v-drill')) { await answerCur(p, n < 7); n++; await p.keyboard.press('Enter'); await p.waitForTimeout(30); }
     await p.waitForFunction(() => /保存しました/.test(document.getElementById('r-status').textContent), null, { timeout: 8000 });
     ok(/不合格/.test(await p.textContent('#r-pct')), '7/10 → 不合格');
@@ -252,7 +258,7 @@ const tileText = (p, id) => p.textContent('#' + id);
       const st = JSON.parse(JSON.stringify(state));
       const p2 = await open(b, { day: D2, uid: 'lU', state: st, w: 390, sc: 'dark' });
       await p2.click('[data-nav=mypage]'); await p2.waitForSelector('[data-exam=foil]', { timeout: 6000 });
-      await p2.click('[data-exam=foil]'); n = 0;
+      await p2.click('[data-exam=foil]'); await p2.click('#ex-go'); n = 0;
       while (await p2.isVisible('#v-drill')) { await answerCur(p2, textRight(n)); n++; await p2.keyboard.press('Enter'); await p2.waitForTimeout(30); }
       ok(n === 8, `1級 ${label}: 8 text questions`);
       for (let k = 0; k < 2; k++) {

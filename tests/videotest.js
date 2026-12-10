@@ -35,9 +35,9 @@ const viewed = p => p.waitForFunction(() => !document.getElementById('vq-s1').cl
   for (const [w, sc] of [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']]) {
     const tag = `${w}-${sc}`;
     const p = await open(b, w, sc);
-    /* ナビ6項目 */
+    /* ナビ5項目（スマホは画面下のタブバー1段、PC はヘッダーの横並び1段） */
     const nav = await p.$$eval('nav button', bs => bs.map(x => { const r = x.getBoundingClientRect(); return [x.textContent, Math.round(r.top), r.right <= document.documentElement.clientWidth, x.scrollWidth <= x.clientWidth + 1]; }));
-    ok(nav.length === 7 && nav.every(n => n[2] && n[3]) && new Set(nav.map(n => n[1])).size <= 2, `${tag} nav: 7 items, ${new Set(nav.map(n => n[1])).size} row(s), no clipping`);
+    ok(nav.length === 5 && nav.every(n => n[2] && n[3]) && new Set(nav.map(n => n[1])).size === 1, `${tag} nav: 5 items, ${new Set(nav.map(n => n[1])).size} row(s), no clipping`);
     await p.click('[data-nav=video]'); await p.waitForTimeout(200);
     ok((await p.$$('#vl-list .vx-item')).length === VD.length && /未挑戦/.test(await p.textContent('#vl-list')), `${tag} list: ${VD.length} item(s), 未挑戦`);
     ok(await p.$eval('#vl-list img', i => i.getAttribute('src')) === Q.poster && await p.evaluate(() => !document.getElementById('vq-v').getAttribute('src') && document.querySelectorAll('video[src]').length === 0), `${tag} list shows poster, no video loaded`);
@@ -81,7 +81,7 @@ const viewed = p => p.waitForFunction(() => !document.getElementById('vq-s1').cl
     const rec = await p.evaluate(id => JSON.parse(localStorage.getItem('refdrill.v1')).stats['v:' + id], Q.id);
     ok(JSON.stringify(rec) === '{"n":2,"c":1,"last":50,"b":100}', `${tag} stored as perQuestion v:<id> ${JSON.stringify(rec)}`);
     await p.click('[data-nav=home]'); await p.waitForTimeout(100);
-    ok(/^0\s*\//.test((await p.textContent('#meters .meter:nth-child(2) b')).trim()), `${tag} drill home: video records not counted as drill questions`);
+    ok(/まず10問/.test(await p.textContent('#home-go')), `${tag} drill home: video records not counted as drill questions (still the first-time card)`);
     ok(p.errs.length === 0, `${tag} console clean ` + p.errs.join(' | '));
     await p.context().close();
   }

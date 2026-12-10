@@ -4,6 +4,7 @@ const path = require('path'), fs = require('fs');
 const fb = require('./fbfake.js');
 const yt = require('./ytfake.js');
 const fake = require('./fake.js');
+const ui = require('./ui.js');
 const ROOT = path.resolve(__dirname, '..');
 const INDEX = 'file://' + path.join(ROOT, 'index.html'), ADMIN = 'file://' + path.join(ROOT, 'admin.html');
 const OUT = path.join(__dirname, 't'); fs.mkdirSync(OUT, { recursive: true });
@@ -48,7 +49,7 @@ async function sendReport(p, slot, kind, comment) {
     /* ---- 本体：練習で答え合わせのあとに報告 ---- */
     let p = await open(b, INDEX, w, sc, { config: CONFIG, uid: 'anonA', state, signedIn: true });
     if (!(await p.isHidden('#nk'))) await p.click('#nk-later');
-    await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start'); await p.waitForTimeout(100);
+    await ui.openCustom(p); await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start'); await p.waitForTimeout(100);
     ok(await p.isHidden('#d-fb'), `${tag} no answer-side report before answering`);
     /* 回答前の報告（問題カード右上の旗） */
     ok(!(await p.isHidden('#d-flag')) && !(await p.isDisabled('#d-flag')), `${tag} flag button shown before answering`);
@@ -108,10 +109,10 @@ async function sendReport(p, slot, kind, comment) {
       await p.click('#retry'); await p.keyboard.press('1'); await p.keyboard.press('Enter');
       await sendReport(p, '#d-report', 'typo', '');
       ok((await reports(p)).some(r => r.mode === 'retry' && r.kind === 'typo' && r.comment === ''), `${tag} retry: mode "retry", empty comment ok`);
-      await p.click('#quit');
+      await ui.quitRun(p);
     }
     /* ランク戦：結果の20問の解説一覧に、各問のボタン */
-    await p.click('[data-nav=home]'); await p.click('#start-ranked');
+    await ui.startRanked(p);
     while (await p.isVisible('#v-drill')) { ok(await p.isHidden('#d-flag'), `${tag} ranked: no flag before answering`); await p.keyboard.press('1'); await p.keyboard.press('Enter'); ok(await p.isHidden('#d-report [data-rp=open]') && await p.isHidden('#d-flag'), `${tag} ranked: no report button during the run`); await p.keyboard.press('Enter'); }
     await p.waitForSelector('#v-result:not([hidden])');
     ok(await p.$$eval('#r-list > li .rp [data-rp=open]', x => x.length) === 20, `${tag} ranked: report button on each of 20`);
@@ -220,7 +221,7 @@ async function sendReport(p, slot, kind, comment) {
   /* ---- Firebase が使えない環境（localStorage 版・claude.ai 版） ---- */
   for (const [name, setup] of [['local', null], ['claude', ctx => ctx.addInitScript(fake, { mode: 'ok', uid: 'u_c', names: {}, state: {} })]]) {
     const p = await open(b, INDEX, 390, 'dark', null, setup);
-    await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start');
+    await ui.openCustom(p); await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start');
     await p.keyboard.press('1'); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
     ok(/オンライン版でのみ送れます/.test(await p.textContent('#d-report')) && await p.$('#d-report [data-rp=open]') === null, `${name}: shows "オンライン版でのみ送れます", no button`);
     ok(p.errs.length === 0, `${name} console clean ` + p.errs.join(' | '));
