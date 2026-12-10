@@ -2093,7 +2093,7 @@ function renderLicense(p){
       }).join('')}</div>
       <p class="foot">昇格試験：その種目の問題から10問（途中では正誤を出しません）。8問以上正解で合格。1級・マスターは文章問題8問と映像問題（実技）2問で、文章7問以上かつ映像1問以上の正解で合格。不合格のときは翌日まで再受験できません。</p></div>`;
 }
-$('mp-lic').addEventListener('click', e => { const b = e.target.closest('[data-exam]'); if (b) startExam(b.dataset.w); });
+$('mp-lic').addEventListener('click', e => { const b = e.target.closest('[data-exam]'); if (b) startExam(b.dataset.exam); });
 /* 昇格試験 */
 function startExam(w){
   P = cleanPlayer(P); const e = examState(P, w); if (e.kind !== 'ready') return renderMypage();
