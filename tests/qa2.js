@@ -136,7 +136,7 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
       'players/u_a': { nickname: 'A速い', totalAnswered: 100, totalCorrect: 80, best: { score: 400, correct: 18, timeSec: 90, at }, weekly: { week: wk, score: 300, correct: 14, timeSec: 80, at }, sessions: 5, streakDays: 3, lastPlayed: dstr(y) },
       'players/u_b': { nickname: 'B遅い', totalAnswered: 90, totalCorrect: 80, best: { score: 400, correct: 18, timeSec: 120, at }, weekly: { week: wk, score: 300, correct: 14, timeSec: 95.5, at }, sessions: 4, streakDays: 7, lastPlayed: dstr(d2) },
       'players/u_c': { nickname: 'C先週', totalAnswered: 120, totalCorrect: 90, best: { score: 500, correct: 20, timeSec: 200, at }, weekly: { week: lastWk, score: 500, correct: 20, timeSec: 200, at }, sessions: 2, streakDays: 1, lastPlayed: dstr(now) },
-      'players/u_me': { nickname: '', totalAnswered: 10, totalCorrect: 5, sessions: 1, streakDays: 3, lastPlayed: dstr(y) }
+      'players/u_me': { nickname: '', totalAnswered: 10, totalCorrect: 5, sessions: 1, streakDays: 3, lastPlayed: dstr(y), goalStreak: 3, lastGoalDate: dstr(y), dailyGoal: 5 }
     };
     const names = { u_a: 'Alice', u_b: 'Bob', u_c: 'Carol', u_me: 'Me Viewer' };
     const p = await open(b, { mode: 'ok', uid: 'u_me', names, state }, 1280, 'light');
@@ -149,14 +149,14 @@ const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0'
     if (!(bst[0].includes('C先週') && bst[1].includes('A速い') && bst[2].includes('B遅い'))) P('best order wrong ' + JSON.stringify(bst));
     const tot = await rows(p, 'total');
     if (!(tot[0].includes('C先週'))) P('total order wrong ' + JSON.stringify(tot));
-    // 連続学習：昨日まで3日 → 今日練習で4
+    // 連続日数（ノルマ達成日で数える）：昨日まで3日 → 今日ノルマ（5問）を達成して4
     await p.click('[data-nav=home]'); await p.check('input[name=count][value="5"]', { force: true }); await p.click('#start');
     while (await p.isVisible('#v-drill')) { await p.keyboard.press('1'); await p.keyboard.press('Enter'); }
     await settle(p);
     let me = (await p.evaluate(() => window.__fake.dump()))['players/u_me'];
     log('B streak after practice', me.streakDays, me.lastPlayed, 'sessions', me.sessions, 'total', me.totalAnswered);
     if (me.streakDays !== 4) P('streak yesterday→today expected 4 got ' + me.streakDays);
-    // 同日2回目は据え置き
+    // 同日2回目（ノルマ達成済み）は据え置き
     const rn = await playRanked(p, () => 1);
     me = (await p.evaluate(() => window.__fake.dump()))['players/u_me'];
     log('B after ranked', me.streakDays, JSON.stringify(me.weekly), JSON.stringify(me.best));

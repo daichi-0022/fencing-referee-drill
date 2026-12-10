@@ -103,7 +103,7 @@ const viewed = p => p.waitForFunction(() => !document.getElementById('vq-s1').cl
     const st = await p.evaluate(() => window.__fake.dump());
     const r = st['data/users/u_v/stats'] && st['data/users/u_v/stats'].perQuestion['v:' + Q.id];
     ok(r && r.n === 1 && r.c === 0 && r.last === 20 && r.b === 20, 'claude: record in data/users/<uid>/stats ' + JSON.stringify(r));
-    ok(!st['players/u_v'], 'claude: no player card / ranking write');
+    ok(!st['players/u_v'] || (!st['players/u_v'].best && !st['players/u_v'].weekly), 'claude: no ranking record (card only has daily progress / XP)');
     ok(p.errs.length === 0, 'claude console clean ' + p.errs.join(' | '));
     await p.context().close();
   }
@@ -121,7 +121,7 @@ const viewed = p => p.waitForFunction(() => !document.getElementById('vq-s1').cl
     const st = await p.evaluate(() => globalThis.__fb.dump());
     const r = st['privateStats/fbV'] && st['privateStats/fbV'].perQuestion['v:' + Q.id];
     ok(r && r.n === 1 && r.c === 1 && r.last === 100 && (await p.evaluate(() => globalThis.__fb.denied)).length === 0, 'firebase: record in privateStats (rules mirror ok) ' + JSON.stringify(r));
-    ok(!st['players/fbV'], 'firebase: no ranking write');
+    ok(!st['players/fbV'] || (!st['players/fbV'].best && !st['players/fbV'].weekly && st['players/fbV'].todayCount === 1), 'firebase: no ranking record (only daily progress / XP on the card)');
     ok(p.errs.length === 0, 'firebase console clean ' + p.errs.join(' | '));
     await p.context().close();
   }

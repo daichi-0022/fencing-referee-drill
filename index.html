@@ -114,6 +114,52 @@ main{padding-block:24px 64px}
 .lic .foot{grid-column:1/-1;font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}
 .licm{font-family:Oswald,"Noto Sans JP",sans-serif;font-size:11px;color:var(--mute);margin-left:6px;white-space:nowrap}
 .licm b{color:#d29b00;font-weight:600}
+/* 成績（本人だけが見る試合記録） */
+.rs-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:18px}
+.rs-kpi div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.rs-kpi b{display:block;font-family:Oswald,"Noto Sans JP",sans-serif;font-size:28px;line-height:1.1;font-weight:600}
+.rs-kpi span{font-size:13px;color:var(--mute)}
+.rs-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px 28px;margin-bottom:18px}
+.rs-chart{position:relative;height:220px;border:1px solid var(--line);border-radius:10px}
+.rs-chart svg{position:absolute;inset:0;width:100%;height:100%}
+.rs-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rs-mini .rs-chart{height:120px}
+.rs-mini h4{margin:0 0 4px;font-size:13px;color:var(--mute)}
+.rs-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.rs-tbl th{font-weight:500;color:var(--mute);text-align:left;font-size:13px;border-bottom:1px solid var(--line);padding:6px}
+.rs-tbl td{border-bottom:1px solid var(--line);padding:7px 6px}
+.rs-tbl .r{text-align:right;white-space:nowrap}
+.rs-ev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rs-ev>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.rs-ev .h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.rs-ev .h b{font-size:17px;overflow-wrap:anywhere}
+.rs-ev .h .pl{margin-left:auto;font-family:Oswald,sans-serif;font-size:20px;white-space:nowrap}
+.rs-ev .m{font-size:13px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}
+.rs-ev .a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.rs-ev .a .btn{min-height:40px;font-size:14px;padding:0 12px}
+.rs-empty{border:2px dashed var(--line);border-radius:14px;padding:28px 18px;text-align:center}
+.rs-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.rs-form .full{grid-column:1/-1}
+.rs-form label>span,.rs-form .lb{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.rs-form input,.rs-form select,.rs-form textarea{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)}
+.rs-form textarea{min-height:90px}
+.bouts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.bout{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px}
+.bout.err{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg))}
+.bout .vd{min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-family:Oswald,sans-serif;font-size:18px;background:var(--bg)}
+.bout .vd.V{background:var(--green);border-color:var(--green);color:light-dark(#fff,#04140a)}
+.bout .vd.D{background:var(--red);border-color:var(--red);color:#fff}
+.bout .sc{display:flex;align-items:center;gap:2px}
+.bout .sc button{min-width:36px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:18px}
+.bout .sc b{min-width:28px;text-align:center;font-family:Oswald,sans-serif;font-size:20px}
+.bout .sc small{font-size:11px;color:var(--mute);display:block;text-align:center}
+.bout input{min-height:44px}
+.bout .del{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:13px}
+.bout .rd{min-height:44px;width:auto}
+.bout .msg{grid-column:1/-1;font-size:12px;color:var(--red);font-weight:700}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick input{flex:1 1 12em}
+@media(max-width:700px){.rs-grid,.rs-form{grid-template-columns:minmax(0,1fr)}.rs-mini{grid-template-columns:minmax(0,1fr)}.bout{grid-template-columns:auto auto auto auto}.bout input.nm2{grid-column:1/-1;order:5}.bout .del{order:4}.bout .rd{grid-column:1/-1;width:100%}}
 @media(max-width:700px){.lic .ws{grid-template-columns:minmax(0,1fr)}}
 /* 画面内の演出（ノルマ達成・レベルアップ） */
 .cele{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--case);color:#fff;border:2px solid var(--green);border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);pointer-events:none}
@@ -437,7 +483,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
 @media(max-width:860px){.board .inner,.home,.mp{grid-template-columns:minmax(0,1fr)}.pen{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px}.stack td:nth-child(odd){padding-right:12px}.hist td.r{text-align:right}}
 @media(max-width:560px){.choices{grid-template-columns:minmax(0,1fr)}nav{margin-left:0;width:100%;gap:2px}nav button{flex:1 1 auto;padding:0 4px;font-size:14px}.ranked{grid-template-columns:minmax(0,1fr)}.statrow{grid-template-columns:repeat(2,minmax(0,1fr))}.rhead,.rrow{grid-template-columns:2.4em minmax(0,1fr) 3.6em 3.4em;padding:0 6px;gap:6px}.rhead .t,.rrow .t{display:none}.mini b{font-size:20px}.meter{padding:10px}.machine{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.machine .mid{grid-column:1/-1;grid-row:2}.keys{display:none}}
-@media(max-width:560px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}nav button{font-size:13px}#v-ranking .tabs{flex-wrap:wrap;overflow:visible}#v-ranking .tabs button{padding:0 10px}}
 @media(max-width:380px){nav button{font-size:13px;padding:0 3px}}
 @media(prefers-reduced-motion:no-preference){.lampon{animation:flash .5s ease-out}}
 @keyframes flash{from{opacity:.2}to{opacity:1}}
@@ -456,6 +502,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <button type="button" data-nav="mypage">マイページ</button>
       <button type="button" data-nav="glossary">用語集</button>
       <button type="button" data-nav="cards">カード表</button>
+      <button type="button" data-nav="results">成績</button>
     </nav>
   </div>
 </header>
@@ -701,6 +748,41 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
   </div>
 </div>
 
+<section id="v-results" class="wrap" hidden>
+  <main class="inner">
+    <div class="ph"><h1>成績</h1><button class="btn main" type="button" id="rs-add">大会を追加</button></div>
+    <p class="hint" id="rs-note" style="margin:-8px 0 14px">あなただけが見られる記録です（ランキングや公開のプレイヤーカードには出ません）。FencingTimeLive からの自動取り込みはしません。</p>
+    <div id="rs-body"></div>
+  </main>
+</section>
+
+<section id="v-resedit" class="wrap" hidden>
+  <main class="inner">
+    <div class="ph"><h1 id="re-h">大会を追加</h1><button class="linkbtn" type="button" id="re-back">成績に戻る</button></div>
+    <form class="rs-form" id="re-form" novalidate>
+      <label class="full"><span>大会名（60字まで）</span><input id="re-name" maxlength="60" required></label>
+      <label><span>日付</span><input id="re-date" type="date" required></label>
+      <label><span>種目</span><select id="re-weapon"><option value="foil">フルーレ</option><option value="epee">エペ</option><option value="sabre">サーブル</option></select></label>
+      <label><span>カテゴリー</span><select id="re-cat"><option value="general">一般</option><option value="univ">大学</option><option value="high">高校</option><option value="junior">中学</option><option value="elem">小学</option><option value="veteran">ベテラン</option><option value="other">その他</option></select></label>
+      <label><span>個人・団体</span><select id="re-kind"><option value="ind">個人</option><option value="team">団体</option></select></label>
+      <label><span>最終順位</span><input id="re-rank" type="number" inputmode="numeric" min="1" max="9999"></label>
+      <label><span>参加人数（チーム数）</span><input id="re-entrants" type="number" inputmode="numeric" min="1" max="9999"></label>
+      <label class="full"><span>FencingTimeLive のページ（任意・https:// で始まる URL）</span><input id="re-ftl" type="url" inputmode="url" maxlength="300" placeholder="https://www.fencingtimelive.com/..."></label>
+      <div class="full"><span class="lb">プール戦（30件まで）</span>
+        <div class="quick"><input id="re-pq" placeholder="例：V5-3 山田　D2-5 佐藤　（Enter で追加）" aria-label="プール戦を素早く入力"><button class="btn" type="button" id="re-padd" style="min-height:44px">追加</button></div>
+        <p class="hint" id="re-pmsg" aria-live="polite" style="margin:4px 0 0"></p>
+        <div class="bouts" id="re-pool"></div></div>
+      <div class="full"><span class="lb">トーナメント（エリミナシオン・ディレクト、30件まで）</span>
+        <div class="quick"><select id="re-dround" aria-label="ラウンド" style="width:auto;flex:none"><option value="256">256</option><option value="128">128</option><option value="64">64</option><option value="32">32</option><option value="16">16</option><option value="8">8</option><option value="SF">準決勝</option><option value="F">決勝</option></select><input id="re-dq" placeholder="例：V15-12 鈴木" aria-label="トーナメントを素早く入力"><button class="btn" type="button" id="re-dadd" style="min-height:44px">追加</button></div>
+        <p class="hint" id="re-dmsg" aria-live="polite" style="margin:4px 0 0"></p>
+        <div class="bouts" id="re-de"></div></div>
+      <label class="full"><span>メモ（1000字まで）</span><textarea id="re-memo" maxlength="1000"></textarea></label>
+      <div class="full warn" id="re-errs" hidden role="alert" style="border:1px solid var(--red);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px"></div>
+      <div class="full row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn main" type="submit" id="re-save">保存</button><button class="btn" type="button" id="re-cancel">やめる</button><span class="hint" id="re-msg" aria-live="polite"></span></div>
+    </form>
+  </main>
+</section>
+
 <section id="v-glossary" class="wrap" hidden>
   <main class="inner">
     <div class="gh">
@@ -728,11 +810,11 @@ const D = window.REF_DATA;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = x => { const n = +x; return Number.isFinite(n) ? n : 0; };
-const VIEWS = ['error','home','drill','result','video','vq','ranking','mypage','glossary','cards'];
+const VIEWS = ['error','home','drill','result','video','vq','ranking','mypage','glossary','cards','results','resedit'];
 const state = { view: 'home', run: null };
 function show(v){
   VIEWS.forEach(n => { $('v-'+n).hidden = n !== v; });
-  const nav = v === 'drill' || v === 'result' ? 'home' : v === 'vq' ? 'video' : v;
+  const nav = v === 'drill' || v === 'result' ? 'home' : v === 'vq' ? 'video' : v === 'resedit' ? 'results' : v;
   document.querySelectorAll('[data-nav]').forEach(b => { if (b.dataset.nav === nav) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   state.view = v;
   window.scrollTo(0, 0);
@@ -801,6 +883,12 @@ async function claudeAdapter(){
     const [s, p, h] = await Promise.all([db.doc(A.paths.stats()).get(), db.doc(A.paths.player()).get(), db.collection(`players/${A.uid}/sessions`).orderBy('at', 'desc').limit(100).get()]);
     return { pq: s.exists ? (s.data() || {}).perQuestion : null, player: p.exists ? p.data() : null, hist: h.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() })) };
   };
+  /* 成績は本人の非公開領域（data/users/<uid>/ev-<id>）に置く */
+  A.results = {
+    list: async () => (await withTimeout(db.collection(`data/users/${A.uid}`).get())).docs.filter(d => d.exists && d.id.startsWith('ev-')).map(d => ({ id: d.id.slice(3), ...d.data() })),
+    save: (id, body) => db.doc(`data/users/${A.uid}/ev-${id}`).set(body),
+    del: id => db.doc(`data/users/${A.uid}/ev-${id}`).delete()
+  };
   A.watch = (next, onErr) => db.collection('players').onSnapshot(snap => next(snap.docs.filter(d => d.exists).map(d => ({ id: d.id, data: d.data() })), !snap.metadata.fromCache, true), onErr);
   A.names = async ids => { if (!user || !ids.length) return {}; try { const ps = await user.profiles(ids); return Object.fromEntries(ids.map(id => [id, (ps[id] && ps[id].name) || ''])); } catch (e) { return {}; } };
   A.refused = e => !!e && (e.code === 'invalid_argument' || e.code === 'transform_error');
@@ -845,6 +933,12 @@ async function firebaseAdapter(cfg){
     return () => uns.forEach(u => u());
   };
   A.names = async () => ({});
+  /* 成績（results/{uid}/events/{eventId}）。本人だけが読み書きできる */
+  A.results = {
+    list: async () => (await withTimeout(fs.getDocs(fs.collection(db, `results/${uid}/events`)))).docs.map(d => ({ id: d.id, ...d.data() })),
+    save: (id, body) => withTimeout(fs.setDoc(fs.doc(db, `results/${uid}/events/${id}`), body), 10000),
+    del: id => withTimeout(fs.deleteDoc(fs.doc(db, `results/${uid}/events/${id}`)), 10000)
+  };
   /* 今日の1問チャレンジ（challenges/{日付}/entries/{uid}）。作成は1回だけ */
   A.challengeEntry = (date, body) => withTimeout(fs.setDoc(fs.doc(db, `challenges/${date}/entries/${uid}`), body), 10000);
   A.challengeEntries = async date => (await withTimeout(fs.getDocs(fs.query(fs.collection(db, `challenges/${date}/entries`), fs.limit(1000))))).docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1952,7 +2046,7 @@ function celebrate(e){
   area.appendChild(t);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const c = document.createElement('div'); c.className = 'conf'; const cols = ['#d4202a', '#11883c', '#f6b400', '#f6f3e8'];
-    for (let i = 0; i < 18; i++) c.insertAdjacentHTML('beforeend', `<i style="left:${(i * 53) % 100}%;background:${cols[i % 4]};animation-delay:${(i % 6) * 0.08}s"></i>`);
+    for (let i = 0; i < 18; i++) c.insertAdjacentHTML('beforeend', `<i style="left:${4 + (i * 53) % 90}%;background:${cols[i % 4]};animation-delay:${(i % 6) * 0.08}s"></i>`);
     area.appendChild(c); setTimeout(() => c.remove(), 2200);
   }
   setTimeout(() => t.remove(), 3500);
@@ -2158,8 +2252,221 @@ async function examResult(ex){
   else saveLocal();
   st.textContent = res === 'online' ? '記録を保存しました。' : 'この端末に保存しました。';
 }
+
+/* ---------- 成績（選手が自分の試合結果を手入力。本人だけが見る） ---------- */
+const RS_CAT = { general: '一般', univ: '大学', high: '高校', junior: '中学', elem: '小学', veteran: 'ベテラン', other: 'その他' };
+const RS_ROUND = { 256: '256', 128: '128', 64: '64', 32: '32', 16: '16', 8: '8', SF: '準決勝', F: '決勝' };
+const RSK = 'refdrill.results.v1';
+let RS = { list: null, state: 'idle' };
+const rsLocal = { list: () => { try { return JSON.parse(localStorage.getItem(RSK) || '[]'); } catch (e) { return []; } }, save: list => { try { localStorage.setItem(RSK, JSON.stringify(list)); } catch (e) {} } };
+const rsOnline = () => S.mode === 'online' && S.A && S.A.results;
+/* 試合は「V/D<TAB>自分<TAB>相手<TAB>相手の名前<改行>」の文字列で保存する（ルールの正規表現で検証） */
+const encBouts = (rows, de) => rows.map(r => (de ? r.round + '\t' : '') + `${r.vd}\t${r.me}\t${r.op}\t${String(r.name || '').replace(/[\t\n\r]/g, ' ').trim().slice(0, 30)}\n`).join('');
+const decBouts = (s2, de) => String(s2 || '').split('\n').filter(Boolean).map(l => { const f = l.split('\t'); return de ? { round: f[0], vd: f[1], me: +f[2], op: +f[3], name: f[4] || '' } : { vd: f[0], me: +f[1], op: +f[2], name: f[3] || '' }; }).filter(r => (r.vd === 'V' || r.vd === 'D') && Number.isFinite(r.me) && Number.isFinite(r.op));
+/* 「V5-3 山田」「D2-5」「5-3」（勝敗は得点から）を解釈する */
+function parseBout(txt){
+  const t = String(txt || '').normalize('NFKC').trim();
+  const m = t.match(/^([VvDd勝敗])?\s*(\d{1,2})\s*[-–—ー－:：対]\s*(\d{1,2})\s*(.*)$/);
+  if (!m) return null;
+  const me = +m[2], op = +m[3];
+  let vd = m[1] ? (/[Vv勝]/.test(m[1]) ? 'V' : 'D') : me > op ? 'V' : me < op ? 'D' : null;
+  if (!vd) return null;
+  return { vd, me, op, name: m[4].trim().slice(0, 30) };
+}
+const boutErr = r => (r.me > 45 || r.op > 45 || r.me < 0 || r.op < 0) ? '得点は0〜45にしてください' : r.me === r.op ? '同点にはなりません。得点か勝敗を確かめてください' : r.vd === 'V' && r.me < r.op ? '勝ち（V）なのに相手の得点の方が多くなっています' : r.vd === 'D' && r.me > r.op ? '負け（D）なのに自分の得点の方が多くなっています' : '';
+async function rsLoad(){
+  if (RS.state === 'loading') return;
+  RS.state = 'loading';
+  try { RS.list = rsOnline() ? await S.A.results.list() : rsLocal.list(); RS.state = 'done'; }
+  catch (e) { RS.list = rsLocal.list(); RS.state = 'error'; }
+  RS.list = (RS.list || []).map(rsClean).filter(Boolean).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+function rsClean(e){
+  if (!e || typeof e !== 'object' || !e.id) return null;
+  const n = x => (Number.isInteger(x) && x > 0 ? x : null);
+  return { id: String(e.id), name: String(e.name || '').slice(0, 60), date: isDayStr(e.date) ? e.date : '', weapon: ['foil', 'epee', 'sabre'].includes(e.weapon) ? e.weapon : 'foil', category: RS_CAT[e.category] ? e.category : 'other', kind: e.kind === 'team' ? 'team' : 'ind',
+    rank: n(e.rank), entrants: n(e.entrants), ftl: /^https:\/\/\S+$/.test(e.ftl || '') ? String(e.ftl).slice(0, 300) : '', memo: String(e.memo || '').slice(0, 1000),
+    pool: typeof e.pool === 'string' ? decBouts(e.pool, false) : (e.pool || []), de: typeof e.de === 'string' ? decBouts(e.de, true) : (e.de || []), createdAt: String(e.createdAt || ''), updatedAt: String(e.updatedAt || '') };
+}
+const topPct = e => (e.rank && e.entrants ? e.rank / e.entrants * 100 : null);
+const poolStat = list => { const b = list.reduce((a, r) => ({ n: a.n + 1, w: a.w + (r.vd === 'V' ? 1 : 0), ts: a.ts + r.me, tr: a.tr + r.op }), { n: 0, w: 0, ts: 0, tr: 0 }); return { ...b, rate: b.n ? b.w / b.n * 100 : null, idx: b.ts - b.tr, avg: b.n ? b.ts / b.n : null }; };
+const seasonOf = ds => { const y = +ds.slice(0, 4), m = +ds.slice(5, 7); const s0 = m >= 8 ? y : y - 1; return `${s0}-${String((s0 + 1) % 100).padStart(2, '0')}`; };
+const nameKey = n => String(n || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+const pctTxt = x => (x == null ? '–' : `${Math.round(x)}%`);
+/* メモに出てくる語から、関連するドリルのカテゴリーを選ぶ */
+const MEMO_LINK = [[/判定|優先権|優先性|アタック|リポスト|パラード|コントル/, w => (w === 'sabre' ? ['row-sabre'] : w === 'epee' ? ['epee'] : ['row-foil']), '優先権・判定'], [/カード|違反|処罰|反則/, () => ['penalties'], '違反と処罰'], [/有効面|無効面/, () => ['target'], '有効面'], [/号令|ジェスチャー|アルト/, () => ['commands'], '号令とジェスチャー'], [/ビデオ/, () => ['video'], 'ビデオ判定'], [/時間|ライン|運営|延長/, () => ['bout'], '試合運営']];
+const memoLinks = e => MEMO_LINK.filter(([re]) => re.test(e.memo)).map(([, f, label]) => ({ label, cats: f(e.weapon).filter(c => cats.some(x => x.id === c)) })).filter(x => x.cats.length);
+function lineChart(el, pts, opt){
+  const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+  if (pts.length < 2) { el.innerHTML = `<p class="empty" style="padding:12px;margin:0">${esc(opt.empty)}</p>`; return; }
+  const L = 40, Rr = 14, T = 14, B = 24, lo = opt.min, hi = opt.max;
+  const x = i => L + i * (W - L - Rr) / (pts.length - 1), y = v => opt.invert ? T + (v - lo) / (hi - lo) * (H - T - B) : T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let s2 = '';
+  opt.ticks.forEach(v => { s2 += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${esc((opt.tick || opt.fmt)(v))}</text>`; });
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
+  s2 += `<path d="${d}" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach((p, i) => { s2 += `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === pts.length - 1 ? 5 : 3}" fill="${i === pts.length - 1 ? 'var(--green)' : 'var(--bg)'}" stroke="var(--green)" stroke-width="2"><title>${esc(p.t)}</title></circle>`; });
+  const last = pts[pts.length - 1];
+  s2 += `<text x="${x(pts.length - 1) - 6}" y="${Math.max(12, y(last.v) - 9)}" text-anchor="end" font-size="13" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(opt.fmt(last.v))}</text>`;
+  s2 += `<text x="${L}" y="${H - 6}" font-size="11" fill="var(--mute)">${esc(pts[0].d)}</text><text x="${W - Rr}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--mute)">${esc(last.d)}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label)}">${s2}</svg>`;
+}
+let rsDel = null;
+async function renderResults(){
+  const body = $('rs-body');
+  if (RS.state !== 'done' && RS.state !== 'error') { body.innerHTML = '<p class="empty">読み込んでいます</p>'; await ready; await rsLoad(); if (state.view !== 'results') return; }
+  const list = RS.list || [];
+  $('rs-note').textContent = (rsOnline() ? '' : 'この端末にだけ保存しています。') + 'あなただけが見られる記録です（ランキングや公開のプレイヤーカードには出ません）。FencingTimeLive からの自動取り込みはしません。';
+  if (!list.length) { body.innerHTML = `<div class="rs-empty"><h2 style="font-size:22px;margin-bottom:8px">まだ大会の記録がありません</h2><p style="margin:0 0 14px">出場した大会の順位と、プール戦・トーナメントの結果を入れると、成長の推移が見えるようになります。</p><button class="btn main" type="button" data-rs-add>最初の大会を入力する</button></div>`; return; }
+  const asc = [...list].sort((a, b) => (a.date < b.date ? -1 : 1));
+  const allPool = list.flatMap(e => e.pool), allBouts = list.flatMap(e => [...e.pool, ...e.de]);
+  const ps = poolStat(allPool), close = allBouts.filter(r => Math.abs(r.me - r.op) === 1), closeW = close.filter(r => r.vd === 'V').length;
+  const ranked = list.filter(e => e.rank);
+  const best = ranked.sort((a, b) => a.rank - b.rank || (topPct(a) || 999) - (topPct(b) || 999))[0];
+  const cell = (v, l) => `<div><b>${v}</b><span>${esc(l)}</span></div>`;
+  /* 相手別（同じ名前でまとめる） */
+  const opp = {};
+  list.forEach(e => [...e.pool, ...e.de].forEach(r => { const k = nameKey(r.name); if (!k) return; const o = opp[k] || (opp[k] = { name: r.name, n: 0, w: 0, d: 0 }); o.n++; if (r.vd === 'V') o.w++; o.d += r.me - r.op; }));
+  const opps = Object.values(opp).sort((a, b) => b.n - a.n || b.w - a.w).slice(0, 12);
+  /* 種目別・シーズン別（8月〜翌年7月） */
+  const grp = {};
+  list.forEach(e => { if (!e.date) return; const k = seasonOf(e.date) + '|' + e.weapon; const g = grp[k] || (grp[k] = { season: seasonOf(e.date), weapon: e.weapon, ev: [] }); g.ev.push(e); });
+  const groups = Object.values(grp).sort((a, b) => (a.season < b.season ? 1 : a.season > b.season ? -1 : a.weapon < b.weapon ? -1 : 1));
+  body.innerHTML = `<div class="rs-kpi">${cell(best ? `${best.rank}位` : '–', best ? `自己ベスト（${best.name}）` : '自己ベスト')}${cell(list.length, '大会')}${cell(pctTxt(ps.rate), `プール勝率（${ps.w}勝${ps.n - ps.w}敗）`)}${cell((ps.idx > 0 ? '+' : '') + ps.idx, 'インデックス（得点−失点）')}${cell(ps.avg == null ? '–' : ps.avg.toFixed(2), 'プールの平均得点')}${cell(close.length ? pctTxt(closeW / close.length * 100) : '–', `1点差の勝率（${close.length}試合）`)}</div>
+    <div class="rs-grid"><section><h2 class="sub">大会ごとの「上位◯%」の推移</h2><div class="rs-chart" id="rs-c-top"></div></section>
+      <section><h2 class="sub">プール戦の推移</h2><div class="rs-mini"><div><h4>勝率</h4><div class="rs-chart" id="rs-c-rate"></div></div><div><h4>インデックス</h4><div class="rs-chart" id="rs-c-idx"></div></div><div><h4>平均得点</h4><div class="rs-chart" id="rs-c-avg"></div></div></div></section></div>
+    <div class="rs-grid"><section><h2 class="sub">最近の大会</h2><ul class="rs-ev" id="rs-ev">${list.slice(0, 30).map(e => {
+      const pst = poolStat(e.pool), links = memoLinks(e), del = rsDel === e.id;
+      return `<li data-ev="${esc(e.id)}"><div class="h"><b>${esc(e.name)}</b><span class="pl">${e.rank ? `${e.rank}位${e.entrants ? `<small style="font-size:13px;color:var(--mute)"> / ${e.entrants}${e.kind === 'team' ? 'チーム' : '人'}（上位${pctTxt(topPct(e))}）</small>` : ''}` : '–'}</span></div>
+        <p class="m">${esc(e.date)}・${esc(WEAPON[e.weapon])}・${esc(RS_CAT[e.category])}・${e.kind === 'team' ? '団体' : '個人'}${e.pool.length ? `・プール ${pst.w}勝${pst.n - pst.w}敗（${pst.idx > 0 ? '+' : ''}${pst.idx}）` : ''}${e.de.length ? `・トーナメント ${e.de.filter(r => r.vd === 'V').length}勝` : ''}</p>
+        ${e.memo ? `<p class="m" style="color:var(--ink)">${esc(e.memo.length > 120 ? e.memo.slice(0, 120) + '…' : e.memo)}</p>` : ''}
+        <div class="a">${e.ftl ? `<a href="${esc(e.ftl)}" target="_blank" rel="noopener noreferrer">FencingTimeLive のページ</a>` : ''}
+          ${links.map(l => `<button class="btn" type="button" data-rs-drill="${esc(l.cats.join(','))}">関連するドリル：${esc(l.label)}</button>`).join('')}
+          <button class="btn" type="button" data-rs-edit>編集</button>
+          ${del ? `<span>この大会を削除しますか？</span><button class="btn" type="button" data-rs-delyes style="border-color:var(--red);color:var(--red)">削除する</button><button class="btn" type="button" data-rs-delno>やめる</button>` : '<button class="btn" type="button" data-rs-del>削除</button>'}</div></li>`; }).join('')}</ul></section>
+      <section><h2 class="sub">相手別の通算成績</h2>${opps.length ? `<div class="scroll"><table class="rs-tbl"><thead><tr><th>相手</th><th class="r">対戦</th><th class="r">勝敗</th><th class="r">得失点差</th></tr></thead><tbody>${opps.map(o => `<tr><td>${esc(o.name)}</td><td class="r num">${o.n}</td><td class="r num">${o.w}-${o.n - o.w}</td><td class="r num">${o.d > 0 ? '+' : ''}${o.d}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">相手の名前を入れると、ここに通算成績が出ます。</p>'}
+        <h2 class="sub" style="margin-top:20px">種目別・シーズン別（8月〜翌年7月）</h2><div class="scroll"><table class="rs-tbl"><thead><tr><th>シーズン</th><th>種目</th><th class="r">大会</th><th class="r">最高</th><th class="r">平均上位</th><th class="r">プール勝率</th></tr></thead><tbody>${groups.map(g => { const r2 = g.ev.filter(e => e.rank), tp = g.ev.map(topPct).filter(x => x != null), pp = poolStat(g.ev.flatMap(e => e.pool)); return `<tr><td class="num">${esc(g.season)}</td><td>${esc(WEAPON[g.weapon])}</td><td class="r num">${g.ev.length}</td><td class="r num">${r2.length ? Math.min(...r2.map(e => e.rank)) + '位' : '–'}</td><td class="r num">${tp.length ? pctTxt(tp.reduce((a, b) => a + b, 0) / tp.length) : '–'}</td><td class="r num">${pctTxt(pp.rate)}</td></tr>`; }).join('')}</tbody></table></div></section></div>`;
+  const tops = asc.filter(e => topPct(e) != null).map(e => ({ v: topPct(e), d: e.date.slice(5).replace('-', '/'), t: `${e.name} ${e.rank}/${e.entrants}` }));
+  lineChart($('rs-c-top'), tops, { min: 0, max: 100, invert: true, ticks: [0, 50, 100], fmt: v => `上位${Math.round(v)}%`, tick: v => `${v}%`, label: '上位％の推移（上ほど良い）', empty: '順位と参加人数を2大会以上入れると、推移が出ます。' });
+  const pe = asc.filter(e => e.pool.length).map(e => ({ e, s: poolStat(e.pool) }));
+  lineChart($('rs-c-rate'), pe.map(x => ({ v: x.s.rate, d: x.e.date.slice(5).replace('-', '/'), t: x.e.name })), { min: 0, max: 100, ticks: [0, 50, 100], fmt: v => `${Math.round(v)}%`, label: 'プール勝率の推移', empty: 'プール戦を2大会以上' });
+  const ix = pe.map(x => x.s.idx), m = Math.max(5, ...ix.map(Math.abs));
+  lineChart($('rs-c-idx'), pe.map(x => ({ v: x.s.idx, d: x.e.date.slice(5).replace('-', '/'), t: x.e.name })), { min: -m, max: m, ticks: [-m, 0, m], fmt: v => (v > 0 ? '+' : '') + Math.round(v), label: 'インデックスの推移', empty: 'プール戦を2大会以上' });
+  lineChart($('rs-c-avg'), pe.map(x => ({ v: x.s.avg, d: x.e.date.slice(5).replace('-', '/'), t: x.e.name })), { min: 0, max: 5, ticks: [0, 2.5, 5], fmt: v => v.toFixed(1), label: '平均得点の推移', empty: 'プール戦を2大会以上' });
+}
+$('rs-body').addEventListener('click', async e => {
+  if (e.target.closest('[data-rs-add]')) return openResEdit(null);
+  const li = e.target.closest('[data-ev]'); if (!li) return;
+  const ev = RS.list.find(x => x.id === li.dataset.ev);
+  if (e.target.closest('[data-rs-edit]')) return openResEdit(ev);
+  if (e.target.closest('[data-rs-del]')) { rsDel = ev.id; return renderResults(); }
+  if (e.target.closest('[data-rs-delno]')) { rsDel = null; return renderResults(); }
+  if (e.target.closest('[data-rs-delyes]')) {
+    try { if (rsOnline()) await S.A.results.del(ev.id); else rsLocal.save(rsLocal.list().filter(x => x.id !== ev.id)); RS.list = RS.list.filter(x => x.id !== ev.id); rsDel = null; renderResults(); }
+    catch (err) { li.querySelector('.a').insertAdjacentHTML('beforeend', '<span class="hint" style="color:var(--red)">削除できませんでした。通信を確かめてください。</span>'); }
+    return;
+  }
+  const d = e.target.closest('[data-rs-drill]');
+  if (d) { const cs = d.dataset.rsDrill.split(','); const list2 = shuffle(qs.filter(q => cs.includes(q.category))).slice(0, 10); if (list2.length) startRun(list2, { mode: 'practice', weapon: 'all', cats: cs, level: 'all' }); }
+});
+$('rs-add').addEventListener('click', () => openResEdit(null));
+/* テスト用（入力の解釈と整合チェックを単体で確かめる） */
+window.__rs = Object.freeze({ parseBout, boutErr, encBouts, decBouts, seasonOf });
+/* ---------- 入力・編集 ---------- */
+let RE = null;
+function openResEdit(ev){
+  RE = ev ? JSON.parse(JSON.stringify(ev)) : { id: 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', date: today(), weapon: 'foil', category: 'general', kind: 'ind', rank: null, entrants: null, ftl: '', memo: '', pool: [], de: [], createdAt: new Date().toISOString() };
+  RE.isNew = !ev;
+  $('re-h').textContent = ev ? '大会を編集' : '大会を追加';
+  $('re-name').value = RE.name; $('re-date').value = RE.date; $('re-weapon').value = RE.weapon; $('re-cat').value = RE.category; $('re-kind').value = RE.kind;
+  $('re-rank').value = RE.rank || ''; $('re-entrants').value = RE.entrants || ''; $('re-ftl').value = RE.ftl; $('re-memo').value = RE.memo;
+  $('re-errs').hidden = true; $('re-msg').textContent = ''; $('re-pmsg').textContent = ''; $('re-dmsg').textContent = '';
+  renderBouts(); show('resedit');
+}
+function boutRow(r, i, de){
+  const err = boutErr(r);
+  return `<div class="bout${err ? ' err' : ''}" data-i="${i}" data-de="${de ? 1 : 0}">
+    ${de ? `<select class="rd" aria-label="ラウンド">${Object.entries(RS_ROUND).map(([v, l]) => `<option value="${v}"${v === r.round ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+    <button type="button" class="vd ${r.vd}" data-b="vd" aria-label="勝敗（押すと切り替え）">${r.vd}</button>
+    <div class="sc"><button type="button" data-b="me-" aria-label="自分の得点を1減らす">−</button><b class="num" title="自分">${r.me}</b><button type="button" data-b="me+" aria-label="自分の得点を1増やす">＋</button></div>
+    <div class="sc"><button type="button" data-b="op-" aria-label="相手の得点を1減らす">−</button><b class="num" title="相手">${r.op}</b><button type="button" data-b="op+" aria-label="相手の得点を1増やす">＋</button></div>
+    <input class="nm2" maxlength="30" value="${esc(r.name)}" placeholder="相手の名前（任意）" aria-label="相手の名前">
+    <button type="button" class="del" data-b="del">削除</button>
+    ${err ? `<span class="msg">${esc(err)}</span>` : ''}</div>`;
+}
+function renderBouts(){
+  $('re-pool').innerHTML = RE.pool.map((r, i) => boutRow(r, i, false)).join('') || '<p class="hint" style="margin:0">まだありません</p>';
+  $('re-de').innerHTML = RE.de.map((r, i) => boutRow(r, i, true)).join('') || '<p class="hint" style="margin:0">まだありません</p>';
+}
+function quickAdd(de){
+  const inp = $(de ? 're-dq' : 're-pq'), msg = $(de ? 're-dmsg' : 're-pmsg'), list = de ? RE.de : RE.pool;
+  const parts = inp.value.normalize('NFKC').split(/[,、]|\s+(?=[VvDd勝敗]?\d{1,2}\s*[-–—ー－:：対]\s*\d)/).map(x => x.trim()).filter(Boolean);
+  if (!parts.length) { msg.textContent = '「V5-3 山田」のように入力してください'; return; }
+  const bad = [];
+  for (const p2 of parts) {
+    if (list.length >= 30) { bad.push(p2 + '（30件まで）'); continue; }
+    const r = parseBout(p2);
+    if (!r) { bad.push(p2); continue; }
+    if (de) r.round = $('re-dround').value;
+    list.push(r);
+  }
+  inp.value = bad.join(' '); msg.textContent = bad.length ? `読み取れなかったもの：${bad.join('、')}（例：V5-3、D2-5）` : `${parts.length}件を追加しました`;
+  renderBouts();
+}
+$('re-padd').addEventListener('click', () => quickAdd(false));
+$('re-dadd').addEventListener('click', () => quickAdd(true));
+['re-pq', 're-dq'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); quickAdd(id === 're-dq'); } }));
+['re-pool', 're-de'].forEach(id => {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    const row = b.closest('.bout'), de = row.dataset.de === '1', list = de ? RE.de : RE.pool, r = list[+row.dataset.i], k = b.dataset.b;
+    if (k === 'vd') r.vd = r.vd === 'V' ? 'D' : 'V';
+    else if (k === 'del') list.splice(+row.dataset.i, 1);
+    else { const f = k.slice(0, 2), d = k[2] === '+' ? 1 : -1; r[f] = Math.min(45, Math.max(0, r[f] + d)); }
+    renderBouts();
+    const again = $(id).querySelector(`.bout[data-i="${row.dataset.i}"] [data-b="${k}"]`); if (again) again.focus();
+  });
+  $(id).addEventListener('input', e => { const t = e.target; const row = t.closest('.bout'); if (!row) return; const list = row.dataset.de === '1' ? RE.de : RE.pool; if (t.classList.contains('nm2')) list[+row.dataset.i].name = t.value.slice(0, 30); });
+  $(id).addEventListener('change', e => { const t = e.target; const row = t.closest('.bout'); if (row && t.classList.contains('rd')) RE.de[+row.dataset.i].round = t.value; });
+});
+function readResForm(){
+  const n = id => { const v = $(id).value.trim(); return v === '' ? null : Math.floor(+v); };
+  RE.name = $('re-name').value.trim().slice(0, 60); RE.date = $('re-date').value; RE.weapon = $('re-weapon').value; RE.category = $('re-cat').value; RE.kind = $('re-kind').value;
+  RE.rank = n('re-rank'); RE.entrants = n('re-entrants'); RE.ftl = $('re-ftl').value.trim(); RE.memo = $('re-memo').value.slice(0, 1000);
+  const e = [];
+  if (!RE.name) e.push('大会名を入れてください');
+  if (!isDayStr(RE.date)) e.push('日付を入れてください');
+  if (RE.rank != null && !(RE.rank >= 1 && RE.rank <= 9999)) e.push('順位は1〜9999で入れてください');
+  if (RE.entrants != null && !(RE.entrants >= 1 && RE.entrants <= 9999)) e.push('参加人数は1〜9999で入れてください');
+  if (RE.rank && RE.entrants && RE.rank > RE.entrants) e.push('順位が参加人数より大きくなっています');
+  if (RE.ftl && !/^https:\/\/\S+$/.test(RE.ftl)) e.push('FencingTimeLive の URL は https:// で始まるものだけ入れられます');
+  [...RE.pool, ...RE.de].forEach((r, i) => { const m = boutErr(r); if (m) e.push(`${i < RE.pool.length ? 'プール' : 'トーナメント'}の試合：${m}`); });
+  if (RE.pool.length > 30 || RE.de.length > 30) e.push('試合はそれぞれ30件までです');
+  return e;
+}
+$('re-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const errs = readResForm(), box = $('re-errs');
+  box.hidden = !errs.length; box.innerHTML = errs.length ? `<b>保存する前に直してください</b><ul style="margin:4px 0 0;padding-left:1.2em">${errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  if (errs.length) { box.scrollIntoView({ block: 'nearest' }); return; }
+  const now = new Date().toISOString();
+  const body = { name: RE.name, date: RE.date, weapon: RE.weapon, category: RE.category, kind: RE.kind, rank: RE.rank, entrants: RE.entrants, ftl: RE.ftl, memo: RE.memo, pool: encBouts(RE.pool, false), de: encBouts(RE.de, true), createdAt: RE.createdAt || now, updatedAt: now };
+  $('re-save').disabled = true; $('re-msg').textContent = '保存しています…';
+  try {
+    if (rsOnline()) await S.A.results.save(RE.id, body);
+    else { const l = rsLocal.list().filter(x => x.id !== RE.id); l.push({ id: RE.id, ...body }); rsLocal.save(l); }
+    const cleaned = rsClean({ id: RE.id, ...body });
+    RS.list = [cleaned, ...(RS.list || []).filter(x => x.id !== RE.id)].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    RE = null; go('results');
+  } catch (err) { $('re-msg').textContent = '保存できませんでした。通信を確かめて、もう一度「保存」を押してください（入力は残っています）。'; }
+  finally { $('re-save').disabled = false; }
+});
+$('re-cancel').addEventListener('click', () => go('results'));
+$('re-back').addEventListener('click', () => go('results'));
+const rsRO = new ResizeObserver(() => { if (state.view === 'results' && RS.list && RS.list.length) { /* 幅が変わったらグラフだけ描き直す */ renderResults(); } });
+rsRO.observe($('rs-body'));
 /* ---------- nav ---------- */
-const RENDER = { home: renderHome, video: renderVideoList, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards };
+const RENDER = { home: renderHome, video: renderVideoList, ranking: renderRanking, mypage: renderMypage, glossary: renderGloss, cards: renderCards, results: renderResults };
 function go(v){
   if (state.view === 'drill' && state.run) { clearInterval(tick); state.run = null; }
   if (state.view === 'vq') { if (VQ.exam) { endExamVideo(); state.exam = null; } vqLeave(); }

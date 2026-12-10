@@ -16,6 +16,14 @@ exports.init = function (cfg) {
   const BASE = ['nickname', 'totalAnswered', 'totalCorrect', 'catStats', 'best', 'weekly', 'sessions', 'streakDays', 'lastPlayed', 'updatedAt'];
   const OPT = ['xp', 'level', 'dailyGoal', 'todayDate', 'todayCount', 'freezes', 'goalStreak', 'lastGoalDate', 'challenge', 'license', 'examLock'];
   const isDay = x => isStr(x) && /^\d{4}-\d{2}-\d{2}$/.test(x);
+  /* firestore.rules の validResult と同じ */
+  const optInt = (d, k) => !(k in d) || d[k] === null || (Number.isInteger(d[k]) && d[k] >= 1 && d[k] <= 9999);
+  const validResult = d => isMap(d) && Object.keys(d).every(k => ['name', 'date', 'weapon', 'category', 'kind', 'rank', 'entrants', 'ftl', 'memo', 'pool', 'de', 'createdAt', 'updatedAt'].includes(k))
+    && ['name', 'date', 'weapon', 'category', 'kind', 'pool', 'de'].every(k => k in d)
+    && isStr(d.name) && d.name.length >= 1 && d.name.length <= 60 && isDay(d.date) && ['foil', 'epee', 'sabre'].includes(d.weapon)
+    && ['general', 'univ', 'high', 'junior', 'elem', 'veteran', 'other'].includes(d.category) && ['ind', 'team'].includes(d.kind) && optInt(d, 'rank') && optInt(d, 'entrants')
+    && (!('ftl' in d) || d.ftl === '' || (isStr(d.ftl) && d.ftl.length <= 300 && /^https:\/\/\S+$/.test(d.ftl))) && (!('memo' in d) || (isStr(d.memo) && d.memo.length <= 1000))
+    && isStr(d.pool) && /^([VD]\t\d{1,2}\t\d{1,2}\t[^\t\n]{0,30}\n){0,30}$/.test(d.pool) && isStr(d.de) && /^((256|128|64|32|16|8|SF|F)\t[VD]\t\d{1,2}\t\d{1,2}\t[^\t\n]{0,30}\n){0,30}$/.test(d.de);
   const nearNow = x => isDay(x) && Math.abs(Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) - Date.now()) <= 3 * 864e5;
   const has = (d, k) => Object.prototype.hasOwnProperty.call(d, k);
   const validLic = l => isMap(l) && Object.keys(l).every(k => ['g', 'at', 'xpBase'].includes(k)) && [0, 1, 2, 3, 4].includes(l.g) && (l.at === '' || isDay(l.at)) && isInt(l.xpBase) && l.xpBase >= 0;
@@ -72,12 +80,13 @@ exports.init = function (cfg) {
     isAdmin: () => { const u = fb.auth.currentUser; return !!u && docs.has('admins/' + u.uid); },
     dump: () => Object.fromEntries(docs),
     get: p => (docs.has(p) ? clone(docs.get(p)) : undefined),
-    readable: p => { const s = p.split('/'); if (s[0] === 'challenges') return true; if (s[0] === 'reports') return fb.isAdmin(); if (s[0] === 'privateStats') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'admins') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'videoQuestions') { const d = docs.get(p); return !!d && (d.status === 'published' || fb.isAdmin()); } return s[0] === 'players'; },
+    readable: p => { const s = p.split('/'); if (s[0] === 'challenges') return true; if (s[0] === 'results') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'reports') return fb.isAdmin(); if (s[0] === 'privateStats') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'admins') return !!fb.auth.currentUser && fb.auth.currentUser.uid === s[1]; if (s[0] === 'videoQuestions') { const d = docs.get(p); return !!d && (d.status === 'published' || fb.isAdmin()); } return s[0] === 'players'; },
     check(p, d) {
       const s = p.split('/'), me = fb.auth.currentUser && fb.auth.currentUser.uid;
       if (cfg.denyAll) return false;
       if (s[0] === 'players' && s.length === 2) return me === s[1] && validPlayer(d) && licStep(d, docs.get(p));
       if (s[0] === 'challenges' && s[2] === 'entries' && s.length === 4) return me === s[3] && !docs.has(p) && nearNow(s[1]) && isMap(d) && keysOk(d, ['correct', 'timeSec', 'nickname', 'at']) && typeof d.correct === 'boolean' && isNum(d.timeSec) && d.timeSec >= 0 && d.timeSec <= 600 && isStr(d.nickname) && [...d.nickname].length <= 20 && isStr(d.at);
+      if (s[0] === 'results' && s[2] === 'events' && s.length === 4) return me === s[1] && validResult(d);
       if (s[0] === 'players' && s[2] === 'sessions' && s.length === 4) return me === s[1] && !docs.has(p) && validSession(d);
       if (s[0] === 'privateStats' && s.length === 2) return me === s[1] && keysOk(d, ['perQuestion']) && isMap(d.perQuestion);
       if (s[0] === 'reports' && s.length === 2) { if (fb.failReports) return 'fail'; return !!me && !docs.has(p) && validReport(d, me); }
@@ -110,7 +119,8 @@ exports.init = function (cfg) {
     async del(p) {
       await new Promise(r => setTimeout(r, 5));
       const s = p.split('/');
-      if (!(['videoQuestions', 'reports'].includes(s[0]) && fb.isAdmin())) { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
+      const own = s[0] === 'results' && s.length === 4 && fb.auth.currentUser && fb.auth.currentUser.uid === s[1];
+      if (!own && !(['videoQuestions', 'reports'].includes(s[0]) && fb.isAdmin())) { fb.denied.push(p); const e = new Error('Missing or insufficient permissions.'); e.code = 'permission-denied'; throw e; }
       docs.delete(p);
     },
     children: path => { const n = path.split('/').length + 1; return [...docs.keys()].filter(k => k.startsWith(path + '/') && k.split('/').length === n && fb.readable(k)); }

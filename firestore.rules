@@ -228,6 +228,32 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ---------- 成績（本人だけが読み書きできる大会の記録） ----------
+    // プール戦は「V/D<TAB>自分<TAB>相手<TAB>相手の名前<改行>」、トーナメントは先頭にラウンドを付けた行を
+    // 最大30行の文字列で持つ（配列の要素ごとの検証は式の上限に収まらないため）
+    function validResult(d) {
+      return d.keys().hasOnly(['name', 'date', 'weapon', 'category', 'kind', 'rank', 'entrants', 'ftl', 'memo', 'pool', 'de', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['name', 'date', 'weapon', 'category', 'kind', 'pool', 'de'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+        && isDay(d.date)
+        && d.weapon in ['foil', 'epee', 'sabre']
+        && d.category in ['general', 'univ', 'high', 'junior', 'elem', 'veteran', 'other']
+        && d.kind in ['ind', 'team']
+        && (!('rank' in d) || d.rank == null || (d.rank is int && d.rank >= 1 && d.rank <= 9999))
+        && (!('entrants' in d) || d.entrants == null || (d.entrants is int && d.entrants >= 1 && d.entrants <= 9999))
+        && (!('ftl' in d) || d.ftl == '' || (d.ftl is string && d.ftl.size() <= 300 && d.ftl.matches('^https://[^\\s]+$')))
+        && (!('memo' in d) || (d.memo is string && d.memo.size() <= 1000))
+        && d.pool is string && d.pool.size() <= 1400 && d.pool.matches('^([VD]\t[0-9]{1,2}\t[0-9]{1,2}\t[^\t\n]{0,30}\n){0,30}$')
+        && d.de is string && d.de.size() <= 1600 && d.de.matches('^((256|128|64|32|16|8|SF|F)\t[VD]\t[0-9]{1,2}\t[0-9]{1,2}\t[^\t\n]{0,30}\n){0,30}$')
+        && (!('createdAt' in d) || (d.createdAt is string && d.createdAt.size() <= 40))
+        && (!('updatedAt' in d) || (d.updatedAt is string && d.updatedAt.size() <= 40));
+    }
+
+    match /results/{uid}/events/{eventId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && eventId.size() <= 40 && validResult(request.resource.data);
+    }
+
     // ---------- 問題の報告（本体アプリの「この問題を報告」） ----------
     function validReport(d) {
       return d.keys().hasOnly(['qid', 'qtype', 'kind', 'comment', 'mode', 'picked', 'nickname', 'uid', 'createdAt', 'status'])
