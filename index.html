@@ -215,7 +215,7 @@ main{padding-block:24px 64px}
 .go{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:10px;border:0;background:var(--green);color:var(--on-green);font-weight:700;font-size:18px;padding:0 32px;min-width:280px;align-self:flex-start}
 .go:hover{filter:brightness(1.08)}
 .go svg{flex:none}
-.tsub{margin:-8px 0 0;font-size:13px;color:var(--case-mute)}
+.tsub{margin:-8px 0 0;font-size:13px;color:var(--case-mute)}.nb{display:inline-block}
 .intro h1{font-size:clamp(26px,4vw,40px);color:#fff;margin-bottom:6px}
 .intro p{margin:0;font-size:15px;color:#cfccc3}
 @media(max-width:560px){.intro p{font-size:14px}}
@@ -237,7 +237,7 @@ main{padding-block:24px 64px}
 .custom{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .custom summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:56px;padding:0 14px;font-weight:700;cursor:pointer}
 .custom summary::-webkit-details-marker{display:none}
-.custom summary small{font-weight:400;color:var(--mute);font-size:13px}
+.custom summary small{font-weight:400;color:var(--mute);font-size:13px;white-space:nowrap}
 .custom summary .chev{margin-left:auto;flex:none}
 .custom[open] summary .chev{transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){.custom summary .chev{transition:transform .2s}}
@@ -624,7 +624,7 @@ table.hist{width:100%;border-collapse:collapse;font-size:14px}
       <section class="today" id="home-today" aria-labelledby="t-h"></section>
       <div class="hsec csec">
         <details class="custom" id="h-custom">
-          <summary>種目やカテゴリを選んで練習 <small id="h-total"></small><svg class="chev" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
+          <summary><span class="sm-t"><span class="nb">種目やカテゴリを</span><span class="nb">選んで練習</span></span> <small id="h-total"></small><svg class="chev" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary>
       <form id="filters">
       <fieldset class="field"><legend>武器</legend><div class="seg" id="f-weapon"></div></fieldset>
       <fieldset class="field"><legend>カテゴリ</legend><div class="seg" id="f-cat"></div></fieldset>
@@ -2355,17 +2355,17 @@ const dateLabel = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.
 function renderToday(){
   const st = homeState(), el = $('home-today');
   if (st.kind === 'first') {
-    el.innerHTML = `<div class="intro"><h1 id="t-h">主審の判定を、<br>1問ずつ身につける</h1><p>FIE競技規則に沿った場面で判定を選び、解説で確かめます。</p></div>
+    el.innerHTML = `<div class="intro"><h1 id="t-h">主審の判定を、<br>1問ずつ身につける</h1><p><span class="nb">FIE競技規則に沿った場面で判定を選び、</span><span class="nb">解説で確かめます。</span></p></div>
       <ol class="steps"><li><b>1</b>判定を選ぶ</li><li><b>2</b>解説を読む</li><li><b>3</b>毎日続ける</li></ol>
       <button class="go" type="button" id="home-go" data-act="first"${qs.length ? '' : ' disabled'}>${PLAY}まず10問やってみる</button>
-      <p class="tsub">約3分・全種目から出ます。種目やレベルはあとで選べます</p>`;
+      <p class="tsub"><span class="nb">約3分・全種目から出ます。</span><span class="nb">種目やレベルはあとで選べます</span></p>`;
     return st;
   }
   const done = st.count >= st.goal, t = today(), fz = store.freezeNote && store.freezeNote.date === t ? store.freezeNote.n : 0;
   const left = Math.max(0, st.goal - st.count);
   let btn, sub;
   if (st.kind === 'today') { btn = `今日の練習を始める（${st.n}問）`; sub = st.due >= st.n ? `今日の復習 ${st.n}問・約${minutes(st.n)}分` : st.due ? `復習 ${st.due}問 ＋ 新しい問題 ${st.n - st.due}問・約${minutes(st.n)}分` : `新しい問題と苦手な問題から ${st.n}問・約${minutes(st.n)}分`; }
-  else if (st.kind === 'chal') { btn = '今日のチャレンジに挑戦'; sub = '全員同じ1問・1日1回。速く正解するほど上位'; }
+  else if (st.kind === 'chal') { btn = '今日のチャレンジに挑戦'; sub = '<span class="nb">全員同じ1問・1日1回。</span><span class="nb">速く正解するほど上位</span>'; }
   else { btn = 'もう10問練習する'; sub = 'ノルマは達成済み。続けた分も経験値になります'; }
   el.innerHTML = `<div class="lbl"><h1 id="t-h">今日の練習</h1><span class="d">${dateLabel()}</span></div>
     <div class="trow">${ringSvg(st.count, st.goal)}<div class="tstat"><div class="big num">${Math.min(st.count, 999)}<small>/ ${st.goal}問</small></div>
@@ -2394,7 +2394,7 @@ function renderMore(st){
   ce.hidden = st.kind === 'chal';
   ce.innerHTML = c
     ? `<h3>今日のチャレンジ <span class="res ${c.correct ? 'ok' : 'ng'}">${esc(chalLabel(c))}</span></h3><p>また明日挑戦できます</p><button class="btn" type="button" data-go-chrank>順位を見る</button>`
-    : `<h3>今日のチャレンジ</h3><p>全員同じ1問・1日1回。速く正解するほど上位</p><button class="btn" type="button" id="b-chal"${challengeQ() ? '' : ' disabled'}>挑戦する</button>`;
+    : `<h3>今日のチャレンジ</h3><p><span class="nb">全員同じ1問・1日1回。</span><span class="nb">速く正解するほど上位</span></p><button class="btn" type="button" id="b-chal"${challengeQ() ? '' : ' disabled'}>挑戦する</button>`;
   /* ランク戦（初回は出さない） */
   $('hm-ranked').hidden = first;
   $('start-ranked').disabled = qs.length === 0;
