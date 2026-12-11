@@ -1197,7 +1197,10 @@ function gain(n, xp, noGoal){
     ev.push(['goal', P.goalStreak, ticket]);
   }
   P.level = levelOf(P.xp); P.streakDays = P.goalStreak;
-  if (P.level > lv0) ev.push(['level', P.level]);
+  if (P.level > lv0) {
+    syncChrome();
+    ev.push(['level', P.level]);
+  }
   store.daily = { date: P.todayDate, count: P.todayCount }; save();
   if (S.mode !== 'online') saveLocal();
   ev.forEach(e => celebrate(e));
@@ -2353,7 +2356,7 @@ function renderToday(){
   const st = homeState(), el = $('home-today');
   if (st.kind === 'first') {
     el.innerHTML = `<div class="intro"><h1 id="t-h">主審の判定を、<br>1問ずつ身につける</h1><p>FIE競技規則に沿った場面で判定を選び、解説で確かめます。</p></div>
-      <ol class="steps"><li><b>1</b>場面を読んで判定を選ぶ</li><li><b>2</b>解説と条文で確かめる</li><li><b>3</b>毎日のノルマで続ける</li></ol>
+      <ol class="steps"><li><b>1</b>判定を選ぶ</li><li><b>2</b>解説を読む</li><li><b>3</b>毎日続ける</li></ol>
       <button class="go" type="button" id="home-go" data-act="first"${qs.length ? '' : ' disabled'}>${PLAY}まず10問やってみる</button>
       <p class="tsub">約3分・全種目から出ます。種目やレベルはあとで選べます</p>`;
     return st;

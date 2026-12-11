@@ -62,6 +62,17 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     ok(nav.labels.join(',') === 'ホーム,映像,ランキング,資料,マイページ' && nav.tops.length === 1 && nav.cur === 'home', `${tag} 5 tabs in one row ${JSON.stringify(nav.labels)}`);
     if (w < 600) ok(nav.bottom === 844 && nav.h >= 60 && nav.icons && nav.header <= 57, `${tag} phone: bottom tab bar (60px, icon + label), header ${nav.header}px`);
     else ok(nav.tops[0] < nav.header && !nav.icons, `${tag} PC: nav in the header, text only`);
+    /* 初回ホーム：ボタンの位置と3ステップの改行 */
+    const geo = await p.locator('#home-go').boundingBox();
+    ok(geo && (w !== 390 || (geo.y >= 245 && geo.y <= 301)) && geo.y + geo.height <= (w === 390 ? nav.bottom - nav.h : 900) && geo.height >= 56 && geo.width >= (w === 390 ? 300 : 280), `${tag} first home button in range ${JSON.stringify(geo)}`);
+    const steps = await p.$$eval('.steps li', items => items.map(li => {
+      const range = document.createRange();
+      range.selectNodeContents(li.lastChild);
+      const rects = [...range.getClientRects()];
+      return rects.length === 1 && rects[0].width > 0 && rects[0].right <= li.getBoundingClientRect().right;
+    }));
+    ok(steps.length === 3 && steps.every(Boolean), `${tag} first home: each step label fits on one line`);
+    await p.screenshot({ path: `${OUT}/home-new-${w}-${sc}.png`, fullPage: false });
     /* 練習中はナビを隠す */
     await p.click('#home-go'); await p.waitForTimeout(80);
     ok(await p.isHidden('nav') && await p.isVisible('#go-home'), `${tag} drilling: nav hidden`);
@@ -98,12 +109,7 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     /* 初回 */
     ok(/まず10問やってみる/.test(await goText(p)) && /約3分・全種目から出ます/.test(await p.textContent('#home-today')) && await p.isHidden('#hm-ranked') && await p.isVisible('#b-chal') && await p.isHidden('#home-weak'), `${tag} first: まず10問, challenge only, no ranked, no weak list`);
     ok(/接続中|オンライン|この端末/.test(await p.textContent('#h-chip')), `${tag} first: header shows the save state instead of Lv`);
-    const geo = await p.evaluate(() => { const r = document.getElementById('home-go').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), w: Math.round(r.width) }; });
-    ok((w > 600 || (geo.top >= 245 && geo.top <= 301)) && geo.bottom <= (w < 600 ? 844 - 60 : 900) && geo.h >= 56 && (w > 600 ? geo.w >= 280 : geo.w >= 300), `${tag} main button on the first screen, 56px+ ${JSON.stringify(geo)}`);
     ok(await p.evaluate(() => !document.getElementById('h-custom').open), `${tag} 設定を選んで練習 is closed at first`);
-    const orphan = await p.evaluate(() => [...document.querySelectorAll('.steps li')].map(li => { const r = document.createRange(); r.selectNodeContents(li.lastChild); const rs = [...r.getClientRects()]; return Math.round(rs[rs.length - 1].width); }));
-    ok(orphan.every(x => x >= 26), `${tag} 3 steps: no line with a single character (last line widths ${orphan})`);
-    if (w === 390) await p.screenshot({ path: `${OUT}/home-new-${w}-${sc}.png`, fullPage: false });
     await p.click('#home-go'); await p.waitForTimeout(80);
     ok(/^01 \/ 10/.test((await p.textContent('#d-count')).trim()), `${tag} まず10問 → 10 questions`);
     await finishRun(p, i => i % 3 !== 0); // 3問に1問まちがえる（苦手なカテゴリが出るように）
@@ -220,7 +226,14 @@ const hscroll = p => p.evaluate(() => document.documentElement.scrollWidth <= in
     const p = await open(b, { uid: 'dV', w: 800, state: { 'players/dV': card({ totalAnswered: 20, totalCorrect: 15, xp: 95, dailyGoal: 10, todayDate: D1, todayCount: 8 }), 'privateStats/dV': { perQuestion: Object.fromEntries(due.map(q => [q.id, { n: 1, c: 0, last: false, iv: 1, due: D1 }])) } } });
     const sub = await p.textContent('#home-today .tsub');
     ok(/今日の練習を始める（2問）/.test(await goText(p)) && /今日の復習 2問/.test(sub) && !/新しい問題 0問/.test(sub), `review only: ${sub}`);
-    await p.click('#home-go'); await answerCur(p, true); await p.waitForTimeout(100);
+    await p.click('#home-go');
+    ok(await p.textContent('#h-chip') === 'Lv 1', 'practice: header shows Lv 1 before answering');
+    await answerCur(p, true);
+    ok(await p.isVisible('#v-drill') && await p.isVisible('#next') &&
+      await p.textContent('#h-chip') === 'Lv 2' &&
+      (await p.getAttribute('#h-chip', 'aria-label')).startsWith('レベル 2・'),
+    'practice: header shows Lv 2 on the same question after answering');
+    await p.waitForTimeout(100);
     const cl = await p.evaluate(() => { const c = document.querySelector('#cele-area .cele'); if (!c) return null; const r = c.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
     ok(cl && cl.top > 900 / 2, `800px: toast at the bottom (same breakpoint as the tab bar) ${JSON.stringify(cl)}`);
     ok(p.errs.length === 0, `review console clean ${p.errs.join(' | ')}`);
