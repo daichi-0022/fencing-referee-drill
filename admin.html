@@ -227,7 +227,7 @@ textarea{min-height:130px;resize:vertical}
   <!-- 報告 -->
   <section id="v-reports" hidden>
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:24px">利用者からの報告</h2>
-      <label class="row" style="font-size:14px">表示 <select id="rep-filter" style="min-height:40px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="open">未対応のみ</option><option value="all">すべて</option></select></label><button class="btn sm" type="button" id="rep-copy">表示中の報告をコピー</button></div>
+      <label class="row" style="font-size:14px">表示 <select id="rep-filter" style="min-height:40px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="open">未対応のみ</option><option value="all">すべて</option></select></label><button class="btn sm" type="button" id="rep-reload">最新に更新</button><button class="btn sm" type="button" id="rep-copy">表示中の報告をコピー</button></div>
     <p class="hint" id="rep-msg" aria-live="polite"></p>
     <textarea id="rep-copy-out" readonly hidden aria-label="コピー用の報告の一覧" style="width:100%;min-height:160px;font-size:13px;margin-bottom:12px"></textarea>
     <ul class="rlist" id="rlist"></ul>
@@ -799,12 +799,15 @@ async function loadReports(show){
     ]));
     REPORTS = rs.docs.map(d => ({ id: d.id, ...d.data() }));
     if (vs) VQ_ALL = vs.docs.map(d => ({ id: d.id, ...d.data() }));
+    REP_AT = new Date();
     repCount(); if (show || !$('v-reports').hidden) renderReports();
   } catch (e) { if (show) $('rep-msg').textContent = '報告を読み込めませんでした（' + (e.code || '') + '）。'; }
 }
+let REP_AT = null;
 function renderReports(){
   const all = $('rep-filter').value === 'all', rows = REPORTS.filter(r => all || (r.status || 'open') === 'open');
-  $('rep-msg').textContent = rows.length ? `${rows.length}件${all ? '' : '（未対応）'}` : (all ? 'まだ報告はありません。' : '未対応の報告はありません。');
+  const at = REP_AT ? `（${REP_AT.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })} に読み込み）` : '';
+  $('rep-msg').textContent = (rows.length ? `${rows.length}件${all ? '' : '（未対応）'}` : (all ? 'まだ報告はありません。' : '未対応の報告はありません。')) + at;
   $('rlist').innerHTML = rows.map(r => {
     const st = RS[r.status] || RS.open, when = r.createdAt ? new Date(r.createdAt) : null;
     return `<li class="${st[1]}" data-rid="${esc(r.id)}">
@@ -843,6 +846,9 @@ $('rlist').addEventListener('click', e => {
   if (a === 'memo-cancel') li.querySelector('[data-memo]').remove();
 });
 $('rep-filter').addEventListener('change', renderReports);
+$('rep-reload').addEventListener('click', () => loadReports(true));
+/* ほかのタブやアプリから戻ってきたとき、報告の画面を開いていれば自動で読み込み直す */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('v-reports').hidden) loadReports(false); });
 /* 表示中の報告を、ディレクター（Claude）に渡しやすい文字にまとめてコピーする。ニックネームは入れない */
 $('rep-copy').addEventListener('click', async () => {
   const all = $('rep-filter').value === 'all', rows = REPORTS.filter(r => all || (r.status || 'open') === 'open');
