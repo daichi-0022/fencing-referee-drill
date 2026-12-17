@@ -1093,7 +1093,7 @@ async function firebaseAdapter(cfg){
   /* 映像問題（作問ツール admin.html で公開されたもの）。ルールで許されるのは status == 'published' の絞り込みだけ */
   A.videoQuestions = async () => (await fs.getDocs(fs.query(fs.collection(db, 'videoQuestions'), fs.where('status', '==', 'published'), fs.limit(200)))).docs.map(d => ({ id: d.id, data: d.data() }));
   /* 問題の報告（reports/{自動ID}）。ルールで作成だけが許されている */
-  A.report = data => withTimeout(fs.addDoc(fs.collection(db, 'reports'), data), 10000);
+  A.report = data => withTimeout(fs.addDoc(fs.collection(db, 'reports'), data), 25000);
   A.refused = e => !!e && (e.code === 'permission-denied' || e.code === 'unauthenticated');
   A.fatal = e => !!e && ['permission-denied', 'unauthenticated', 'invalid-argument', 'resource-exhausted', 'failed-precondition', 'timeout'].includes(e.code);
   return A;
@@ -2239,13 +2239,23 @@ async function reportSend(el){
     picked: String(ctx.picked || '').slice(0, 200), nickname: cleanPlayer(P).nickname.slice(0, 20), uid: S.uid, createdAt: new Date().toISOString(), status: 'open' };
   btn.disabled = true; msg.className = 'msg'; msg.textContent = '送信しています…';
   try {
-    await S.A.report(data);
+    /* 通信が遅い・一時的に切れたときに備えて、1回だけ自動で送り直す（拒否されたときは送り直さない） */
+    try { await S.A.report(data); }
+    catch (e1) {
+      if (e1 && /permission|invalid-argument|unauthenticated/.test(String(e1.code))) throw e1;
+      msg.textContent = '通信に時間がかかっています。もう一度送っています…';
+      await S.A.report(data);
+    }
     RP_DONE.add(ctx.mode + ':' + ctx.qid);
     refreshReports(el);
     el.innerHTML = '<p class="rpdone">送信しました。ありがとうございます（報告済み）</p>';
   } catch (e) {
     btn.disabled = false; msg.className = 'msg ng';
-    msg.textContent = '送信できませんでした。通信を確かめて、もう一度「送信」を押してください（入力した内容は残っています）。';
+    const code = String((e && (e.code || e.name)) || 'unknown').slice(0, 40);
+    try { console.warn('report failed', e); } catch (_) {}
+    msg.textContent = /permission/.test(code)
+      ? `送信できませんでした（内容がはじかれました：${code}）。お手数ですが、この表示を開発者に知らせてください。`
+      : `送信できませんでした（${code}）。通信を確かめて、もう一度「送信」を押してください（入力した内容は残っています）。`;
   }
 }
 
