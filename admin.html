@@ -227,8 +227,9 @@ textarea{min-height:130px;resize:vertical}
   <!-- 報告 -->
   <section id="v-reports" hidden>
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="font-size:24px">利用者からの報告</h2>
-      <label class="row" style="font-size:14px">表示 <select id="rep-filter" style="min-height:40px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="open">未対応のみ</option><option value="all">すべて</option></select></label></div>
+      <label class="row" style="font-size:14px">表示 <select id="rep-filter" style="min-height:40px;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="open">未対応のみ</option><option value="all">すべて</option></select></label><button class="btn sm" type="button" id="rep-copy">表示中の報告をコピー</button></div>
     <p class="hint" id="rep-msg" aria-live="polite"></p>
+    <textarea id="rep-copy-out" readonly hidden aria-label="コピー用の報告の一覧" style="width:100%;min-height:160px;font-size:13px;margin-bottom:12px"></textarea>
     <ul class="rlist" id="rlist"></ul>
   </section>
 
@@ -842,6 +843,21 @@ $('rlist').addEventListener('click', e => {
   if (a === 'memo-cancel') li.querySelector('[data-memo]').remove();
 });
 $('rep-filter').addEventListener('change', renderReports);
+/* 表示中の報告を、ディレクター（Claude）に渡しやすい文字にまとめてコピーする。ニックネームは入れない */
+$('rep-copy').addEventListener('click', async () => {
+  const all = $('rep-filter').value === 'all', rows = REPORTS.filter(r => all || (r.status || 'open') === 'open');
+  if (!rows.length) { $('rep-msg').textContent = 'コピーする報告がありません。'; return; }
+  const text = `【レフェリー・ドリル 報告 ${rows.length}件】\n\n` + rows.map((r, i) => [
+    `■${i + 1}. ${r.qid}（${RK[r.kind] || r.kind}）`,
+    `問題：${qSnippet(r).replace(/^[\s：:]+/, '')}`,
+    `コメント：${r.comment || '（なし）'}`,
+    `自分の答え：${r.picked || '–'}／${RM[r.mode] || r.mode}`,
+    r.note ? `メモ：${r.note}` : ''
+  ].filter(Boolean).join('\n')).join('\n\n');
+  const out = $('rep-copy-out'); out.value = text;
+  try { await navigator.clipboard.writeText(text); out.hidden = true; $('rep-msg').textContent = `${rows.length}件をコピーしました。Claude とのチャットに貼り付けてください。`; }
+  catch (e) { out.hidden = false; out.focus(); out.select(); $('rep-msg').textContent = 'コピーできなかったので、下の欄を選んでコピーしてください。'; }
+});
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => (b.dataset.tab === 'reports' ? flush().then(() => loadReports(true)) : showList())));
 
 boot();
